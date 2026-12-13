@@ -64,3 +64,24 @@ dialog.pubMasterDialog{width:1100px}
 @media(max-width:990px){#pubTools{grid-template-columns:1fr 1fr}#pubTools>div{grid-template-rows:auto repeat(5,minmax(60px,1fr))}#pubMasterView{display:flex;flex-direction:column;height:auto}#pubProof{padding:15px}#pubProof p{display:none}#pubModel img{max-height:28dvh}#pubSettings{overflow:visible;padding-right:0}}
 @media(max-width:755px){#pubOpen{min-height:31px;height:31px;padding:0 9px}#pubOpen svg:first-child{display:none}#pubTools{grid-template-columns:1fr}#pubTools button{padding:10px 12px}#pubList{height:49dvh}.pubSort{gap:3px;padding:4px}.pubSort b{min-width:40px}.pubFlex{flex-wrap:wrap}#pubBack{padding:0 2px}#pubTstatus{margin-left:0}.pubMasterDialog .field,.pubTDialog .field{flex-basis:106px}.pubSort .pubHandle{display:none}}
 @media(max-width:475px){header #open,header #export,header .actions button{padding:0 4px!important;width:27px;min-width:25px}header .actions{gap:3px!important}#pubOpen{font-size:12px}.pubSort input[type=number]{width:47px}#pubOrder select{max-width:160px}#pubTtarget{width:56px}#pubTOC .pubFlex button{font-size:12px;padding-inline:6px}}
+dialog.folioDialog{width:min(938px,94vw)}
+#folioView{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+#folioOptions,#folioFields{display:grid;min-width:0;gap:11px;border:none;margin:0;padding:0}
+#folioFields[hidden]{display:none}
+#folioOptions .field{min-width:0}
+#folioOptions input[type=color]{width:100%;height:39px;cursor:pointer;border:none;border-radius:9px}
+#folioGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#folioGrid button{font-size:12px;background:var(--soft);display:flex;flex-direction:column;gap:4px;min-height:64px;border:1.5px solid transparent;border-radius:12px;padding:7px 0}
+#folioGrid button:is([aria-pressed=true],:hover){color:var(--p);background:var(--pale);border-color:var(--p)}
+#folioGrid .miniPair{display:flex;gap:1px;font-style:normal}
+.miniPair b{display:flex;width:25px;height:32px;padding:1px 3px;background:white;border-radius:2px;box-shadow:0 1px 4px #19133417;font-size:10px;font-weight:500}
+.miniPair.bottom b{align-items:end}
+.miniPair.middle b{justify-content:center}
+.miniPair.outside b+b,.miniPair.inside b:first-child{justify-content:end}
+#folioProof{padding:18px;border-radius:17px;background:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
+#folioCanvas{position:relative;width:100%}
+#folioCanvas img{width:100%;display:block;box-shadow:0 6px 20px #281c4814}
+#folioCanvas:not(:empty)::after{content:'';position:absolute;inset:0 50% 0 auto;width:1px;background:#e3e3e7}
+#folioView p{margin:0;font-size:12px;line-height:1.36;color:var(--muted)}
+#folioView #folioCaption{font-size:14px;color:inherit}
+@media(max-width:735px){#folioView{grid-template-columns:1fr;gap:14px}#folioCanvas{max-width:290px}#folioProof{padding:12px;gap:8px}#folioOptions .pubFlex{align-items:end}#folioOptions .field>span{font-size:11px}}

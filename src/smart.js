@@ -10,7 +10,7 @@ function readSmart(input){
  if(!input||typeof input!=='object'||Array.isArray(input))return null;
  const safe=(v,d,a,b)=>Number.isFinite(v)?clamp(v,a,b):d;
  const cfg={mode:['repair','columns','frames'].includes(input.mode)?input.mode:'repair',
-  min:safe(input.min,10,5,36),lead:safe(input.lead,126,108,190),
+  min:safe(input.min,10,5,36),lead:safe(input.lead,126,50,190),
   margin:safe(input.margin,9,0,60),gap:safe(input.gap,3,0,20),gutter:safe(input.gutter,5,0,30),
   columns:Math.round(safe(input.columns,0,0,5)),contrast:safe(input.contrast,4.5,1,15),
   balance:input.balance!==false,shield:input.shield!==false,

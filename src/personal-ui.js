@@ -183,3 +183,27 @@ function pageBackgroundDialog(fromGallery=false){
  sync()
 }
 click('#pageBg',()=>pageBackgroundDialog());
+function uniformSides(u){
+ return u.spread&&focusSide==null?[0,1]:[u.spread?focusSide:0]
+}
+function syncUniformBody(u){
+ const btn=$('#uniformBody');
+ if(!btn||!u)return;
+ const sides=uniformSides(u),on=sides.filter(j=>uniformMode(u,j)).length;
+ const active=sides.length===2?sides.every(j=>uniformMode(u,j)==='spread'):!!on;
+ const scope=sides.length===2?'на развороте':u.spread?(sides[0]?'на правой странице':'на левой странице'):'на странице';
+ btn.setAttribute('aria-pressed',active?'true':on?'mixed':'false');
+ btn.title=(active?'Вернуть исходные кегли ':'Выровнять кегль основного текста ')+scope;
+ btn.disabled=isUnitLocked(u)
+}
+click('#uniformBody',()=>{
+ const u=current();
+ if(!u||isUnitLocked(u))return;
+ const sides=uniformSides(u),off=$('#uniformBody').getAttribute('aria-pressed')==='true';
+ if(objectMode)activateObjects(false);
+ record();
+ for(const j of sides)setUniform(u,j,off?null:sides.length===2?'spread':'page');
+ syncUniformBody(u);if(buffer)delete buffer.frozen;
+ requestPaint();
+ notify(off?'Исходные кегли восстановлены':'Основной текст выровнен по меньшему кеглю. Заголовки и подписи сохранены.')
+});

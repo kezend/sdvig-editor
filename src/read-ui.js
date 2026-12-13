@@ -74,7 +74,7 @@ function openReading(initial=0){
    '<div class="form" id="readRight">'+
    select('readMode','Читабельность',[['on','Сохранить весь текст'],['auto','Как в пресете'],['off','Искажать вместе с макетом']],readingOn(ds)?ds.read:'on')+
    select('placeBody','Расположение',[['auto','По форме макета'],['two','Две колонки'],['below','В нижней части'],['outside','У внешнего края'],['center','По центру']],ds.placement)+
-   knob('bodyPt','Кегль',8,30,.5,ds.bodyPt,' пт')+knob('lead','Интерлиньяж',108,175,1,ds.lead,'%')+
+   knob('bodyPt','Кегль',8,30,.5,ds.bodyPt,' пт')+knob('lead','Интерлиньяж',50,175,1,ds.lead,'%')+
    (body.length>1&&side==null?check('samePoint','Один кегль на развороте',ds.syncSize!==false):'')+
    '<div class="row"><h3>Порядок чтения</h3><button class="link" id="resetStory" type="button">Из PDF</button></div>'+
    (body.length>1?'<div class="switch" id="textSide"><button type="button" data-page="0">Левая</button><button type="button" data-page="1">Правая</button></div>':'')+

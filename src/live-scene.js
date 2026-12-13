@@ -1,7 +1,7 @@
 // Visible text, photos and ornaments share a scene. Only the comparison view
 // uses a rendered copy of the source page. Never sample type from the bitmap.
 function liveRun(q,s,page,role){
- if(q.px&&Number.isFinite(q.baseline))return {...q,type:'text'};
+ if(q.px&&Number.isFinite(q.baseline))return {...q,type:'text',role};
  const head=role==='head',weight=q.weight||(q.bold?700:head?s.headWeight||600:s.bodyWeight||400);
  const font=families.includes(q.font)?q.font:(head?s.headFamily:s.bodyFamily)||'Onest';
  const tracking=q.tracking??(head?s.headSpace||0:0),px=q.fontSize||q.sourceSize||q.h/1.08;
@@ -121,7 +121,7 @@ function liveApplyEdits(input,objects,page,u){
    const extra=gaps?Object.values(gaps).reduce((v,n)=>v+n/1000,0):0;
    const w=Math.max(.0001,(widths[i]+extra)*px/aspect);
    const x=o.x+(o.w-w)*(o.align==='center'?.5:o.align==='right'?1:0),y=o.y+i*lead*px;
-   add.push({...fields,type:'text',role:'manual',text:t,x,y,w,h:px*1.06,baseline:y+px*.82,px,weight,tracking,font,
+   add.push({...fields,type:'text',role:'manual',sourceRole:source?.role||original.liveRole,text:t,x,y,w,h:px*1.06,baseline:y+px*.82,px,weight,tracking,font,
     color:o.color||'#191919',sx:1,gaps})
   })
  }
@@ -263,6 +263,8 @@ function liveStock(u,buf,b,sourceOnly=false){
    if(!p.bitmap)continue;
    photos.push(place(warp({...p,type:'image',uid:id+'@photo.'+(p.sourceIndex??p.from??i),side:j})))
   }
+  const leading=(sideVisible(u,leaf)?leaf.s:s).lead,prior=new Map();
+  const hasFooter=raw.lines.some(v=>v.y>.89&&/^(?:стр\.?\s*)?\d{1,5}$/iu.test(v.text?.trim()));
   for(const [i,p] of base.lines.entries()){
    const meta=roles?.get(i);
    const role=p.role||meta?.role||'body';
@@ -270,6 +272,21 @@ function liveStock(u,buf,b,sourceOnly=false){
    const key=q.blockId??meta?.blockId??i,row=q.rowNo??meta?.rowNo??0;
    q.blockId=key;q.rowNo=row;q.uid=id+'@text.'+key+'.'+row;q.side=j;
    if(!q.text||!q.px)continue;
+   // Source PDFs store a fixed baseline for every separate line. Apply
+   // compact body leading here when the page has no flow compositor.
+   if(!base.flow&&q.role==='body'&&!q.angle&&leading>0&&leading<100&&
+     !leaf.textEdits?.some(e=>e.rows.includes(key)&&e.leading)){
+    const last=prior.get(key),original=q.y;
+    if(last&&row===last.row+1&&original>last.y&&original-last.y<q.px*3){
+     const delta=last.baseline+last.px*leading/100-q.baseline;
+     q.y+=delta;q.baseline+=delta
+    }
+    q.printLeading=leading;
+    prior.set(key,{row,y:original,baseline:q.baseline,px:q.px})
+   }
+   const origin=raw.lines[key];
+   if(origin&&origin.text?.trim()===q.text.trim()&&q.text.length<15)
+    q.sourceFolio=origin.y>.89||(!hasFooter&&origin.y+origin.h<.115&&origin.h<.045);
    if(s.paper==='color'&&parseInt(s.tone.slice(1,3),16)*.3+parseInt(s.tone.slice(3,5),16)*.59+parseInt(s.tone.slice(5),16)*.11<96&&!style.inkBody&&!style.inkHead)q.color='#ffffff';
    body.push(place(warp(q)))
   }
@@ -336,14 +353,14 @@ function liveScene(u,buf,clear=false){
  if(typeof proFinish==='function')scene=proFinish(u,buf,scene);
  if(typeof publicationScene==='function')scene=publicationScene(u,buf,scene,clear);
  if(typeof applyArt11==='function')scene=applyArt11(u,scene);
- return onPaper11(u,pageBackgrounds(u,scene))
+ return uniformScene(u,compactParagraphs(u,onPaper11(u,pageBackgrounds(u,scene))))
 }
 function baseLiveScene(u,buf,clear=false){
  u=stackUnit(u);
  if(typeof treePrepare==='function')u=treePrepare(u);
  const s=u.s;
  if(!buf||buf.printReady)return null;
- const active=u.itemPower||u.prev?.some(c=>c.itemPower)||(u.work11?.mount?.length||u.prev?.some(p=>p.work11?.mount?.length))&&nativeMount11(u).length||u.smart||u.alt||u.proType||(u.prev||u.halves)?.some(c=>c.smart||c.alt||c.proType)||graphicMask(s)||s.hideAccents||hasSourceEdits(u)||s.keep||s.noDup||s.variant||s.power&&(reflowId(s)===12||s.flow!=='warp'&&!readingOn(s)&&reflowId(s))||usesFrames(s)||u.prev?.some(c=>c.s.keep||c.s.noDup||c.s.variant||usesFrames(c.s));
+ const active=uniformOn(u)||pubPartsActive(u)||u.itemPower||u.prev?.some(c=>c.itemPower)||(u.work11?.mount?.length||u.prev?.some(p=>p.work11?.mount?.length))&&nativeMount11(u).length||u.smart||u.alt||u.proType||(u.prev||u.halves)?.some(c=>c.smart||c.alt||c.proType)||graphicMask(s)||s.hideAccents||hasSourceEdits(u)||s.keep||s.noDup||s.variant||s.power&&(reflowId(s)===12||s.flow!=='warp'&&!readingOn(s)&&reflowId(s))||usesFrames(s)||u.prev?.some(c=>c.s.keep||c.s.noDup||c.s.variant||usesFrames(c.s));
  if(!active||!buf.input?.lines?.length&&!buf.input?.images?.some(p=>p.bitmap))return null;
  if(u.story?.some(t=>typeof t==='string')||u.prev?.some(l=>l.story?.some(t=>typeof t==='string')))return null;
  const b=sourceEdition(u,buf),page=baseSize(u),size=dimensions(u);

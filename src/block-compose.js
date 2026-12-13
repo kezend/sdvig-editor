@@ -50,7 +50,7 @@ function textMetrics(lines,role,page,s={}){
  const first=lines[0],head=role==='head',frame=blockEnvelope(lines);
  const median=a=>a.sort((a,b)=>a-b)[Math.floor(a.length/2)];
  const size=median(lines.map(q=>q.px||q.h/1.07))*page.h;
- const steps=lines.slice(1).map((q,i)=>(q.y-lines[i].y)*page.h/size*100).filter(n=>n>=54&&n<270);
+ const steps=lines.slice(1).map((q,i)=>(q.y-lines[i].y)*page.h/size*100).filter(n=>n>=49.999&&n<270);
  const pt=n=>Math.round(n*10)/10;
  return {size:pt(size),leading:Math.round(first.printLeading|| (steps.length?median(steps):head?107:124)),weight:first.weight||(first.bold?700:head?600:400),font:families.includes(first.font)?first.font:(head?s.headFamily:s.bodyFamily)||'Onest',
   tracking:first.tracking??(head?s.headSpace||0:0),color:first.color||((head?s.inkHead:s.inkBody)||'#171719'),align:first.align||'left',indent:0,
@@ -145,7 +145,7 @@ function blockPlan(input,block,edit,page,style,shape){
   }
  }
  for(let i=0;i<output.length;i++){
-  const q=output[i];q.blockId=key;q.rowNo=i;
+  const q=output[i];q.blockId=key;q.rowNo=i;q.role=block.role;
   if(whole||overrides[i]||corrected.has(i))paint.push(q)
  }
  const rect=blockEnvelope(output);
@@ -185,7 +185,7 @@ function placeEditedBlocks(input,source,edits,page,s){
 }
 function identifyRows(input,blocks){
  const lines=input.lines.slice();
- for(const b of blocks)b.rows.forEach((k,i)=>{if(lines[k])lines[k]={...lines[k],blockId:b.rows[0],rowNo:i}});
+ for(const b of blocks)b.rows.forEach((k,i)=>{if(lines[k])lines[k]={...lines[k],role:b.role,blockId:b.rows[0],rowNo:i}});
  return {...input,lines}
 }
 

@@ -9,7 +9,7 @@ function mapShare(s){
  return (s.a===MAP_ID?1-mix:0)+(s.b===MAP_ID?mix:0)
 }
 function hasSourceEdits(u){
- const changedPart=c=>c.alt||c.smart||c.proType||c.s.protectPhotos||c.s.glue===true||c.s.applyBody||c.s.applyHead||plateKeys.some(k=>!!c.s[k])||c.comps?.length||c.textEdits?.length||c.titles&&Object.keys(c.titles).length;
+ const changedPart=c=>c.s.lead>0&&c.s.lead<100||c.alt||c.smart||c.proType||c.s.protectPhotos||c.s.glue===true||c.s.applyBody||c.s.applyHead||plateKeys.some(k=>!!c.s[k])||c.comps?.length||c.textEdits?.length||c.titles&&Object.keys(c.titles).length;
  return !!(u.timeline||u.pins?.length||u.prev?.some(c=>c.timeline||c.pins?.length)||changedPart(u)||u.prev?.some(changedPart)||u.s.swaps?.length||spreadParts(u)?.some(c=>c.s.swaps?.length))
 }
 function sourceEdition(u,buf){

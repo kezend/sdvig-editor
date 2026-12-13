@@ -16,9 +16,12 @@ function pageStyle(u,j){
  return sideVisible(u,leaf)?leaf.s:u.s
 }
 function hasPersonalDesign(u){
- return !!(u.itemPower||u.pageColors||u.prev?.some(c=>c.itemPower||c.pageColors))
+ return !!(uniformOn(u)||u.itemPower||u.pageColors||u.prev?.some(c=>c.itemPower||c.pageColors))
 }
 function readPersonalDesign(u,x){
+ if(Array.isArray(x.uniformBody)){
+  for(const j of (u.spread?[0,1]:[0]))if(['page','spread'].includes(x.uniformBody[j]))setUniform(u,j,x.uniformBody[j])
+ }
  if(Array.isArray(x.pageColors)){
   const colors=[0,1].map(j=>swapHex(x.pageColors[j])?x.pageColors[j].toLowerCase():null);
   if(colors.some(Boolean))u.pageColors=colors
@@ -255,4 +258,99 @@ function personalShape(t,power,base){
   const k=scale+.14*Math.max(0,d);
   t.x+=t.w*(1-k)/2;t.y+=t.h*(1-k)/2;t.w*=k;t.h*=k
  }
+}
+// Keep the original type intact. Unifying the body is a reversible page
+// property, recalculated after layout, so it survives a new composition.
+function uniformMode(u,j){
+ return u.prev?u.prev[j]?.uniformBody?.[0]:u.uniformBody?.[j]
+}
+function uniformOn(u){return !!(uniformMode(u,0)||u.spread&&uniformMode(u,1))}
+function setUniform(u,j,mode){
+ const leaf=u.prev?.[j]||u,a=leaf.uniformBody?.slice()||[null,null];
+ a[leaf===u?j:0]=mode||null;
+ if(a.some(Boolean))leaf.uniformBody=a;else delete leaf.uniformBody
+}
+function uniformGroup(u,j){
+ return uniformMode(u,j)==='spread'&&uniformMode(u,1-j)==='spread'?0:j
+}
+function uniformScene(u,scene){
+ if(!scene||!uniformOn(u))return scene;
+ function adjust(rows,fold){
+  if(!rows)return rows;
+  const eligible=new Map(),sizes=[];
+  for(const q of rows){
+   if(q.type!=='text'||q.px<=0||!q.text?.trim()||q.pinned||q.locked||q.bookFurniture||q.timelineAnchor||q.generated)continue;
+   if(q.role!=='body'&&!(q.role==='manual'&&q.sourceRole==='body'))continue;
+   const j=!u.spread?0:u.prev&&q.side!=null?q.side:+(q.x+q.w/2>=fold);
+   if(!uniformMode(u,j)||q.uid&&isPinnedUid(u,q.uid))continue;
+   const group=uniformGroup(u,j);
+   sizes[group]=Math.min(sizes[group]??Infinity,q.px);
+   eligible.set(q,{j,group})
+  }
+  if(!eligible.size)return rows;
+  // Keep columns, word breaks and indents. Shorten the leading of a large
+  // introductory run in proportion to its type. Never pull across frames.
+  const lines=new Map();
+  return rows.map(q=>{
+   const a=eligible.get(q);
+   if(!a)return q;
+   const px=sizes[a.group],scale=px/q.px;
+   const key=[a.j,q.blockId??pinKey(q.uid),q.frameNo].join('/');
+   const last=lines.get(key);
+   let y=q.y;
+   if(last&&!q.angle&&!last.q.angle&&q.rowNo===last.q.rowNo+1){
+    const gap=q.y-last.q.y;
+    if(gap>0&&gap<=last.q.px*2.2)y=last.y+gap*last.scale
+   }
+   lines.set(key,{q,y,scale});
+   if(scale===1&&y===q.y)return q;
+   const w=q.w*scale,dx=(q.w-w)*(q.align==='right'?1:q.align==='center'?.5:0);
+   return {...q,x:q.x+dx,y,w,h:q.h*scale,px,fontSize:px,baseline:y+(q.baseline-q.y)*scale}
+  })
+ }
+ return {...scene,items:adjust(scene.items,scene.fold||gutter(u)),stock:adjust(scene.stock,gutter(u))}
+}
+function uniformStories(u,stories,layouts){
+ if(!uniformOn(u))return;
+ const groups=[],sizes=[];
+ for(const [j,l] of layouts.entries()){
+  if(!l.plan||!uniformMode(u,j))continue;
+  const k=uniformGroup(u,j);
+  for(const f of l.plan.frames)for(const r of f.rows){
+   const p=stories[j].paragraphs[r.q];
+   if(!p||p.heading||p.note||!r.size)continue;
+   sizes[k]=Math.min(sizes[k]??Infinity,r.size);
+   groups.push({k,r,plan:l.plan})
+  }
+ }
+ for(const {k,r,plan} of groups){
+  r.w*=sizes[k]/r.size;r.size=plan.pt=sizes[k]
+ }
+}
+// Some poster compositions position individual text runs again after flow.
+// Honour a paragraph's compact setting at that final scale too.
+function compactParagraphs(u,scene){
+ if(!scene)return scene;
+ const leads=new Map();
+ for(const leaf of (u.prev||[u])){
+  for(const e of leaf.textEdits||[])if(e.leading>0&&e.leading<100)
+   leads.set(partKey(leaf.part)+'@text.'+e.rows[0]+'.',e.leading)
+ }
+ if(!leads.size)return scene;
+ const apply=rows=>{
+  const prior=new Map();
+  return rows?.map(q=>{
+   if(q.type!=='text'||q.angle||q.manual||q.pinned||q.locked||q.timelineAnchor||!q.uid)return q;
+   const key=pinKey(q.uid),lead=leads.get(key);
+   if(!lead||isPinnedUid(u,q.uid))return q;
+   const prev=prior.get(key);
+   let next=q;
+   if(prev&&q.frameNo===prev.q.frameNo&&q.rowNo===prev.q.rowNo+1&&q.y>prev.y&&q.y-prev.y<q.px*4){
+    const baseline=prev.q.baseline+prev.q.px*lead/100;
+    if(Math.abs(q.baseline-baseline)>1e-7)next={...q,y:q.y+baseline-q.baseline,baseline,printLeading:lead}
+   }
+   prior.set(key,{q:next,y:q.y});return next
+  })
+ };
+ return {...scene,items:apply(scene.items),stock:apply(scene.stock)}
 }

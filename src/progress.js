@@ -349,7 +349,7 @@ function mixBase(buf,s){
 function layoutSettings(s){
  // Project a clean layout for this draw only. The actual recipe still
  // belongs to the page and is available to Undo and Restore.
- if(bookRoll(s))return {...s,a:0,b:0,mix:0,on:{},v:{},keep:true,flow:'preset',mixLayers:null,channels12:false};
+ if(bookRoll(s))return {...s,bookPalette:s.bookPalette||[0,1].map(side=>s.palette12?.head||inks12(s,{side,spread:true,folio:side+2}).head),a:0,b:0,mix:0,on:{},v:{},keep:true,flow:'preset',mixLayers:null,channels12:false};
  let next=s;
  for(const [key] of GROUPS[0][2]){
   if(key==='hand'||!s.on[key]||!s.v[key])continue;

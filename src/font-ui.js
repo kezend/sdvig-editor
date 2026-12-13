@@ -34,7 +34,7 @@ function openFonts(){
   '<div id="tpFaceLine" class="row"><strong></strong><select id="tpWeight" aria-label="Начертание"></select></div>'+
   '<div id="tpHead"><div class="row">'+(hasWord?'<input type="text" aria-label="Акцентное слово" id="tpWord" maxlength="24" placeholder="Слово из PDF">':'')+'<select id="tpCase" aria-label="Регистр"><option value="keep">Как в макете</option><option value="upper">ПРОПИСНЫЕ</option><option value="lower">строчные</option></select></div>'+
   knob('headScale','Масштаб',50,240)+knob('headSpace','Межбуквенное расстояние',-15,120)+knob('headTrack','Трекинг',-160,300,2)+knob('headTilt','Наклон',-55,55)+'</div>'+
-  '<div id="tpBody">'+check('tpSafe','Сохранить читаемый текст',readingOn(ds))+knob('bodyPt','Кегль',8,30,.5)+knob('lead','Интерлиньяж',108,175)+'<p>Кегль автоматически уменьшается, если текст выходит за границы колонки.</p></div>'+
+  '<div id="tpBody">'+check('tpSafe','Сохранить читаемый текст',readingOn(ds))+knob('bodyPt','Кегль',8,30,.5)+knob('lead','Интерлиньяж',50,175)+'<p>Кегль автоматически уменьшается, если текст выходит за границы колонки.</p></div>'+
   '</div></div></form>',true);
  modal.classList.add('typeWindow');
  const pro=document.createElement('button');pro.id='proShortcut';pro.type='button';pro.textContent='Стили и оси';

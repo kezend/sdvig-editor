@@ -142,6 +142,7 @@ function openMasters(){
  '<section id="pubMasterView"><div id="pubProof"><div id="pubModel"></div><p>Пример левой и правой полос. Текст и иллюстрации условные.</p></div>'+
  '<div class="pubPane"><div class="switch" id="pubTabs"><button class="chosen" data-mtab="style">Мастер</button><button data-mtab="paging">Нумерация</button></div>'+
  '<div class="scroll" id="pubSettings"><div class="form" id="pubStyle"></div><div id="pubPaging" class="form" hidden>'+
+ (draft.folioLayout?'<p>Сейчас для номеров задано единое расположение.</p>'+check('pubRestoreMaster','Вернуть положение и стиль из мастер-страниц',false):'')+
  check('pubNums','Сквозная нумерация книги',draft.numbers)+
  pubRow(pubRangeInput('pubFirst','Начать с полосы',draft.start,1,rep),pubRangeInput('pubValue','Первый номер',draft.first,1,99999))+
  select('pubNumberStyle','Формат', [['1','1, 2, 3'],['01','01, 02, 03'],['001','001, 002, 003'],['roman','I, II, III']],draft.style)+
@@ -156,6 +157,7 @@ function openMasters(){
  const bool=(id,v)=>{$(id).checked=!!v};
  bool('#pubNums',draft.numbers);bool('#pubReplace',draft.replace);bool('#pubBlanks',draft.skipBlank);bool('#pubExclude',draft.excludeLocked);
  function general(){
+  if(publication.folioLayout)draft.folioLayout=$('#pubRestoreMaster')?.checked?null:{...publication.folioLayout,hidden:!$('#pubNums').checked};
   draft.numbers=$('#pubNums').checked;draft.replace=$('#pubReplace').checked;draft.skipBlank=$('#pubBlanks').checked;draft.excludeLocked=$('#pubExclude').checked;
   draft.start=clamp(Math.round(+$('#pubFirst').value)||1,1,rep);draft.first=clamp(Math.round(+$('#pubValue').value)||1,1,99999);draft.style=$('#pubNumberStyle').value
  }
@@ -170,7 +172,7 @@ function openMasters(){
    for(const [y,wd] of [[.19,.6],[.24,.44],[.42,.62],[.452,.66],[.484,.63],[.516,.65],[.548,.52],[.69,.63],[.722,.6],[.754,.62],[.786,.31]])
     items.push({type:'rect',x:.077+j/2,y,w:wd/2,h:y<.4?.033:.012,color:y<.4?'#dbdbe1':'#e7e7ea'});
   }
-  items.push(...pubFurnish(current(),page,virtual,[0,1].map(j=>({j,idx:idx+j,leaf:{},master:model,use:true,x:j/2,w:.5,number:draft.numbers&&m.folio,right:!!j}))));
+  items.push(...pubFurnish(current(),page,virtual,[0,1].map(j=>({j,idx:idx+j,leaf:{},master:model,use:true,x:j/2,w:.5,folioLayout:draft.folioLayout,number:draft.numbers&&(!!draft.folioLayout||m.folio),right:!!j}))));
   const c=renderLiveScene({...page,items},1100);
   $('#pubModel').innerHTML='<img alt="Мастер на развороте" src="'+c.toDataURL('image/png')+'">';
   c.width=c.height=1
@@ -358,4 +360,73 @@ function openContents(){
  click('#pubTgo',()=>apply(false));click('#pubTdelete',()=>apply(true));
  draw();if(!rows.length)scan().catch(failure)
 }
-
+function openPageNumbers(){
+ const u=current(),count=pubIndex().faces.length;
+ if(!u||!count)return;
+ const d=clone(publication),m=pubParts(u)[0].master;
+ const f=d.folioLayout||readFolioLayout(m);
+ let place=(f.atTop?'top':'bottom')+'-'+f.slot;
+ const options=[['outside','Снаружи'],['middle','По центру'],['inside','У корешка']];
+ const tiles=['top','bottom'].map(edge=>options.map(([slot,label])=>{
+  const title=(edge==='top'?'Сверху':'Снизу')+' · '+label.toLowerCase();
+  return '<button type="button" aria-label="'+title+'" title="'+title+'" data-place="'+edge+'-'+slot+'">'+
+   '<i class="miniPair '+edge+' '+slot+'" aria-hidden="true"><b>2</b><b>3</b></i>'+label+'</button>'
+ }).join('')).join('');
+ form('Номера страниц',
+ '<div id="folioView"><div id="folioProof"><div id="folioCanvas"></div><p id="folioCaption"></p></div>'+
+ '<div id="folioOptions">'+select('folioMode','Для всей книги',[['custom','Настроить'],['hide','Скрыть номера'],['original','Вернуть исходные номера PDF']],f.hidden?'hide':'custom')+
+ '<fieldset id="folioFields"><div id="folioGrid">'+tiles+'</div>'+
+ pubRow(pubRangeInput('folioInset','По горизонтали, мм',f.inset,2,80,.5),pubRangeInput('folioVertical','По вертикали, мм',f.vertical,2,80,.5))+
+ pubRow(select('folioFont','Шрифт',families.map(v=>[v,v]),f.font),pubRangeInput('folioSize','Кегль, пт',f.size,5,60,.5),
+ field('folioInk','Цвет','<input type="color" id="folioInk" value="'+f.color+'">'))+
+ check('folioAuto','Подбирать цвет под фон страницы',f.autoInk)+
+ pubRow(pubRangeInput('folioStart','С какой страницы',Math.min(count,d.start),1,count),pubRangeInput('folioFirst','Первый номер',d.first,1,99999),
+ select('folioFormat','Формат',[['1','1, 2, 3'],['01','01, 02, 03'],['001','001, 002, 003'],['roman','I, II, III']],d.style))+
+ check('folioBlanks','Пропускать пустые страницы',d.skipBlank)+'</fieldset>'+
+ '<p>Защищённые листы сохранят оформление. Цифры внутри картинок и сканов останутся на месте.</p></div></div>',
+ 'Применить ко всей книге',()=>{
+  update();
+  pubCommit('Номера страниц',()=>{publication=readPublication(d)});
+  notify('Нумерация обновлена для всей книги')
+ });
+ modal.classList.add('folioDialog');
+ const bool=(id,on)=>{$('#'+id).checked=on};
+ bool('folioAuto',f.autoInk);bool('folioBlanks',d.skipBlank);
+ function update(){
+  const mode=$('#folioMode').value,active=mode==='custom';
+  $('#folioFields').hidden=$('#folioFields').disabled=!active;
+  d.numbers=active;d.replace=true;d.excludeLocked=true;
+  if(!active){
+   d.folioLayout=mode==='hide'?{...f,hidden:true}:null;
+   $('#folioCanvas').innerHTML='';
+   $('#folioCaption').textContent=mode==='hide'?'Распознанные номера будут скрыты. Счёт страниц сохранится.':'На страницах снова появятся исходные номера из PDF.';
+   return
+  }
+  const [edge,slot]=place.split('-');
+  for(const b of $$('#folioGrid button'))b.setAttribute('aria-pressed',String(b.dataset.place===place));
+  const n=(id,def)=>Number($('#folio'+id).value)||def;
+  $('#folioInset').disabled=slot==='middle';
+  Object.assign(f,{hidden:false,slot,atTop:edge==='top',inset:n('Inset',11),vertical:n('Vertical',11),font:$('#folioFont').value,
+   size:n('Size',10),color:$('#folioInk').value,autoInk:$('#folioAuto').checked});
+  d.start=clamp(Math.round(n('Start',1)),1,count);d.first=clamp(Math.round(n('First',1)),1,99999);
+  d.style=$('#folioFormat').value;d.skipBlank=$('#folioBlanks').checked;
+  d.folioLayout=readFolioLayout(f);
+  const {w,h}=dimensions(u),page={w:u.spread?w:2*w,h};
+  const idx=Math.max(2,Math.ceil(d.start/2)*2),items=[];
+  const faces=[0,1].map(j=>({j,idx:idx+j,leaf:{},master:m,use:false,x:j/2,w:.5,number:true,right:!!j,folioLayout:d.folioLayout}));
+  for(const j of [0,1]){
+   for(const [i,wd] of [.47,.61,.67,.64,.65,.67,.39,.61,.67,.64,.5].entries())
+    items.push({type:'rect',x:.08+j/2,y:i?.28+.04*i:.18,w:wd/2,h:i?.012:.034,color:i?'#e2e1e7':'#c7c6cc'})
+  }
+  items.push(...pubFurnish(u,page,d,faces));
+  const canvas=renderLiveScene({...page,items},1080);
+  $('#folioCanvas').innerHTML='<img alt="Пример положения номеров" src="'+canvas.toDataURL('image/png')+'">';
+  canvas.width=canvas.height=1;
+  $('#folioCaption').textContent='Пример разворота '+pubPage(idx,d)+'–'+pubPage(idx+1,d)+' · '+(f.atTop?'сверху':'снизу')+' '+options.find(v=>v[0]===slot)[1].toLowerCase()
+ }
+ for(const b of $$('#folioGrid button'))b.onclick=()=>{place=b.dataset.place;update()};
+ $('#folioInk').oninput=()=>bool('folioAuto',false);
+ $('#folioOptions').oninput=update;$('#folioOptions').onchange=update;
+ update()
+}
+click('#pageNumbers',openPageNumbers);

@@ -27,7 +27,7 @@ function openSmart(){
   select('smmode','Режим',[['repair','Исправить ошибки'],['columns','В колонки'],['frames','Связать рамки']],cfg.mode)+'</div>'+
   '<div id="smRange" hidden>'+field('smPages','Номера страниц','<input id="smPages" placeholder="1–5, 8, 11–13">')+'</div>'+
   '<p id="smHelp"></p>'+
-  '<div class="smFields">'+number('min','Мин. кегль, пт',5,36,.5)+number('lead','Интерлиньяж, %',108,190)+
+  '<div class="smFields">'+number('min','Мин. кегль, пт',5,36,.5)+number('lead','Интерлиньяж, %',50,190)+
    number('margin','Поля, мм',0,60,.5)+number('gap','Обтекание, мм',0,20,.5)+'</div>'+
   '<div id="smAuto"><div class="smFields">'+select('smcolumns','Колонок на полосе',[[0,'Авто'],...[1,2,3,4,5].map(n=>[n,n])],cfg.columns)+
    number('gutter','Между колонками, мм',0,30,.5)+'</div>'+check('smbalance','Выровнять колонки по высоте',cfg.balance)+'</div>'+

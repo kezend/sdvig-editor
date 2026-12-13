@@ -174,8 +174,9 @@ function folioPlan({input,datas,s,env,opt,marks,blocksById,preferred,typical}){
     const size=em*(b.head?(s.headScale||100)/100:1)*scale;
     const style=fontFor(b,{font:spec.font||face,weight:spec.weight||args.weight,align:spec.align||align,
      ink:spec.ink||args.ink,track:spec.track??args.track});
-    const leading=(b.edit.leading?b.edit.leading/100:s.lead&&s.lead!==124&&!args.show?s.lead/100:spec.line||line);
-    return {b,size,style,leading:Math.max(.72,leading*(1-.064*density)*(args.show||b.edit.leading||id===64?1:1+.065*(beat-1))),spec}
+    const custom=b.edit.leading||(!args.show&&s.lead!==124?s.lead:0);
+    const leading=custom?custom/100:Math.max(.72,(spec.line||line)*(1-.064*density)*(args.show||id===64?1:1+.065*(beat-1)));
+    return {b,size,style,leading,spec}
    });
    const start=serial;serial+=slots.length;
    // Interpolate actual frame boundaries before breaking any lines.

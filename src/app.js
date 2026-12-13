@@ -245,7 +245,7 @@ function updateMeta(){
  const u=current(),{w,h}=dimensions(u),f=pubLabel(u);
  $('#layout span').textContent='Развороты';
  $('#paper span').textContent=(u.s.paper==='vellum'?'Калька · ':'Бумага · ')+mm(w).toFixed(1).replace('.0','')+' × '+mm(h).toFixed(1).replace('.0','')+' мм';
- syncPaperDot(u);
+ syncPaperDot(u);syncUniformBody(u);
  $('#paper').title='Формат и бумага';$('#name').textContent=(demo&&!u.special?'Демо':f.replace(/\.pdf$/i,''))+' · '+leafLabel(index)+' / '+num(allLeaves().length);$('#name').title=f;
  $('#prev').disabled=stepIndex(-1)===index;$('#next').disabled=stepIndex(1)===index;
  if(typeof pressGuides==='function')pressGuides();if(typeof syncLocks==='function')syncLocks();
@@ -378,7 +378,7 @@ function miniDelay(){
 }
 function miniKey(u,i){
  const under=u.s.paper==='vellum'||spreadParts(u)?.some(c=>c.s.paper==='vellum');
- return JSON.stringify([i,u,under?originKey(backing(u,i)):null,publication.widows,pubNumber(u),pubRelevant(u)?[publication.templates,publication.numbers,publication.master,publication.toc]:null],previewReplacer11)
+ return JSON.stringify([i,u,under?originKey(backing(u,i)):null,publication.widows,pubNumber(u),pubRelevant(u)?[publication.templates,publication.numbers,publication.master,publication.toc,publication.folioLayout,publication.first,publication.start,publication.style,publication.skipBlank,publication.replace,publication.excludeLocked]:null],previewReplacer11)
 }
 function rememberMini(key,image,edge){
  const old=miniCache.get(key);
@@ -708,7 +708,7 @@ function validatedState(s){
  for(let key of ['tone','ink'])if(/^#[a-f0-9]{6}$/i.test(s[key]))a[key]=s[key];
  if(Array.isArray(s.size)&&s.size.length===2&&s.size.every(n=>Number.isFinite(n)&&n>0&&n<=6000))a.size=s.size;
  if(s.mask&&['x','y','w','h'].every(k=>Number.isFinite(s.mask[k])))a.mask=s.mask;
- if(Number.isFinite(s.bodyPt))a.bodyPt=clamp(s.bodyPt,8,30);if(Number.isFinite(s.lead))a.lead=clamp(s.lead,108,175);
+ if(Number.isFinite(s.bodyPt))a.bodyPt=clamp(s.bodyPt,8,30);if(Number.isFinite(s.lead))a.lead=clamp(s.lead,50,175);
  for(const k of ['applyHead','applyBody','keep','noDup'])a[k]=!!s[k];
  if(typeof s.glue==='boolean')a.glue=s.glue;
  if(['form','move','book','blocks'].includes(s.shapeMode))a.shapeMode=s.shapeMode;

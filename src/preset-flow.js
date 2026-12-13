@@ -132,7 +132,7 @@ function presetPlan(input,blocks,s,env){
    const {head,note,tokens,measure}=b;
    const edit=b.edit;
    const pt=edit.size?(shrinkManual?Math.min(edit.size,size*edit.size/Math.max(1,preferred)):edit.size):size*(head?opt.headScale:note?.76:1);
-   const em=pt/page.h,advance=em*Math.max(.6,edit.leading?edit.leading/100:head?(opt.book?1.07:1.04):note?1.14:opt.leading/100);
+   const em=pt/page.h,advance=em*Math.max(.5,edit.leading?edit.leading/100:head?(opt.book?1.07:1.04):note?1.14:opt.leading/100);
    const st={...b.style,size:pt};
    let cursor=0,i=0,serial=0,j=0;
    const approx=Math.max(1,Math.round(b.rows.length*typical/size));

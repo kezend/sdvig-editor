@@ -119,3 +119,46 @@ assert(!bookRoll({...one.s,variant:1,shapeMode:'book',power:0}));
 const url='https://example.org/research/sources/averylongpathfortestingwordwrap';
 assert.equal(bookTokens([url],15,s=>s.length).join('').replace(/\n/g,''),url);
 console.log('12 book layouts at 3/27/100/200%, paragraphs, caption, folios, stable leaf, no generated artwork or collisions');
+// A visible percentage is not sufficient. Test the distance between
+// baseline coordinates with raw text and every book grid.
+for(const variant of [0,1,2,3,4,5,6,7,8,9,10,11,12]){
+ const u=clone({...base,s:{...recipe(1),keep:true,power:variant?100:0,shapeMode:'book',variant,lead:85}});
+ units=[u];index=0;
+ for(const leading of [85,80,50,99]){
+  if(leading!==85)u.prev[0].textEdits=[{rows:[1],role:'body',leading}];
+  const a=liveScene(u,buf).items.filter(q=>q.role==='body'&&q.blockId===1&&q.side===0);
+  assert(a.length>=2);
+  const actual=(a[1].baseline-a[0].baseline)*100/a[0].px;
+  assert(Math.abs(actual-leading)<.001,'wrong baseline '+variant+' '+actual+' vs '+leading)
+ }
+}
+// A dense list with many links used to shrink the heading to fit the body.
+const references=clone({...base,s:{...recipe(1),keep:true,shapeMode:'book'}});
+const register={input:{canvas:createCanvas(800,560),lines:[],images:[]},cache:new Map()};
+for(let j=0;j<2;j++){
+ const add=(y,h,text,w=.77)=>register.input.lines.push({x:(j+.085)/2,y,w:w/2,h,text,sourceSize:h/1.07});
+ add(.05,.032,'Источники изображений');
+ for(let n=0;n<9;n++)for(let i=0;i<6;i++)
+  add(.137+n*.088+i*.012,.01,i===5?'https://example.com/article/'+n+'/illustrations/edition-2026/figure.pdf':words+'Публикация '+n+'.');
+ add(.956,.012,String(124+j),.04)
+}
+units=[references];index=0;
+for(let variant=1;variant<=12;variant++){
+ const at=power=>{
+  Object.assign(references.s,{power,variant});
+  const a=liveScene(references,register).items.filter(q=>q.type==='text');
+  const peak=[];
+  for(let j=0;j<2;j++){
+   const rows=a.filter(q=>q.side===j),head=rows.filter(q=>q.role==='head');
+   assert.equal(norm(head.map(q=>q.text).join('')),norm('Источники изображений'));
+   assert.equal((norm(rows.map(q=>q.text).join('')).match(/example\.com/g)||[]).length,9);
+   assert(rows.every(q=>q.y>=0&&q.y+q.h<=1&&q.x>=j*.5-.0001&&q.x+q.w<=(j+1)*.5+.0001));
+   if(power>=100)assert(head[0].color==='#e20d0b');
+   peak.push(head[0].px)
+  }
+  return Math.min(...peak)
+ };
+ const low=at(30),medium=at(100),high=at(200);
+ assert(medium>.07&&medium>low*1.6&&high>medium*1.12,[variant,low,medium,high].join('/'))
+}
+console.log('Exact compact baselines and high-contrast register rolls verified.');

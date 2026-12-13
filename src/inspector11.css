@@ -54,3 +54,13 @@
 #bgHint{margin:0;font-size:12px;line-height:1.4}
 #bgFields:has([aria-invalid=true])+#bgHint{color:#aa361f}
 @media(max-width:420px){#bgPalette{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}#bgPalette button{border-radius:9px;aspect-ratio:1.5}#bgFields button{padding:0 6px}}
+#meta #uniformBody[aria-pressed="true"]{background:var(--p);color:white}
+#meta #uniformBody[aria-pressed="mixed"]{color:var(--p);background:var(--pale)}
+#meta #pageNumbers b{font-size:16px;font-weight:500}
+#meta .modes{gap:5px}
+#meta .modes button{white-space:nowrap;padding-inline:9px}
+@container (max-width:910px){#meta #paper span{display:none}}
+@container (max-width:780px){#meta #multiEdit span,#meta #layout span{display:none}#meta .modes button{padding-inline:7px}}
+@container (max-width:645px){#meta #pageNumbers span,#meta #paper svg:last-child{display:none}#meta .modes button{padding-inline:6px;font-size:12px}}
+@media(max-width:755px){#meta #paper span,#meta #multiEdit span,#meta #layout span{display:none}#meta .modes button{padding-inline:6px;font-size:12px}}
+@media(max-width:575px){#meta #pageNumbers span,#meta #paper svg:last-child{display:none}#meta .modes{gap:3px}#meta .modes button{padding-inline:5px}}

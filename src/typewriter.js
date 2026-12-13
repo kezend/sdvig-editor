@@ -24,7 +24,7 @@ function typewriterLeaf(o){
   const style=fontFor(b,{font:face,weight:title?700:400,track:mode===2&&title?-2:0});
   const locked=b.edit.weight||s.applyBody||b.edit.font||s.bodyFamily!=='Onest'||title;
   const lead=b.edit.leading||s.lead!==124&&s.lead||(safe?121:113-5*t);
-  const step=Math.max(1.06,lead/100-.04*density);
+  const step=(b.edit.leading||s.lead&&s.lead!==124)?lead/100:Math.max(1.06,lead/100-.04*density);
   return {b,j,em,step,style,locked};
  });
  // Arrange contact strips at a common height. Select a row count by

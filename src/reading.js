@@ -80,7 +80,7 @@ function storyWords(text,enabled){
  return typeof glueWords==='function'?glueWords(words,enabled):words
 }
 function flowLayout(paragraphs,s,spec,W,H){
- const desired=clamp(s.bodyPt||13,8,30),leading=clamp(s.lead||124,108,175)/100;
+ const desired=clamp(s.bodyPt||13,8,30),leading=clamp(s.lead||124,50,175)/100;
 
  const blocks=paragraphs.map(p=>{
   const words=storyWords(p.text,s.glue);
@@ -99,7 +99,7 @@ function flowLayout(paragraphs,s,spec,W,H){
    while(i<words.length){
     let frame=frames[box];
     if(!frame)return null;
-    if(y+lineHeight>frame.h+.00001){if(segment)passed=true;box++;y=0;segment=0;continue}
+    if(y+(leading<1?1.06*size:lineHeight)>frame.h+.00001){if(segment)passed=true;box++;y=0;segment=0;continue}
     if(minLines>1&&box+1<frames.length&&y>0&&!segment&&y+minLines*lineHeight>frame.h+.00001){
      const w=words.slice(i).reduce((a,v,j)=>a+v[1]+(j?space:0),0);
      if(w*size>frame.w||paragraphs[q].heading){box++;y=0;continue}
@@ -127,7 +127,7 @@ function flowLayout(paragraphs,s,spec,W,H){
      }
      width+=advance+(line?space:0);line+=(line?' ':'')+word;i++;rem=''
     }
-    frame.rows.push({text:line,x:frame.x,y:frame.y+y+(leading-1)*size*.45+.84*size,w:Math.min(frame.w,width*size),size,q,font:face.id});
+    frame.rows.push({text:line,x:frame.x,y:frame.y+y+Math.max(0,leading-1)*size*.45+.84*size,w:Math.min(frame.w,width*size),size,q,font:face.id});
     y+=lineHeight;frame.used=y;segment++;
    }
    if(minLines>1&&passed&&segment<minLines)return null
@@ -324,6 +324,7 @@ function placeStories(buf,u,g,W,H){
    plan.pt*=factor
   }
  }
+ uniformStories(u,stories,layouts);
  // Sample the actual artwork to catch intrusions caused by an extreme type
  // setting, a photo, a mix or a custom page ratio without whitening clean grain.
  const z=Math.min(1,1080/Math.max(W,H)),test=canvas(W*z,H*z),probe=test.getContext('2d');

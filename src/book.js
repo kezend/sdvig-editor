@@ -82,6 +82,7 @@ async function physicalHalves(u){
  createHalves(draft);
  for(const c of draft.halves){
   c.picked=!!u.picked;
+  if(u.uniformBody)setUniform(c,0,uniformMode(u,draft.halves.indexOf(c)));
   if(u.pageColors)setPageColor(c,0,pageColor(u,draft.halves.indexOf(c)));
   for(const [key,p] of Object.entries(u.itemPower||{})){
    // mapRegions keeps sourceIndex when cropping a photo at the fold.
@@ -105,7 +106,7 @@ async function physicalHalves(u){
 }
 function sideUI(){
  const u=current(),isSpread=!!u?.spread,child=sideTarget();
- syncShuffleScope(u);
+ syncShuffleScope(u);syncUniformBody(u);
  $('#scopeRow').hidden=!isSpread||objectMode;$('#fold').hidden=!isSpread;
  $('#sideBorder').hidden=!child||objectMode;
  const split=(u.s.size&&u.prev?0.5:gutter(u))*100;
@@ -352,7 +353,7 @@ function layoutDialog(){
      pair.itemPower=Object.fromEntries(Object.entries(pair.itemPower).filter(([key])=>key.includes('#')));
      if(!Object.keys(pair.itemPower).length)delete pair.itemPower
     }
-    delete pair.pageColors;delete pair.stock;delete pair.halves;delete pair.titles;delete pair.comps;delete pair.textEdits;
+    delete pair.pageColors;delete pair.uniformBody;delete pair.stock;delete pair.halves;delete pair.titles;delete pair.comps;delete pair.textEdits;
     return pair
    });
   }

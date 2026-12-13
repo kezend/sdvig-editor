@@ -18,8 +18,10 @@ function bookOptions(s,env){
   return [x+inset*r(),y,w-inset,h]
  });
  if(env.wide)frames=[0,1].flatMap(j=>frames.map(([x,y,w,h])=>[(j+x)*.5,y,w*.5,h]));
- const ink=s.inkBody||'#191919';
- return {book:true,id:0,level,strength,explicit,frames,ink,paper:livePaper(s),align:'left',headAlign:'left',
+ const ink=s.inkBody||'#191919',paper=livePaper(s);
+ const accent=s.bookPalette?.[env.side||0]||ink;
+ const headInk=s.inkHead||s.ink||safeInk12(stageInk('#191919',accent,clamp(level*1.35)),paper);
+ return {book:true,id:0,level,strength,explicit,frames,ink,headInk,paper,align:'left',headAlign:'left',
   weight:s.bodyWeight||400,leading:s.lead||124,ratio:0,indent:explicit?.09*strength:0,gap:.48+.95*strength,headScale:(1.24+2.8*strength)*(s.headScale||100)/100}
 }
 
@@ -85,12 +87,16 @@ function bookLeaf(copy,input,s,opt,page,side,wide){
  const paired=[5,7,10,0,6,8,4,1,11,3,2,9];
  const scheme=side?paired[series%12]:series%12;
  const gutter=.032+.035*t,margin=.073-.043*t,live=1-2*margin;
- const top=.078,bottom=.925;
+ const push=clamp((opt.level-.22)/.78);
+ const top=.078-.043*push,bottom=.925;
  const groups=[],sizes=[];
  const photos=copy.filter(q=>q.role==='image').length;
  const justPhotos=photos===copy.length;
  const number=copy[0].head&&copy[1]?.head&&/^\d+(?:\.\d+)*\.?$/u.test(copy[0].text.trim())?copy[0]:null;
  const hero=number?copy[1]:copy[0].head?copy[0]:null;
+ // Long reference lists have a running heading and very small body copy.
+ // Their identity comes from the repeated title, not from the size of a URL.
+ const register=hero&&!number&&!photos&&copy.filter(b=>/(?:https?:\/\/|www\.)/i.test(b.text)).length>=2;
  const opening=!copy.some(b=>b.head)&&copy.find(b=>b.role==='body'&&b.text.length>70);
  for(const [i,b] of copy.entries()){
   const prev=copy[i-1];
@@ -120,7 +126,7 @@ function bookLeaf(copy,input,s,opt,page,side,wide){
  // the line. A long heading wraps at words, never by squeezing glyphs.
  const titles=[0,.5,0,1,0,1,0,1,.5,0,1,0];
  const edge=titles[scheme];
- const titleWidth=live*(1-(1-t)*(display?.13:.19)*(1-.5*seed));
+ const titleWidth=live*(1-(1-push)*(1-t)*(display?.13:.19)*(1-.5*seed));
  const titleX=margin+(live-titleWidth)*edge;
  const sections=[];
  if(hero){
@@ -149,7 +155,7 @@ function bookLeaf(copy,input,s,opt,page,side,wide){
   }
   opening.lead=end;
   const chars=opening.tokens.slice(0,end).join(' ').length;
-  opening.leadScale=1+clamp(220/Math.max(1,chars),.52,2.35)*t;
+  opening.leadScale=1+clamp(220/Math.max(1,chars),.78,2.35)*t*(1+.75*push);
   const style={...opening.style};
   if(!s.applyBody&&opening.edit.weight==null)style.weight=t>.73?750:t>.36?600:400;
   opening.leadStyle=style;
@@ -229,7 +235,25 @@ function bookLeaf(copy,input,s,opt,page,side,wide){
  const smallGap=groups.length>12?.36:.55+.47*air*t;
  const lift=keys?.[5] ? .62*rand(5) : scheme===4||scheme===7 ? .62 : scheme===8 ? .28 : .05;
  const minimum=Math.max(2,s.widows||1);
- const titleScale=1.38+(4.95+1.7*type)*t;
+ // Set a measure for display type independently of the body fitting pass.
+ // At the upper end the longest word can almost span the trim. The line
+ // budget caps long titles, and small or manually sized titles still fit.
+ const titleScale=1.38+(5.6+1.3*type)*t;
+ let displayPt=0;
+ if(hero&&!number&&!display&&!hero.edit.size&&push){
+  const width=Math.min(hero.edit.width||titleWidth,titleWidth)*W;
+  const limit=width/Math.max(1,...hero.tokens.map(w=>hero.measure(w)));
+  const ratio=register?.79+.205*clamp(opt.level-1):.68+.30*clamp(opt.level-1);
+  let trial=Math.min(H*(.076+.019*type+.038*clamp(opt.level-1)),limit*ratio);
+  const room=H*(register?.245+.06*clamp(opt.level-1):.25+.095*clamp(opt.level-1));
+  for(let n=0;n<6;n++){
+   let count=0,k=0;
+   while(k<hero.tokens.length){count++;k=breakWords(hero.tokens,k,width/trial,hero.measure).next}
+   if(trial*count*(hero.edit.leading||107)/100<=room)break;
+   trial*=.84
+  }
+  displayPt=trial*push
+ }
  function rows(items,width,size,limit){
   const list=[];
   for(const [i,b] of items.entries()){
@@ -260,7 +284,7 @@ function bookLeaf(copy,input,s,opt,page,side,wide){
     if(b===number){
      pt=measurePt/Math.max(1,measure(b.text))*(.4+.60*t)*Math.sqrt(Math.min(1,size/target))*factor
     }else if(b===hero){
-     pt=size*titleScale*factor;
+     pt=Math.max(size*titleScale,displayPt*Math.min(1,size/(body*.56)))*factor;
      if(display){
       const full=measurePt/Math.max(1,measure(b.text));
       pt=Math.max(pt,Math.min(H*.30,full)*(.25+.75*t*(1.36-.36*t))*Math.sqrt(Math.min(1,size/target))*factor)
@@ -271,17 +295,21 @@ function bookLeaf(copy,input,s,opt,page,side,wide){
      pt=Math.min(pt,measurePt/longest)
     }
     pt=edit.size||pt;
-    const advance=pt/H*Math.max(1.065,(edit.leading||(head?107:lead?111:note?118:leading))/100);
+    const step=edit.leading||(head?107:note?118:lead&&(!s.lead||s.lead===124)?111:leading);
+    const advance=pt/H*step/100;
     const tokens=bookTokens(words,width1*W/pt,measure);
     let cursor=0;
     do{
      const indent=n?0:edit.indent||0;
      const line=breakWords(tokens,cursor,width1*(1-indent)*W/pt,measure);
      const space=n?(cursor?0:.62*t):gap;
-     list.push({b,style,measure,pt,height:advance,gap:space*size/H,text:line.text,last:line.last,n:n++,width:width1*(1-indent),dx:width1*indent});
+     list.push({b,style,measure,pt,step,height:advance,gap:space*size/H,text:line.text,last:line.last,n:n++,width:width1*(1-indent),dx:width1*indent});
      cursor=line.next
     }while(cursor<tokens.length)
    }
+   // Reserve descenders at the end without changing the baseline interval.
+   const last=list.at(-1);
+   last.height=Math.max(last.height,last.pt*1.055/H);
    for(let j=start;j<list.length;j++)list[j].count=n
   }
   return list
@@ -312,8 +340,8 @@ function bookLeaf(copy,input,s,opt,page,side,wide){
     const {items,dual,drop}=section;
     // Before reducing the reading size, spend the unused outer measure.
     const recover=clamp((.89-size/body)*3.2,0,.92);
-    const width=stageLerp(section.width,live,recover);
-    const left=stageLerp(section.left,margin,recover);
+    const width=stageLerp(section.width,live,recover*(1-.46*push));
+    const left=stageLerp(section.left,margin,recover*(1-.46*push));
     const column=(width-gutter)/2;
     const a=rows(items,dual?column:width,size);
     const cut=dual&&divide(a,drop);
@@ -342,17 +370,35 @@ function bookLeaf(copy,input,s,opt,page,side,wide){
      const from=b.image;
      images.push({...input.images[from],from,x:x+r.dx,y,w:r.width,h:r.height})
     }else{
-     const q=layoutTextLine(r.text,{...r.style,size:r.pt},page,x+r.dx+(b.edit.dx||0),y+(b.edit.dy||0),r.width,r.last,r.measure);
-     Object.assign(q,{blockId:b.rows[0],rowNo:r.n,frameNo:fi,role:b.role,printLeading:r.height*H*100/r.pt});
+     const style={...r.style,size:r.pt};
+     if(b===hero&&r.n&&r.count===2&&push>.65&&!b.edit.align&&[1,3,5,7,8,11].includes(scheme)){
+      style.align=edge===1?'left':'right'
+     }
+     const q=layoutTextLine(r.text,style,page,x+r.dx+(b.edit.dx||0),y+(b.edit.dy||0),r.width,r.last,r.measure);
+     Object.assign(q,{blockId:b.rows[0],rowNo:r.n,frameNo:fi,role:b.role,printLeading:r.step});
      lines.push(q)
     }
     y+=r.height
    }
   }
-  for(const [i,strip] of strips.entries()){
-   y+=strip.gap+(i?pads:0);
+  // A repeated register heading can sit between two groups or at the
+  // foot. Paint in reading order, retaining source IDs and PDF extraction.
+  const order=strips.map((_,i)=>i);
+  if(register&&push>.6&&strips.length>1){
+   const slot=[0,1,0,2,0,1,2,0,1,1,0,2][scheme];
+   if(slot){
+    const heading=order.shift();
+    order.splice(slot===1?1:order.length,0,heading)
+   }
+  }
+  const gaps=strips.slice(1).map(strip=>strip.gap+pads);
+  for(const [j,i] of order.entries()){
+   if(j)y+=gaps[j-1];
+   strips[i].y=y;y+=strips[i].h
+  }
+  for(const strip of strips){
+   y=strip.y;
    for(const lane of strip.lanes)place(lane.list,lane.left,y+(lane.drop||0),lane.width);
-   y+=strip.h
   }
   return {frames,lines,images,size}
  }

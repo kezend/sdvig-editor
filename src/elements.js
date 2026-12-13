@@ -143,7 +143,7 @@ function renderProps(){
   select('align','Выравнивание',[['left','Слева'],['center','По центру'],['right','Справа']],o.align)+
   propsSlider('size','Кегль',4,Math.max(240,Math.ceil(o.size*baseSize(current()).h)),+(o.size*baseSize(current()).h).toFixed(1),' пт',.5)+
   propsSlider('tracking','Трекинг',-15,75,Math.round(o.tracking*100),'%')+
-  propsSlider('leading','Интерлиньяж',55,235,Math.round(o.leading*100),'%')
+  propsSlider('leading','Интерлиньяж',50,235,Math.round(o.leading*100),'%')
  }else html+='<button class="soft" id="imgReplace">'+icon('photo')+'Заменить фото</button>'+
   propsSlider('crop','Кадрирование',100,400,o.crop,'%')+propsSlider('panX','Внутри по X',-100,100,o.panX,'%')+propsSlider('panY','Внутри по Y',-100,100,o.panY,'%');
  html+='<hr>'+check('objFollow','Двигать вместе с макетом',!!o.follow)+'<h3>Положение, %</h3><div class="coords">'+['x','y','w','h'].map((k,i)=>field('o-'+k,['X','Y','Ш','В'][i],'<input id="o-'+k+'" type="number" step=".1" value="'+(+(o[k]*100).toFixed(2))+'">')).join('')+'</div>'+

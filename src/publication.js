@@ -11,6 +11,20 @@ function pubMaster(a={},id='base'){
   atTop:!!a.atTop,bar:number(a.bar,0,0,40),accent:valid(a.accent)?a.accent:'#6046ee',folio:a.folio!==false,
   logo:/^img[a-z0-9]+$/.test(a.logo)?a.logo:'',logoSize:number(a.logoSize,14,3,85)}
 }
+// Standalone numbering can override a master without changing its rules,
+// running heads or logo. Null keeps the original master/PDF behaviour.
+function readFolioLayout(a){
+ if(!a||typeof a!=='object')return null;
+ const {slot,atTop,inset,size,color,font}=pubMaster(a);
+ return {slot,atTop,inset,size,color,font,vertical:Number.isFinite(a.vertical)?clamp(a.vertical,2,80):inset,
+  hidden:!!a.hidden,autoInk:a.autoInk!==false}
+}
+function pubPartsActive(u){
+ return !!(typeof publication!=='undefined'&&(publication.folioLayout||u.lockBook?.faces?.some(f=>f.folioLayout)))
+}
+function withoutFolio(txt){
+ return txt.replace(/\s*(?:[·|/–—]\s*)?\{номер\}/g,'').replace(/^\s*[·|/–—]\s*/,'').trim()
+}
 function readPublication(o){
  o=o&&typeof o==='object'?o:{};
  const templates=Array.isArray(o.templates)?o.templates.filter(t=>t&&typeof t==='object').slice(0,48).map((t,i)=>pubMaster(t,'master'+i)):[];
@@ -21,7 +35,7 @@ function readPublication(o){
   rows:Array.isArray(t.rows)?t.rows.filter(k=>Number.isInteger(k)&&k>=0):[]
  })):[];
  const int=(v,d,l,h)=>Number.isFinite(v)?clamp(Math.round(v),l,h):d;
- return {templates,toc,evolution:typeof readEvolution==='function'?readEvolution(o.evolution):{},typeShelf:typeof readTypeShelf==='function'?readTypeShelf(o.typeShelf):[],first:int(o.first,1,1,99999),start:int(o.start,1,1,99999),numbers:!!o.numbers,
+ return {templates,toc,evolution:typeof readEvolution==='function'?readEvolution(o.evolution):{},typeShelf:typeof readTypeShelf==='function'?readTypeShelf(o.typeShelf):[],first:int(o.first,1,1,99999),start:int(o.start,1,1,99999),numbers:!!o.numbers,folioLayout:readFolioLayout(o.folioLayout),
   name:typeof o.name==='string'?o.name.slice(0,144):'',replace:o.replace!==false,skipBlank:o.skipBlank!==false,
   style:['01','001','roman'].includes(o.style)?o.style:'1',widows:int(o.widows,1,1,4),
   tocSize:int(o.tocSize,13,7,32),tocName:typeof o.tocName==='string'?o.tocName.slice(0,68):'Содержание',
@@ -77,18 +91,19 @@ function pubPosition(u){
 function pubLockedData(state){
  return {evolution:typeof readEvolution==='function'?readEvolution(state.evolution):{},folio:clamp(state.folio|0,1,999999),widows:clamp(state.widows|0,1,4),replace:!!state.replace,
   faces:state.faces.slice(0,2).filter(Boolean).map(f=>({use:!!f.use,right:!!f.right,number:!!f.number,
-    master:pubMaster(f.master||{}),printed:String(f.printed||'').slice(0,32)}))}
+    folioLayout:readFolioLayout(f.folioLayout),master:pubMaster(f.master||{}),printed:String(f.printed||'').slice(0,32)}))}
 }
 function pubFreeze(u){
  const rows=pubContents(),o=publication;
- const faces=pubParts(u).map(({master,use,idx,number,right})=>{
+ const faces=pubParts(u).map(({master,use,idx,number,right,folioLayout})=>{
   const chapter=rows.findLast(e=>e.idx<=idx)?.title||'';
   const expand=t=>t.replace(/\{(книга|глава|номер|всего)\}/g,(_,v)=>({книга:o.name,глава:chapter,номер:pubPage(idx),всего:pubIndex().faces.length})[v]);
   const printSlot=master.atTop?master.top:master.bottom;
-  return {master:{...master,top:expand(master.top),bottom:expand(master.bottom)},use,number,right,
-    printed:use&&printSlot.includes('{номер}')?'':pubPage(idx)}
+  const freeze=t=>expand(folioLayout?withoutFolio(t):t);
+  return {master:{...master,top:freeze(master.top),bottom:freeze(master.bottom)},use,number,right,folioLayout,
+    printed:!folioLayout&&use&&printSlot.includes('{номер}')?'':pubPage(idx)}
  });
- return pubLockedData({faces,evolution:o.evolution,widows:o.widows,folio:pubNumber(u),replace:o.numbers&&o.replace})
+ return pubLockedData({faces,evolution:o.evolution,widows:o.widows,folio:pubNumber(u),replace:!!o.folioLayout||o.numbers&&o.replace})
 }
 function pubNumber(u){
  if(u.locked&&u.lockBook)return u.lockBook.folio;
@@ -123,7 +138,7 @@ function pubContents(o=publication){
  }).filter(v=>v.idx).sort((a,b)=>a.idx-b.idx)
 }
 function pubRelevant(u,o=publication){
- return !!(u.special||u.lockBook?.faces?.some(f=>f.number||f.use)||u.prev?.some(q=>q.special)||o.numbers||o.master||u.masterId||u.sideMasters||u.prev?.some(q=>q.masterId))
+ return !!(u.special||o.folioLayout||u.lockBook?.faces?.some(f=>f.number||f.use||f.folioLayout)||u.prev?.some(q=>q.special)||o.numbers||o.master||u.masterId||u.sideMasters||u.prev?.some(q=>q.masterId))
 }
 function pubParts(u,o=publication){
  const heads=pubPosition(u),all=pubIndex().faces;
@@ -141,7 +156,8 @@ function pubParts(u,o=publication){
   }
   const skip=!!(leaf.special==='blank'&&o.skipBlank)||!!(o.excludeLocked&&(u.locked||leaf.locked));
   out.push({idx,leaf,j,x:left,w:width,master:t||o.templates[0],use:!skip&&!!t,
-   number:!skip&&(!t||t.folio)&&o.numbers&&idx>=o.start&&key!=='none',right:count===2?j===1:!!(idx%2),
+   folioLayout:skip?null:o.folioLayout,
+   number:!skip&&o.numbers&&idx>=o.start&&(o.folioLayout?!o.folioLayout.hidden:(!t||t.folio)&&key!=='none'),right:count===2?j===1:!!(idx%2),
    face:all[idx-1]})
  }
  return out
@@ -192,7 +208,8 @@ function pubFurnish(u,size,o=publication,faces=null){
   if(!part.use&&!part.number)continue;
   const margin=Math.min(A*.2,H*.17,pts(m.inset)),fs=Math.min(m.size,A*.09,H*.045);
   const top=margin+.65*fs,bottom=H-margin;
-  const align=m.slot==='middle'?'center':(m.slot==='inside'?right:!right)?'left':'right';
+  const f=part.folioLayout,place=f||m;
+  const align=place.slot==='middle'?'center':(place.slot==='inside'?right:!right)?'left':'right';
   const num=part.number?(part.printed??pubPage(idx,o)):'';
   if(part.use){
    const chapter=rows.findLast(v=>v.idx<=idx)?.title||'';
@@ -210,14 +227,17 @@ function pubFurnish(u,size,o=publication,faces=null){
    }
    for(const [txt,y,up] of [[m.top,top,true],[m.bottom,bottom,false]]){
     let l=margin+(right&&up?logoW:0),r=A-margin-(!right&&up?logoW:0);
-    const free=!!num&&m.atTop===up&&!txt.includes('{номер}');
+    const free=!!num&&place.atTop===up&&(f||!txt.includes('{номер}'));
     if(free&&align==='center'){if(right)r=A*.44;else l=A*.56}
     if(free&&align==='left')l+=Math.min(.26*A,fs*4);
     if(free&&align==='right')r-=Math.min(.26*A,fs*4);
-    text(expand(txt),l,y,r-l,fs,m.font,m.color,right?'left':'right',500)
+    text(expand(f?withoutFolio(txt):txt),l,y,r-l,fs,m.font,m.color,right?'left':'right',500)
    }
   }
-  if(num&&!(part.use&&(m.atTop?m.top:m.bottom).includes('{номер}')))text(num,margin,m.atTop?top:bottom,A-2*margin,fs,m.font,m.color,align,600)
+  if(num&&f){
+   const pt=Math.min(f.size,H*.1,A*.18),x=Math.min(A*.42,pts(f.inset)),y=Math.min(H*.42,pts(f.vertical));
+   text(num,x,f.atTop?y+.82*pt:H-y-.26*pt,A-2*x,pt,f.font,f.color,align,600,{pageNumber:true,customInk:!f.autoInk})
+  }else if(num&&!(part.use&&(m.atTop?m.top:m.bottom).includes('{номер}')))text(num,margin,m.atTop?top:bottom,A-2*margin,fs,m.font,m.color,align,600)
  }
  return items
 }
@@ -232,20 +252,25 @@ function publicationScene(u,buf,scene,clear){
  if(!scene)return null;
  let items=scene.items;
  const replacedFolios=[];
- if((publication.excludeLocked&&u.locked&&u.lockBook)?u.lockBook.replace:publication.numbers&&publication.replace){
+ if((publication.excludeLocked&&u.locked&&u.lockBook)?u.lockBook.replace:publication.folioLayout||publication.numbers&&publication.replace){
   items=items.filter(q=>{
    if(q.type!=='text'||q.manual||q.generated||q.pinned||q.locked||q.timelineAnchor)return true;
    const n=q.text?.trim()||'';
    if(!/^(?:стр\.?\s*)?[–—(\[]?\s*(?:[0-9]{1,5}|[ivxlcdm]{1,8})\s*[)\]–—]?$/iu.test(n)||q.px>.06)return true;
-   if(!((q.y+q.h<.115||q.y>.89||q.role==='folio')))return true;
    const part=parts.find(p=>q.x+q.w/2>=p.x&&q.x+q.w/2<p.x+p.w);
-   if(!part?.number)return true;
+   if(part?.folioLayout){
+    // A section index can also be a short number. Check the source margin
+    // before shuffle moved it, and favour an actual footer on the same leaf.
+    if(q.role==='head'||q.role==='accent'||q.sourceFolio===false)return true;
+    if(!q.sourceFolio&&!(q.y>.89||q.y+q.h<.115&&q.px<.033))return true
+   }else if(!part?.number||!(q.y+q.h<.115||q.y>.89||q.role==='folio'))return true;
    if(typeof isPinnedUid==='function'&&!!q.uid&&isPinnedUid(u,q.uid))return true;
    if(q.uid)replacedFolios.push(q.uid);
    return false
   })
  }
- return {...scene,replacedFolios,items:items.concat(pubFurnish(u,size,publication,parts))}
+ const stock=replacedFolios.length&&scene.stock?scene.stock.filter(q=>!replacedFolios.includes(q.uid)):scene.stock;
+ return {...scene,stock,replacedFolios,items:items.concat(pubFurnish(u,size,publication,parts))}
 }
 function pubPaintFallback(u,im,buf){
  if(!pubRelevant(u))return;
