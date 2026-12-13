@@ -4,3 +4,5 @@
 #liveSheet text::selection{background:#6746eb42}
 #holder.tool-active #liveSheet *{pointer-events:none}
 
+#liveSheet rect[data-band]{pointer-events:visiblePainted;cursor:pointer}
+#holder.row-edit12 #liveSheet :is(text,rect[data-band]){pointer-events:visiblePainted;cursor:move;user-select:none;-webkit-user-select:none}

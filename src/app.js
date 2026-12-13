@@ -255,7 +255,7 @@ function fit(){
  if(!units.length||!stage.clientWidth)return;
  let w=stage.clientWidth-20,h=stage.clientHeight-20,ratio=sheet.width/sheet.height;
  if(typeof mountInset11==='function')w=Math.max(100,w-mountInset11());
- w=Math.min(w,h*ratio)*zoom;holder.classList.toggle('tool-active',!!(objectMode||selMode||compare||zoom>1));holder.style.width=w+'px';holder.style.height=w/ratio+'px';$('#fit').textContent=Math.round(100*zoom)+'%';holder.style.cursor=objectMode?(objectTool==='rect'?'crosshair':'move'):selMode?'crosshair':compare?'ew-resize':zoom>1?'grab':'default'
+ w=Math.min(w,h*ratio)*zoom;holder.classList.toggle('row-edit12',!!objectMode);holder.classList.toggle('tool-active',!!(objectMode||selMode||compare||zoom>1));holder.style.width=w+'px';holder.style.height=w/ratio+'px';$('#fit').textContent=Math.round(100*zoom)+'%';holder.style.cursor=objectMode?(objectTool==='rect'?'crosshair':'move'):selMode?'crosshair':compare?'ew-resize':zoom>1?'grab':'default'
 }
 new ResizeObserver(fit).observe(stage);
 function fastBuffer(b){
@@ -315,11 +315,21 @@ holder.onpointerdown=e=>{
  if(typeof proDrag==='function'&&proDrag(e))return;
  if(objectMode||selMode||compare||zoom>1||e.target?.localName!=='text')e.preventDefault();
  holder.setPointerCapture(e.pointerId);
+ if(e.shiftKey&&!selMode&&!compare&&e.target.id!=='handle'&&(!objectMode||['pick','text','para'].includes(objectTool))){
+  e.preventDefault();rowTap12=e;return
+ }
+ startSheetPointer12(e)
+};
+function startSheetPointer12(e){
  if(objectMode)return objectDown(e);
- drag={uid:e.target?.getAttribute?.('data-unit'),start:pointerPos(e),x:e.clientX,y:e.clientY,sx:stage.scrollLeft,sy:stage.scrollTop};
+ drag={uid:e.target?.getAttribute?.('data-unit'),band:e.target?.getAttribute?.('data-band'),word:e.target?.getAttribute?.('data-band-word'),start:pointerPos(e),x:e.clientX,y:e.clientY,sx:stage.scrollLeft,sy:stage.scrollTop};
  if(compare)holder.onpointermove(e)
 };
 holder.onpointermove=e=>{
+ if(rowTap12){
+  if(Math.hypot(e.clientX-rowTap12.clientX,e.clientY-rowTap12.clientY)<4)return;
+  const start=rowTap12;rowTap12=null;startSheetPointer12(start)
+ }
  if(objectMode)return objectMove(e);
  if(!drag)return;
  if(compare){let r=holder.getBoundingClientRect();splitAt((e.clientX-r.x)/r.width)}
@@ -327,14 +337,24 @@ holder.onpointermove=e=>{
  else if(zoom>1){stage.scrollLeft=drag.sx-e.clientX+drag.x;stage.scrollTop=drag.sy-e.clientY+drag.y}
 };
 holder.onpointerup=e=>{
- if(objectMode)return objectUp();
+ if(rowTap12){
+  const start=rowTap12;rowTap12=null;
+  return pickAnotherRow12(start)
+ }
+ if(objectMode){
+  const word=grab&&!grab.moved?grab.word12:null;
+  objectUp();choosePlateWord12(word);return
+ }
  if(e&&drag&&!selMode&&!compare&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4){
-  const {start,uid}=drag;drag=null;if(typeof inspectAt11==='function')inspectAt11(...start,uid);else openTextAt(...start,false,'','block',uid);return
+  const {start,uid,band,word}=drag;drag=null;
+  if(typeof inspectAt11==='function'){inspectAt11(...start,uid,false,band);choosePlateWord12(word)}
+  else openTextAt(...start,false,'','block',uid);
+  return
  }
  if(selMode&&drag?.rect?.w>.008&&drag.rect.h>.008){record();st().mask=drag.rect;selMode='';$('#hint').hidden=true;$('#region').classList.add('active');requestPaint();fit();setTimeout(()=>{if(!selMode)$('#mask').hidden=true},700)}
  drag=null
 };
-holder.onpointercancel=()=>{drag=null;if(grab)objectUp()};
+holder.onpointercancel=()=>{rowTap12=null;drag=null;if(grab)objectUp()};
 holder.onpointerleave=()=>{if(objectMode&&!selection&&!grab)mark.hidden=true};
 click('#region',()=>{
  if(!$('#noteBox11').hidden)closeNotes11();
@@ -850,7 +870,7 @@ document.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('#drop').hidden=
 document.addEventListener('drop',e=>{e.preventDefault();$('#drop').hidden=true;if(!modal.open)openDocs([...e.dataTransfer.files],!demo)});
 document.addEventListener('keydown',e=>{
  if(!modal.open&&units.length&&view==='edit'&&objectMode&&selection?.kind==='text'&&(e.metaKey||e.ctrlKey)&&!e.altKey&&
-  (e.code==='KeyG'||/^[gп]$/i.test(e.key))&&(e.shiftKey||selection.freeLine||selection.lineSet)){
+  (e.code==='KeyG'||/^[gп]$/i.test(e.key))&&(e.shiftKey||selection.freeLine||selection.lineSet||selection.rows12&&!selection.joined12)){
   e.preventDefault();if(!e.repeat)(e.shiftKey?splitSelection12:joinSelection12)();return
  }
  if(modal.open||!units.length||e.target.matches('input:not([type=range]),textarea,select'))return;

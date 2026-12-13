@@ -1,0 +1,113 @@
+'use strict';
+const {assert,run,sel,tap,input,ready,frame,err,bad}=require('./editor-fixture.cjs');
+const scene=()=>run('liveScene(current(),buffer)');
+const row=id=>scene().stock.find(q=>q.uid===id);
+const bands=id=>scene().items.filter(q=>q.bandFor===id);
+const rect=q=>[q.x,q.y,q.w,q.h,q.opacity,q.angle];
+const key=(shiftKey=false,ctrlKey=false)=>{
+ const e=new (require('linkedom').Event)('keydown',{bubbles:true,cancelable:true});
+ Object.assign(e,{code:'KeyG',key:ctrlKey?'g':'п',metaKey:!ctrlKey,ctrlKey,shiftKey});
+ sel('#holder').dispatchEvent(e);assert(e.defaultPrevented)
+};
+function clickRow(id,shiftKey=false,band=false,dx=0,word=null){
+ run('mountLive(liveScene(current(),buffer))');
+ const holder=sel('#holder'),target=sel('#liveSheet '+(band?'rect[data-band="':'text[data-unit="')+id+'"]'+(word==null?'':'[data-band-word="'+word+'"]'));
+ assert(target,'No rendered run for '+id);
+ const pointer={button:0,shiftKey,target,pointerId:1,clientX:420,clientY:300,preventDefault(){}};
+ holder.onpointerdown(pointer);
+ pointer.clientX+=dx;
+ if(dx)holder.onpointermove(pointer);
+ holder.onpointerup(pointer)
+}
+const present=()=>run('selection?.rows12?.map(rowUid12)');
+const inspect=id=>run('inspectAt11(0,0,'+JSON.stringify(id)+')');
+const groupCount=()=>run('current().objects?.filter(r=>r.paragraph12).length||0');
+const close=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' vs '+b);
+const save=async()=>{
+ run('globalThis.project129=projectData()');
+ await run("loadFiles([{name:'Book.sdvig',arrayBuffer:async()=>new Uint8Array(project129).buffer}],false,false,true)");
+ await ready()
+};
+(async()=>{
+ await ready();tap('#shuffleLayout');tap('[data-read="steps"]');await frame();
+ const original=scene(),k=run('pinKey');
+ const first=original.stock.find(q=>q.readForm&&q.rowNo===2&&q.w>.01);
+ const source=original.stock.filter(q=>q.type==='text'&&q.uid&&k(q.uid)===k(first.uid)).sort((a,b)=>a.rowNo-b.rowNo);
+ const [a,b,c]=source.map(q=>q.uid);
+ const auto=original.items.find(q=>q.readPaper&&q.bandRows?.length);
+ assert(auto);
+ const focus=auto.bandRows[0];
+ clickRow(focus,false,true);assert.equal(run('selection.liveId'),focus);
+ assert(sel('#bandHex12'));assert(sel('#words'));
+ input('#bandHex12','067');
+ const tinted=scene().items.find(q=>q.readPaper&&q.bandRows?.includes(focus));
+ assert.deepEqual(rect(tinted),rect(auto));assert.equal(tinted.color,'#006677');
+ assert.equal(sel('#bandColor12').value,'#006677');assert.equal(sel('#bandHex12').value,'#006677');
+ input('#bandHex12','oops');assert.equal(sel('#bandHex12').value,'#006677');
+ tap('#undo');await frame();
+ assert.equal(scene().items.find(q=>q.readPaper&&q.bandRows?.includes(focus)).color,auto.color);
+ clickRow(a);assert(sel('#ipCopy11'));tap('[data-band-mode="line"]');input('#bandX12',5);
+ tap('[data-plate-color="#ff80bf"]');assert.equal(bands(a)[0].color,'#ff80bf');
+ key(true);await frame();assert(sel('#words'));
+ clickRow(a,false,true);tap('[data-band-mode="word"]');input('#bandHex12','#04ABEC');
+ input('#bandOpacity12',80);input('#objColor','#120b21');
+ assert.equal(row(a).color,'#120b21');
+ const colored=bands(a).map(rect);
+ tap('[data-plate-color="#000000"]');
+ assert.equal(row(a).color,'#120b21');assert.deepEqual(bands(a).map(rect),colored);
+ assert(bands(a).every(q=>q.color==='#000000'));assert.equal(bands(b)[0].color,'#ff80bf');
+ input('#bandColor12','#016dee');assert.equal(sel('#bandHex12').value,'#016DEE');
+ run("objectKey({key:'ArrowRight',shiftKey:true})");await frame();
+ const before=[a,b,c].map(id=>rect(row(id)));
+ const backings=[a,b,c].map(id=>bands(id).map(q=>[q.color,...rect(q)]));
+ const undo=run('historyBack.length');
+ clickRow(c,true);assert.deepEqual(present(),[a,c]);
+ clickRow(b,true);assert.equal(sel('#mark').querySelectorAll('.rowMark12').length,3);
+ clickRow(b,true);assert.deepEqual(present(),[a,c]);assert.equal(run('historyBack.length'),undo);
+ key();assert.equal(groupCount(),2);assert.deepEqual(present(),[a,c]);assert(sel('#ipCopy11'));
+ assert.equal(sel('#ipCopy11').value,row(a).text+'\n'+row(c).text);
+ assert.deepEqual([a,b,c].map(id=>bands(id).map(q=>[q.color,...rect(q)])),backings);
+ clickRow(c,false,false,35);
+ const delta=row(a).x-before[0][0];assert(delta>.01);close(row(c).x-before[2][0],delta);
+ assert.deepEqual(rect(row(b)),before[1]);assert.equal(groupCount(),2);
+ input('#ipCopy11','Первая строка\nТретья строка');
+ input('#ip11_size',11);input('#ip11_leading',125);input('#ipColor11','#402727');
+ assert.equal(row(a).text,'Первая строка');assert.equal(row(c).text,'Третья строка');
+ close(row(c).y-row(a).y,1.25*row(a).px);assert.equal(row(c).color,'#402727');
+ key(true);clickRow(a,false,true,0,1);assert.equal(sel('#bandWord12').value,'1');
+ input('#bandHex12','a36');
+ assert.deepEqual(bands(a).map(q=>q.color),['#016dee','#aa3366']);
+ clickRow(c,true);key();tap('#doneObj');await save();assert.equal(groupCount(),2);
+ assert.deepEqual(bands(a).map(q=>q.color),['#016dee','#aa3366']);
+ assert.equal(bands(a)[0].color,'#016dee');assert.equal(bands(c)[0].color,'#ff80bf');
+ clickRow(c);assert.deepEqual(present(),[a,c]);
+ input('#bandHex12','FE8');assert.equal(bands(a).length,2);
+ assert.equal(bands(c).length,1);assert.equal(bands(c)[0].color,'#ffee88');assert(bands(a).every(q=>q.color==='#ffee88'));
+ assert.equal(bands(b)[0].color,'#ff80bf');close(bands(a)[0].opacity,.8);
+ input('#ipCopy11','Первая строка\nДобавлена\nТретья строка');assert.equal(groupCount(),3);
+ input('#ipCopy11','Первая строка\nТретья строка');assert.deepEqual(present(),[a,c]);assert.equal(groupCount(),2);
+ key(true);assert.equal(groupCount(),0);assert(sel('#words'));
+ tap('#undo');await frame();assert.equal(groupCount(),2);
+ tap('#redo');await frame();assert.equal(groupCount(),0);
+ run('mountLive(liveScene(current(),buffer))');
+ const d=scene().stock.find(q=>q.type==='text'&&q.readForm&&q.uid&&k(q.uid)!==k(a)&&sel('#liveSheet text[data-unit="'+q.uid+'"]')).uid;
+ clickRow(d,true);clickRow(a,true);assert.equal(present().length,2);
+ key(false,true);assert.equal(groupCount(),2);
+ assert.equal(scene().stock.filter(q=>q.uid===a||q.uid===d).length,2);
+ tap('#undo');await frame();assert.equal(groupCount(),0);
+ run('activateObjects(true)');tap('#textAdd');input('#words','Ноль\nОдин\nДва');
+ tap('[data-band-mode="off"]');input('#bandHex12','f80');
+ assert.equal(run('current().typeBands[selection.lockId].mode'),'line');
+ tap('#splitLines12');await frame();
+ const ids=run('objects().filter(r=>r.lineSet).map(r=>r.lockId)');
+ clickRow(ids[2],true);tap('#joinLines12');assert.equal(sel('#ipCopy11').value,'Ноль\nДва');
+ input('#ipCopy11','Ноль\nДважды');tap('#doneObj');await save();
+ assert.equal(groupCount(),2);inspect(ids[2]);assert.equal(sel('#ipCopy11').value,'Ноль\nДважды');
+ assert.equal(scene().items.find(q=>q.uid===ids[1]).text,'Один');
+ const out=await run("exportArt([{u:current(),i:index}],'pdf',96,false,()=>{},{lossless:true})");
+ const pdf=await run('PDFEngine').open(new Uint8Array(await out.blob.arrayBuffer()));
+ const copy=(await pdf.lines(0)).map(t=>t.text).join(' ').replace(/\s/g,'');
+ for(const t of ['Перваястрока','Третьястрока','Дважды'])assert.equal(copy.split(t).length,2,t);
+ assert.deepEqual(bad,[]);console.log('Plate colours, Shift selection, partial and cross-paragraph groups, edits, project, undo and PDF OK');
+ process.exit(0)
+})().catch(e=>{err(e.stack.slice(0,950));process.exit(1)})

@@ -99,7 +99,7 @@ function refreshParagraph11(o){
   }
  }
 }
-function inspectAt11(x,y,uid,down=false){
+function inspectAt11(x,y,uid,down=false,band=false){
  if(!buffer||modal.open||!current()||current().special||compare||selMode)return;
  if(isUnitLocked(current())){notify('Сначала сними защиту листа');return}
  const fresh=!objectMode;
@@ -117,7 +117,7 @@ function inspectAt11(x,y,uid,down=false){
   if(!fresh&&objectTool==='para'){selection=null;renderProps();return}
   activateObjects(false);return
  }
- if(!objects().includes(o)&&o.kind==='text'&&o.liveRole!=='accent'&&!lockedObject(o)){
+ if(!band&&!objects().includes(o)&&o.kind==='text'&&o.liveRole!=='accent'&&!lockedObject(o)){
   if(paragraphInfo11(o)){
    if(selection?.para11&&pinKey(selection.liveId)===pinKey(o.liveId)){
     selection.liveRow=o.liveRow;selection.liveId=o.liveId;o=selection
@@ -127,6 +127,7 @@ function inspectAt11(x,y,uid,down=false){
    }
   }
  }
+ o=expandParagraph12(o);
  if(selection!==o)protectEdit11();
  selection=o;
  if(!down||lockedObject(o))renderProps();
@@ -150,7 +151,7 @@ function renderParagraph11(o){
   '<div class="ipGrid11">'+select('ipFont11','Гарнитура',families.map(f=>[f,f]),font)+select('ipWeight11','Начертание',ws(font),weight(font,spec.weight))+
   parts.map(([k,l,min,max,step,m=1])=>field('ip11_'+k,l,'<input id="ip11_'+k+'" type="number" step="'+step+'" min="'+min+'" max="'+max+'" value="'+(Math.round(spec[k]*m*100)/100)+'">')).join('')+
   select('ipAlign11','Выравнивание',[['left','Слева'],['center','По центру'],['right','Справа'],['justify','По ширине']],spec.align)+
-  field('ipColor11','Цвет','<input id="ipColor11" type="color" value="'+(/^#[0-9a-f]{6}$/i.test(spec.color)?spec.color:'#171719')+'">')+'</div>'+
+  field('ipColor11','Цвет текста','<input id="ipColor11" type="color" value="'+(/^#[0-9a-f]{6}$/i.test(spec.color)?spec.color:'#171719')+'">')+'</div>'+
   '<button class="soft" id="ipLayout11">'+icon('grid',16)+'Композиции абзаца</button>'+
   '<button class="link" id="ipUndo11">Сбросить правки абзаца</button>';
  textPanel12(o,props,$('#ipCopy11'));
@@ -245,7 +246,7 @@ function guidePrep11(g){
   }else other.push(q)
  }
  for(const group of groups.values())other.push(blockEnvelope(group));
- for(const q of objects())if(!q.hide&&q!==selection)other.push(q);
+ for(const q of objects())if(!q.hide&&q!==selection&&!selection?.rows12?.includes(q))other.push(q);
  g.guides={xs,ys,other}
 }
 function hideGuides11(){
@@ -342,14 +343,17 @@ function artPanel11(o){
  objPanel.querySelector('h2').textContent=text;
  $('#ipAuto11').parentElement.hidden=true;
  const line=o.type==='line',pt=Math.round(o.thickness*100)/100;
- $('#props').innerHTML=field('ipArtColor11','Цвет','<input type="color" id="ipArtColor11" value="'+(/^#[a-f0-9]{6}$/i.test(o.color)?o.color:'#171719')+'">')+
+ $('#props').innerHTML=(o.type==='rect'?platePicker12('ipArtColor11','ipArtHex12',o.color):
+  field('ipArtColor11','Цвет','<input type="color" id="ipArtColor11" value="'+(inkHex(o.color)||'#171719')+'">'))+
   (line?propsSlider('stroke11','Толщина',.05,Math.max(18,pt),pt,' пт',.05):'')+
   propsSlider('opacity11','Непрозрачность',1,100,o.alpha,'%')+
   '<p>Перетащи элемент на листе. Правка сохранится для этой композиции.</p><button class="soft" id="ipArtUndo11">Сбросить правки</button>';
  const col=$('#ipArtColor11');
  let before;
- col.oninput=()=>{before??=snapshot();articlePatch11(o).color=o.color=col.value;requestPaint()};
- col.onchange=()=>{if(before)record(before);before=null};
+ const set=color=>{before??=snapshot();articlePatch11(o).color=o.color=color;requestPaint()};
+ const done=()=>{if(before)record(before);before=null};
+ if(o.type==='rect')bindPlatePicker12('ipArtColor11','ipArtHex12',set,done);
+ else{col.oninput=()=>set(col.value);col.onchange=done}
  if(line)slider($('#o-stroke11'),v=>{articlePatch11(o).stroke=v/dimensions(current()).h;o.thickness=v;$('#num-stroke11').textContent=v+' пт'});
  slider($('#o-opacity11'),v=>{articlePatch11(o).opacity=v/100;o.alpha=v;$('#num-opacity11').textContent=v+'%'});
  click('#ipArtUndo11',()=>{if(current().work11?.art?.[o.art11]){record();delete current().work11.art[o.art11]}activateObjects(false);requestPaint()})

@@ -53,15 +53,9 @@ function selectedLines12(o){
   seen.add(q.uid);return true
  }).sort((a,b)=>a.rowNo-b.rowNo)
 }
-function splitSelection12(){
- const o=selection,u=current();
- if(!objectMode||!o||o.freeLine||o.lineSet||lockedObject(o)||o.kind!=='text')return;
- const rows=selectedLines12(o),page=baseSize(u);
- if(rows.length<2){notify('В этом фрагменте одна строка');return}
- const key=pinKey(o.liveId);
- const origin=objects();
- const lineSet=o.lockId||'manual@'+Date.now()+'-'+origin.indexOf(o);
- const loose=rows.map((q,i)=>{
+function detachedRows12(u,o,rows,key,lineSet){
+ const page=baseSize(u);
+ return rows.map((q,i)=>{
   const target=liveTarget(q,page.w/page.h);
   if(!target.w||!target.h)Object.assign(target,liveBox(q,page.w/page.h));
   const a=elementOf(target);
@@ -84,6 +78,18 @@ function splitSelection12(){
   }
   return a
  });
+}
+function splitSelection12(){
+ if(selection?.joined12)return ungroupRows12(selection);
+ if(selection?.rows12)return;
+ const o=selection,u=current();
+ if(!objectMode||!o||o.freeLine||o.lineSet||lockedObject(o)||o.kind!=='text')return;
+ const rows=selectedLines12(o);
+ if(rows.length<2){notify('В этом фрагменте одна строка');return}
+ const key=pinKey(o.liveId);
+ const origin=objects();
+ const lineSet=o.lockId||'manual@'+Date.now()+'-'+origin.indexOf(o);
+ const loose=detachedRows12(u,o,rows,key,lineSet);
  record();
  const rest=origin.filter(v=>key?!v.liveId||pinKey(v.liveId)!==key:v!==o);
  if(!key&&o.lockId&&u.typeBands?.[o.lockId]){
@@ -99,6 +105,11 @@ function splitSelection12(){
 function joinSelection12(){
  const o=selection,u=current();
  if(!o||!objectMode||lockedObject(o))return;
+ if(o.rows12)return groupRows12(o);
+ if(o.lineSet||o.freeLine){
+  const related=objects().some(r=>r.paragraph12&&(o.lineSet?r.lineSet===o.lineSet:r.freeLine&&pinKey(r.liveId)===pinKey(o.liveId)));
+  if(related)return notify('Часть строк уже в другом абзаце. Выбери нужные строки с Shift.')
+ }
  if(o.lineSet)return joinManual12(o,u);
  if(!o.freeLine)return;
  const key=pinKey(o.liveId),rows=objects().filter(v=>v.freeLine&&pinKey(v.liveId)===key).sort((a,b)=>a.liveRow-b.liveRow);
@@ -121,7 +132,7 @@ function joinSelection12(){
  notify('Строки снова в потоке абзаца. Отменить — ⌘Z')
 }
 function fitLoose12(o){
- if(!(o?.freeLine||o?.lineSet)||!o.rewrite||o.fit)return;
+ if(!(o?.freeLine||o?.lineSet||o?.paragraph12)||!o.rewrite||o.fit)return;
  const page=baseSize(current()),font=({sans:'Onest',mono:'JetBrains Mono',serif:'Literata'})[o.font]||o.font;
  const measure=copyMeasure(font,o.bold?700:400,o.tracking*100);
  const gaps=Object.values(o.gaps||{}).reduce((n,v)=>n+v/1000,0);
@@ -130,11 +141,16 @@ function fitLoose12(o){
 }
 function readLineTools12(u,x){
  for(const [key,s] of Object.entries(x.typeBands||{}).slice(0,10000)){
-  if(key.length>360||!/(?:@text\.[0-9]+\.[0-9]*$|#.+|^manual@.+)/.test(key)||!s||!['line','word','off'].includes(s.mode)||!swapHex(s.color))continue;
+  if(key.length>360||!/(?:@text\.[0-9]+\.[0-9]*$|#.+|^manual@.+)/.test(key)||!s||!['line','word','fill','off'].includes(s.mode)||!swapHex(s.color))continue;
   if(![s.x,s.y,s.alpha].every(Number.isFinite))continue;
-  (u.typeBands??={})[key]={mode:s.mode,x:clamp(s.x,-24,144),y:clamp(s.y,-24,144),color:s.color,alpha:clamp(s.alpha,0,100)}
+  (u.typeBands??={})[key]={mode:s.mode,x:clamp(s.x,-24,144),y:clamp(s.y,-24,144),color:s.color,alpha:clamp(s.alpha,0,100),contrast:s.contrast!==false};
+  if(s.mode==='word'&&s.words){
+   const entries=Object.entries(s.words).filter(([k,v])=>/^(0|[1-9]\d{0,4})$/.test(k)&&swapHex(v));
+   if(entries.length)u.typeBands[key].words=Object.fromEntries(entries)
+  }
  }
  for(const o of u.objects||[]){
+  if(o.paragraph12!=null&&(o.kind!=='text'||typeof o.paragraph12!=='string'||!/^group@\d+-\d+$/.test(o.paragraph12)||!Number.isInteger(o.order12)||o.order12<0))throw Error('Ошибка абзаца из строк');
   if(o.lineSet&&(!/^manual@/.test(o.lineSet)||typeof o.lineSet!=='string'||!Number.isInteger(o.lineOrder)||
     !o.lineView||!['x','y','w','h','size','angle','leading'].every(k=>Number.isFinite(o.lineView[k]))))throw Error('Ошибка группы строк');
   const q=o.freeLine;if(!q)continue;
@@ -199,12 +215,12 @@ function textBackings12(q,style,W,H){
  if(!q.text?.trim()||style.mode==='off'||q.opacity===0)return [];
  const boxes=style.mode==='word'?wordExtents12(q,W/H):[[0,q.w]];
  const angle=q.angle||0,a=angle*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
- return boxes.map(([l,r])=>{
+ return boxes.map(([l,r],i)=>{
   const dx=(l+r)*W/2,dy=-q.px*H*.3;
   const cx=q.x+(dx*c-dy*s)/W,cy=q.baseline+(dx*s+dy*c)/H;
   const w=Math.max(.25/W,r-l+2*style.x/W),h=Math.max(.25/H,q.px*1.02+2*style.y/H);
   return {type:'rect',manual:true,bandFor:q.uid,side:q.side,x:cx-w/2,y:cy-h/2,w,h,
-   color:style.color,opacity:style.alpha/100*(q.opacity??1),angle,clip:q.clip}
+   bandWord:style.mode==='word'?i:null,color:style.mode==='word'&&style.words?.[i]||style.color,opacity:style.alpha/100*(q.opacity??1),angle,clip:q.clip}
  })
 }
 function typeBandScene12(u,scene){
@@ -222,21 +238,32 @@ function typeBandScene12(u,scene){
   }
   // Retire a generated plate only under affected lines. When a plate
   // covers several rows keep the neighbouring lines backed individually.
-  const retired=new Set();
+  const retired=new Set(),tints=new Map(),covered=new Map();
   for(const q of list){
    if(!(q.readPaper||q.paperBand)||!q.bandRows?.some(uid=>style(uid)||detached.has(pinKey(uid))))continue;
+   // Colouring an existing ribbon must not change its padding or split it.
+   const fills=q.bandRows.map(style).filter(Boolean);
+   if(fills.length&&fills.every(s=>s.mode==='fill')&&!q.bandRows.some(id=>detached.has(pinKey(id)))){
+    const fill=fills[0];
+    tints.set(q,{...q,color:fill.color});
+    for(const id of q.bandRows)covered.set(id,{...fill,alpha:(q.opacity??1)*100});
+    continue
+   }
    retired.add(q);
    for(const id of q.bandRows)if(!style(id))auto.set(id,{mode:'line',color:q.color,alpha:(q.opacity??1)*100,x:1.6,y:.35})
   }
   const ink=new Map();
   for(const q of list){
    if(q.type!=='text'||!q.uid)continue;
-   const setting=style(q.uid)||auto.get(q.uid);
+   const setting=covered.get(q.uid)||style(q.uid)||auto.get(q.uid);
    if(!setting)continue;
    if(setting.mode==='off'||setting.alpha===0){bare.add(q.uid);continue}
-   const ref=groups.get(pinKey(q.uid));
-   if(!layers.has(ref))layers.set(ref,[]);
-   layers.get(ref).push(...textBackings12(q,setting,W,H));
+   if(!covered.has(q.uid)){
+    const ref=groups.get(pinKey(q.uid));
+    if(!layers.has(ref))layers.set(ref,[]);
+    layers.get(ref).push(...textBackings12(q,setting,W,H))
+   }
+   if(setting.contrast===false)continue;
    const a=graphicLight(q.color),b=graphicLight(setting.color);
    if(!q.customInk&&(Math.max(a,b)+.05)/(Math.min(a,b)+.05)<3.5&&setting.alpha>=70){
     ink.set(q,{...q,color:b>.179?'#111111':'#ffffff',outline:null})
@@ -246,7 +273,7 @@ function typeBandScene12(u,scene){
   for(const q of list){
    if(retired.has(q))continue;
    if(layers.has(q))result.push(...layers.get(q));
-   result.push(ink.get(q)||q)
+   result.push(tints.get(q)||ink.get(q)||q)
   }
   return result
  }
@@ -256,59 +283,104 @@ function typeBandScene12(u,scene){
 function textPanel12(o,root,before){
  if(!o||o.kind!=='text'||lockedObject(o))return;
  const u=current();
- const id=()=>o.para11?pinKey(o.liveId):o.liveId||o.lockId;
- const initial=backingStyle12(u,id());
- const style=initial?{...initial}:{mode:'auto',x:1.5,y:.5,alpha:100,color:graphicLight(o.color)>.4?'#161616':'#ffffff'};
+ const rows=o.rows12||[o],first=rows[0];
+ const id=r=>r.para11?pinKey(r.liveId):r.liveId||r.lockId;
+ const initial=backingStyle12(u,id(first));
+ const auto=first.liveId&&!initial&&liveScene(u,buffer)?.items.find(q=>
+  q.type==='rect'&&(q.bandRows?.includes(first.liveId)||q.bandFor===first.liveId));
+ const style=initial?{...initial}:{mode:'auto',x:1.5,y:.5,alpha:100,
+  color:inkHex(auto?.color)||(graphicLight(first.color)>.4?'#161616':'#ffffff'),contrast:!auto};
  const area=document.createElement('section');area.className='textPanel12';
- const action=o.freeLine||o.lineSet?'<button type="button" id="joinLines12" title="Вернуть текст в поток абзаца и сбросить положение и оформление отдельных строк">Собрать в абзац <kbd>⌘G</kbd></button>':
-  o.para11||o.liveId?.includes('@text.')||!o.liveId&&o.rewrite?'<button type="button" id="splitLines12" aria-keyshortcuts="Meta+Shift+G Control+Shift+G">Разбить на строки <kbd>⌘⇧G</kbd></button>':'';
+ const action=o.freeLine||o.lineSet?'<button type="button" id="joinLines12" title="Вернуть текст в поток абзаца и сбросить положение и оформление отдельных строк">Вернуть весь абзац <kbd>⌘G</kbd></button>':
+  o.joined12||o.para11||o.liveId?.includes('@text.')||!o.liveId&&o.rewrite?'<button type="button" id="splitLines12" aria-keyshortcuts="Meta+Shift+G Control+Shift+G">Разбить на строки <kbd>⌘⇧G</kbd></button>':'';
  const number=(id,label,v,lo,hi,step)=>field(id,label,'<input id="'+id+'" type="number" min="'+lo+'" max="'+hi+'" step="'+step+'" value="'+v+'">');
- area.innerHTML=action+'<div class="row bandRow12"><strong>Подложка</strong><button type="button" class="link" id="resetBand12" title="Вернуть подложку макета">Сбросить</button></div>'+
+ area.innerHTML=action+(o.joined12||!action?'':'<small class="rowHint12">Shift + клик по строкам, затем ⌘G</small>')+'<div class="row bandRow12"><strong>Подложка</strong><button type="button" class="link" id="resetBand12" title="Вернуть подложку макета">Сбросить</button></div>'+
   '<div class="switch" id="bandMode12">'+[['off','Нет'],['line','По строкам'],['word','По словам']].map(([k,n])=>'<button type="button" data-band-mode="'+k+'">'+n+'</button>').join('')+'</div>'+
+  '<select id="bandWord12" aria-label="Какую плашку перекрасить" hidden></select>'+
+  platePicker12('bandColor12','bandHex12',style.color)+
   '<div id="bandFields12" class="ipGrid11">'+number('bandX12','По X, пт',style.x,-24,144,.5)+number('bandY12','По Y, пт',style.y,-24,144,.5)+
-  field('bandColor12','Цвет','<input type="color" id="bandColor12" value="'+style.color+'">')+number('bandOpacity12','Непрозр., %',style.alpha,0,100,1)+'</div>';
+  number('bandOpacity12','Непрозр., %',style.alpha,0,100,1)+'</div>'+
+  check('bandContrast12','Автоконтраст текста',style.contrast!==false);
  root.insertBefore(area,before||null);
  const split=$('#splitLines12');
  if(split)split.onclick=splitSelection12;
  if($('#joinLines12'))$('#joinLines12').onclick=joinSelection12;
  const buttons=area.querySelectorAll('[data-band-mode]');
  const reset=$('#resetBand12');
+ const wordMenu=$('#bandWord12');
+ const activeWord=()=>wordMenu.hidden?'':wordMenu.value;
+ function listWords(value){
+  const words=value.match(/\S+/gu)||[],prior=wordMenu.firstChild?wordMenu.value:'';
+  wordMenu.innerHTML=opts([['','Все слова строки'],...words.map((word,i)=>[i,(i+1)+' · '+word])],prior!==''&&+prior<words.length?prior:'');
+  wordMenu.hidden=style.mode!=='word'||words.length<2
+ }
+ const perWord=!o.para11&&!o.joined12&&!o.text.includes('\n');
+ if(perWord)$('#words')?.addEventListener('input',e=>{
+  listWords(e.target.value);wordMenu.onchange()
+ });
  let last=null;
  function update(){
   for(const btn of buttons){
    const yes=btn.dataset.bandMode===style.mode;
    btn.classList.toggle('chosen',yes);btn.setAttribute('aria-pressed',String(yes))
   }
-  reset.hidden=!u.typeBands?.[id()];
+  if(perWord&&style.mode==='word'&&wordMenu.hidden)listWords(o.text);
+  if(style.mode!=='word')wordMenu.hidden=true;
+  reset.hidden=!rows.some(r=>u.typeBands?.[id(r)]);
+  $('#bandContrast12').parentElement.hidden=style.mode==='off'||style.mode==='auto'&&!auto;
   $('#bandFields12').hidden=!['line','word'].includes(style.mode)
  }
- function save(el){
+ function save(el,prop){
   if(selection!==o||u!==current()||lockedObject(o))return;
   if(!el||last!==el)record();
   last=el;
-  if(!id()){
-   keepObject(o);o.lockId='manual@'+Date.now()+'-'+objects().indexOf(o)
+  const patched=s=>{
+   const next=prop&&s&&s.mode!=='off'?{...s,[prop]:style[prop]}:{...style};
+   if(prop==='color'||next.mode!=='word')delete next.words;
+   return next
+  };
+  for(const r of rows){
+   if(!id(r)){
+    keepObject(r);r.lockId='manual@'+Date.now()+'-'+objects().indexOf(r)
+   }
+   const key=id(r),prior=backingStyle12(u,key);
+   if(r.para11)for(const k of Object.keys(u.typeBands||{}))if(pinKey(k)===key&&k!==key){
+    if(prop&&u.typeBands[k].mode!=='off')u.typeBands[k]=patched(u.typeBands[k]);
+    else delete u.typeBands[k]
+   }
+   if(style.mode==='auto'){
+    if(u.typeBands)delete u.typeBands[key]
+   }else (u.typeBands??={})[key]=patched(prior)
   }
-  const key=id();
-  if(o.para11)for(const k of Object.keys(u.typeBands||{}))if(pinKey(k)===key)delete u.typeBands[k];
-  if(style.mode==='auto'){
-   if(u.typeBands)delete u.typeBands[key];
-   if(u.typeBands&&!Object.keys(u.typeBands).length)delete u.typeBands
-  }else (u.typeBands??={})[key]={...style};
+  if(u.typeBands&&!Object.keys(u.typeBands).length)delete u.typeBands;
   update();delete buffer.frozen;requestPaint()
  }
  for(const b of buttons)b.onclick=()=>{
   const next=b.dataset.bandMode;
   if(next==='word'&&style.mode==='auto'){style.x=.5;$('#bandX12').value=.5}
+  if(next!==style.mode){delete style.words;wordMenu.value='';showColor(style.color)}
   style.mode=next;save(null)
  };
  reset.onclick=()=>{style.mode='auto';save(null);renderProps()};
- for(const [k,key] of [['X','x'],['Y','y'],['Color','color'],['Opacity','alpha']]){
+ const showColor=bindPlatePicker12('bandColor12','bandHex12',(color,el)=>{
+  const word=activeWord();
+  if(word!==''){
+   style.words={...style.words,[word]:color};save(el,'words');return
+  }
+  if(style.mode==='auto'||style.mode==='off')style.mode=auto?.bandRows&&!o.joined12?'fill':'line';
+  delete style.words;style.color=color;save(el,'color')
+ },()=>{last=null});
+ wordMenu.onchange=()=>{last=null;showColor(style.words?.[activeWord()]||style.color)};
+ $('#bandContrast12').onchange=e=>{
+  if(style.mode==='auto')style.mode=auto?.bandRows?'fill':'line';
+  style.contrast=e.target.checked;save(null,'contrast')
+ };
+ for(const [k,key] of [['X','x'],['Y','y'],['Opacity','alpha']]){
   const input=$('#band'+k+'12');
   input.oninput=()=>{
    if(input.value==='')return;
-   style[key]=key==='color'?input.value:clamp(+input.value,+input.min,+input.max);
-   save(input)
+   style[key]=clamp(+input.value,+input.min,+input.max);
+   save(input,key)
   };
   input.onchange=input.onblur=()=>{input.value=style[key];last=null}
  }

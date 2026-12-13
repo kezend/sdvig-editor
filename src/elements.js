@@ -16,12 +16,13 @@ function elementOf(t,existing=true){
 function hit(x,y){
  const has=a=>rr(x,a.x-.002,a.w+.004)&&rr(y,a.y-.002,a.h+.004);
  const test=a=>objectTool==='pick'||objectTool===a.kind;
- if(selection&&!selection.art11&&!selection.para11&&!selection.hide&&test(selection)&&has(selection))return selection;
+ if(selection&&!selection.rows12&&!selection.art11&&!selection.para11&&!selection.hide&&test(selection)&&has(selection))return selection;
  const live=[...objects()].reverse().find(a=>!a.hide&&test(a)&&has(a));if(live)return live;
  const src=targets.find(t=>(objectTool==='pick'||t.type===objectTool)&&has(t)&&!objects().some(a=>coordMatch(a.source,t)));
  return src?elementOf(src):null
 }
 function markBox(a,hover=false){
+ paintRowMarks12(a);
  if(!objectMode||!a||a.hide||!buffer){mark.hidden=true;return}
  if(a.itemPower!=null)a=personalObject(a,pageStyle(current(),itemSide(current(),a)).power);
  const src=buffer.input.canvas;
@@ -29,7 +30,7 @@ function markBox(a,hover=false){
  mark.hidden=false;mark.classList.toggle('ipArt11',!!a.art11);mark.classList.toggle('hover',hover);
  Object.assign(mark.style,{left:100*(x+a.x*w)/sheet.width+'%',top:100*(y+a.y*h)/sheet.height+'%',width:100*a.w*w/sheet.width+'%',height:100*a.h*h/sheet.height+'%',transform:'rotate('+(a.angle||0)+'deg)'})
 }
-function lockedObject(o){return typeof isPinnedUid==='function'&&(isUnitLocked(current())||isPinnedUid(current(),o?.liveId||o?.lockId))}
+function lockedObject(o){return o?.rows12?o.rows12.some(lockedObject):typeof isPinnedUid==='function'&&(isUnitLocked(current())||isPinnedUid(current(),o?.liveId||o?.lockId))}
 function activateObjects(on,inline=false){
  if(typeof leaveInspector11==='function')leaveInspector11();
  if(typeof inspectorState11!=='undefined')inspectorState11.inline=inline;
@@ -47,7 +48,7 @@ function activateObjects(on,inline=false){
  buffer.freeze=true;if(!inline)renderProps();fit();requestPaint()
 }
 function keepObject(a=selection){
- if(!a||a.para11)return;
+ if(!a||a.para11||a.rows12)return;
  if(typeof markEdit11==='function')markEdit11(a);
  if(editableLayers){current().objects=editableLayers;editableLayers=null}
  current().objects??=[];
@@ -76,10 +77,19 @@ function textMode(o){
 function refreshLayers(){
  const layer=$('#layers');
  if(!layer)return;
- layer.innerHTML=objects().some(a=>!a.parked11)?'<h3>Изменённые элементы</h3>'+objects().map((a,i)=>a.parked11?'':'<button data-layer="'+i+'" class="'+(a===selection?'active':'')+'">'+icon(a.kind==='text'?'type':'photo',16)+'<span>'+escapeText((a.hide?'Скрыто · ':'')+(a.kind==='text'?a.text.slice(0,48):a.asset||a.liveId?'Фото':'Фрагмент'))+'</span></button>').join(''):'';
- $$('[data-layer]').forEach(b=>b.onclick=()=>{selection=objects()[+b.dataset.layer];renderProps()})
+ const list=objects(),buttons=[];
+ for(const [i,a] of list.entries()){
+  if(a.parked11||a.paragraph12&&a.order12!==0)continue;
+  const active=a===selection||selection?.rows12?.includes(a);
+  const title=a.paragraph12?'Абзац · '+a.text:a.kind==='text'?a.text:a.asset||a.liveId?'Фото':'Фрагмент';
+  buttons.push('<button data-layer="'+i+'" class="'+(active?'active':'')+'">'+icon(a.kind==='text'?'type':'photo',16)+
+   '<span>'+escapeText((a.hide?'Скрыто · ':'')+title.slice(0,48))+'</span></button>')
+ }
+ layer.innerHTML=buttons.length?'<h3>Изменённые элементы</h3>'+buttons.join(''):'';
+ $$('[data-layer]').forEach(b=>b.onclick=e=>{const r=objects()[+b.dataset.layer];if(e.shiftKey)return toggleRow12(r);selection=r;renderProps()})
 }
 function renderProps(){
+ selection=expandParagraph12(selection);
  if(typeof preparePanel11==='function')preparePanel11();
  const o=selection,txt=o?.kind==='text',live=objects().includes(o),prevScroll=$('#properties')?.scrollTop||0;
  const tools=[['pick','Все'],['para','Абзац'],['text','Строка'],['image','Фото'],['rect','Рамка']];
@@ -88,7 +98,10 @@ function renderProps(){
   '<div class="row addrow"><button class="soft" id="textAdd">'+icon('plus',16)+'Текст</button><button class="soft" id="imgAdd">'+icon('plus',16)+'Фото</button></div>'+
   '<div class="scroll" id="properties"><div class="form" id="props"></div><div id="layers"></div></div>';
  click('#doneObj',()=>activateObjects(false));
- if(typeof inspectorTools11==='function')inspectorTools11(o);
+ if(o?.rows12){
+  objPanel.classList.add('ipDirect11');
+  objPanel.querySelector('h2').textContent=o.joined12?'Абзац':'Выбрано строк · '+o.rows12.length
+ }else if(typeof inspectorTools11==='function')inspectorTools11(o);
  $$('[data-tool]').forEach(b=>b.onclick=()=>{objectTool=b.dataset.tool;selection=null;renderProps();fit()});
  click('#textAdd',()=>{
   selection=elementOf({type:'text',text:'Новый текст',...objectRect(.30,.43,.4,.085)},false);
@@ -100,6 +113,7 @@ function renderProps(){
   props.innerHTML='<p>Элемент закреплён. Его положение и оформление сохраняются при смене пресета.</p><button class="soft" id="unpinObject">'+lockGlyph(true)+'Снять защиту</button>';
   click('#unpinObject',()=>togglePin(current(),{obj:o}));return
  }
+ if(o?.rows12){renderRowPanel12(o,props);return}
  if(o?.art11){artPanel11(o);return}
  if(o?.para11){renderParagraph11(o);return}
  if(!o){
@@ -124,7 +138,7 @@ function renderProps(){
      for(const b of $$('[data-hit]')){
       const t=choices[+b.dataset.hit];
       b.onmouseenter=()=>markBox(t,true);b.onmouseleave=()=>{if(!selection)markBox(null)};
-      b.onclick=()=>{selection=objects().find(a=>a.freeLine&&a.liveId===t.liveId||coordMatch(a.source,t))||elementOf(t);renderProps();$('#properties').scrollTop=0}
+      b.onclick=e=>{const row=objects().find(a=>a.freeLine&&a.liveId===t.liveId||coordMatch(a.source,t))||elementOf(t);if(e.shiftKey)return toggleRow12(row);selection=row;renderProps();$('#properties').scrollTop=0}
      }
     };
     $('#findItem').oninput=list;list()
@@ -138,7 +152,7 @@ function renderProps(){
  if(txt){
   html+='<button type="button" class="soft" id="objectLayout">Редактировать абзац</button><button id="openGaps" class="soft" type="button"><span aria-hidden="true">А↔Я</span>Между буквами<b id="gapCount"></b>'+icon('chev',14)+'</button>'+
   '<textarea rows="3" id="words" aria-label="Текст">'+escapeText(o.text)+'</textarea>'+
-  '<div class="row">'+select('font','Шрифт',optsFont,o.font)+field('objColor','Цвет','<input id="objColor" type="color" value="'+o.color+'">')+'</div>'+
+  '<div class="row">'+select('font','Шрифт',optsFont,o.font)+field('objColor','Цвет текста','<input id="objColor" type="color" value="'+o.color+'">')+'</div>'+
   '<div class="row">'+check('bold','Плотнее',o.bold)+check('autoFit','По рамке',o.fit)+'</div>'+
   select('align','Выравнивание',[['left','Слева'],['center','По центру'],['right','Справа']],o.align)+
   propsSlider('size','Кегль',4,Math.max(240,Math.ceil(o.size*baseSize(current()).h)),+(o.size*baseSize(current()).h).toFixed(1),' пт',.5)+
@@ -259,19 +273,22 @@ holder.ondblclick=e=>{
 };
 function objectDown(e){
  if(objectTool==='para'&&typeof inspectAt11!=='function'){openTextAt(...pointerPos(e),true);return}
- if(objectTool!=='rect'&&objectTool!=='para'&&readHit(e))return;
+ if(objectTool!=='rect'&&objectTool!=='para'&&!e.target?.getAttribute?.('data-band')&&readHit(e))return;
  const [x,y]=pointerPos(e);
  const drawing=objectTool==='rect',resize=e.target.id==='handle'&&selection;
  if(!resize){
   if(typeof inspectAt11==='function'&&(objectTool==='para'||objectTool==='pick'&&inspectorState11.inline)){
-   inspectAt11(x,y,e.target?.getAttribute?.('data-unit')||null,true);
+   inspectAt11(x,y,e.target?.getAttribute?.('data-unit')||null,true,e.target?.getAttribute?.('data-band'));
    if(!objectMode||!selection)return
-  }else selection=drawing?null:hit(x,y)
+  }else selection=drawing?null:expandParagraph12(hit(x,y))
  }
  if(typeof preparePanel11==='function')preparePanel11();
  if(lockedObject(selection)){grab=null;renderProps();return}
  grab={x,y,drawing,resize,before:snapshot(),orig:selection?{...selection}:null,moved:false};
  if(grab.orig?.para11)grab.base11=paragraphSnapshot11(selection);
+ if(selection?.joined12)grab.rowBase12=selection.rows12.map(r=>({x:r.x,y:r.y}));
+ grab.band12=e.target?.getAttribute?.('data-band');
+ grab.word12=e.target?.getAttribute?.('data-band-word');
  if(typeof guidePrep11==='function'&&grab.orig)guidePrep11(grab);
  markBox(selection);if(!drawing&&!selection)renderProps()
 }
@@ -286,7 +303,7 @@ function objectMove(e){
   markBox(grab.rect);return
  }
  if(!a||!selection)return;
- if(!selection.art11&&typeof mountDrag11==='function'&&mountDrag11(e)){hideGuides11();return}
+ if(!selection.rows12&&!selection.art11&&typeof mountDrag11==='function'&&mountDrag11(e)){hideGuides11();return}
  if(!selection.para11&&!selection.art11)keepObject();
  if(grab.resize){
   selection.w=clamp(a.w+dx,.005,2);selection.h=e.shiftKey?selection.w*a.h/a.w:clamp(a.h+dy,.005,2)
@@ -295,6 +312,7 @@ function objectMove(e){
   selection.y=clamp(a.y+(e.shiftKey&&Math.abs(dx)>=Math.abs(dy)?0:dy),-.95*a.h,.99)
  }
  if(typeof snap11==='function')snap11(e,grab,selection);
+ if(selection.joined12)translateRows12(selection,selection.x-a.x,selection.y-a.y,grab.rowBase12);
  if(selection.art11)artMove11(selection,a);
  if(selection.para11)moveParagraph11(selection,selection.x-a.x,selection.y-a.y,grab.base11,grab.resize);
  markBox(selection);propPosition();requestPaint()
@@ -303,7 +321,7 @@ function objectUp(){
  if(!grab)return;
  if(typeof hideGuides11==='function')hideGuides11();
  if(typeof mountDrop11==='function'&&mountDrop11())return;
- if(objectTool==='pick'&&!grab.moved&&selection?.kind==='text'&&selection.liveRole!=='accent'&&!objects().includes(selection)){
+ if(objectTool==='pick'&&!grab.band12&&!grab.moved&&!selection?.rows12&&selection?.kind==='text'&&selection.liveRole!=='accent'&&!objects().includes(selection)){
   const {x,y}=grab;grab=null;
   if(typeof inspectAt11==='function')inspectAt11(x,y,selection.liveId);else openTextAt(x,y,true,selection.text,'block',selection.liveId);return
  }
@@ -319,6 +337,12 @@ function objectKey(e){
  if(e.key==='Delete'||e.key==='Backspace'){$('#removeObj')?.click();return true}
  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return false;
  const px=e.shiftKey?10:1;
+ if(selection.rows12){
+  if(!selection.joined12||lockedObject(selection))return true;
+  const {w,h}=sheetGeometry11();
+  record();translateRows12(selection,px*((e.key==='ArrowRight')-(e.key==='ArrowLeft'))/w,px*((e.key==='ArrowDown')-(e.key==='ArrowUp'))/h);
+  markBox(selection);requestPaint();return true
+ }
  if(selection.art11){
   const d=sheetGeometry11(),o=selection,a={...o};
   record();o.x+=px*((e.key==='ArrowRight')-(e.key==='ArrowLeft'))/d.w;
