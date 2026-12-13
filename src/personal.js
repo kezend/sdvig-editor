@@ -19,6 +19,9 @@ function hasPersonalDesign(u){
  return !!(uniformOn(u)||u.itemPower||u.pageColors||u.prev?.some(c=>c.itemPower||c.pageColors))
 }
 function readPersonalDesign(u,x){
+ if(Array.isArray(x.pagePoints))for(const j of u.spread?[0,1]:[0]){
+  if(Number.isFinite(x.pagePoints[j])){setPagePoint(u,j,x.pagePoints[j]);setUniform(u,j,'page')}
+ }
  if(Array.isArray(x.uniformBody)){
   for(const j of (u.spread?[0,1]:[0]))if(['page','spread'].includes(x.uniformBody[j]))setUniform(u,j,x.uniformBody[j])
  }
@@ -261,11 +264,23 @@ function personalShape(t,power,base){
 }
 // Keep the original type intact. Unifying the body is a reversible page
 // property, recalculated after layout, so it survives a new composition.
+// A numeric size belongs to the physical page, independent of the reading
+// preset. Joining pages never silently copies one page's size onto the other.
+function pagePoint(u,j){
+ const leaf=u.prev?.[j]||u;
+ return leaf.pagePoints?.[leaf===u?j:0]||null
+}
+function setPagePoint(u,j,value){
+ const leaf=u.prev?.[j]||u,values=leaf.pagePoints?.slice()||[null,null];
+ values[leaf===u?j:0]=Number.isFinite(value)?clamp(value,4,96):null;
+ if(values.some(Boolean))leaf.pagePoints=values;else delete leaf.pagePoints
+}
 function uniformMode(u,j){
  return u.prev?u.prev[j]?.uniformBody?.[0]:u.uniformBody?.[j]
 }
 function uniformOn(u){return !!(uniformMode(u,0)||u.spread&&uniformMode(u,1))}
 function setUniform(u,j,mode){
+ if(mode!=='page')setPagePoint(u,j,null);
  const leaf=u.prev?.[j]||u,a=leaf.uniformBody?.slice()||[null,null];
  a[leaf===u?j:0]=mode||null;
  if(a.some(Boolean))leaf.uniformBody=a;else delete leaf.uniformBody
@@ -282,7 +297,7 @@ function uniformScene(u,scene){
    if(q.type!=='text'||q.px<=0||!q.text?.trim()||q.pinned||q.locked||q.bookFurniture||q.timelineAnchor||q.generated)continue;
    if(q.role!=='body'&&!(q.role==='manual'&&q.sourceRole==='body'))continue;
    const j=!u.spread?0:u.prev&&q.side!=null?q.side:+(q.x+q.w/2>=fold);
-   if(!uniformMode(u,j)||q.uid&&isPinnedUid(u,q.uid))continue;
+   if(!uniformMode(u,j)||pagePoint(u,j)||q.uid&&isPinnedUid(u,q.uid))continue;
    const group=uniformGroup(u,j);
    sizes[group]=Math.min(sizes[group]??Infinity,q.px);
    eligible.set(q,{j,group})

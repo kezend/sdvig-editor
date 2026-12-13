@@ -172,11 +172,13 @@ function shuffleLayouts(jobs,extra=false){
   // A fresh batch visits all the grids before repeating. Re-rolling an
   // individual page also steps away from its current grid.
   const old=targets[0].variant??source.variant;
-  let key=nextLayoutVariant(old||last);
-  if(last&&(key-1)%bookPatterns.length===(last-1)%bookPatterns.length)key=nextLayoutVariant(key);
-  last=key;
   const preset=rollShape(source,rollMode);
   const mode=extra&&preset==='fault'?'faultExtra':extra&&preset==='faultBlocks'?'faultExtraBlocks':preset;
+  const native=preset==='fault'||preset==='faultBlocks';
+  const prior=targets[0].variant!=null?targets[0]:source;
+  let key=native?nextFaultSheet(old,last,!!old&&prior.shapeMode!==mode):nextLayoutVariant(old||last);
+  if(!native&&last&&(key-1)%bookPatterns.length===(last-1)%bookPatterns.length)key=nextLayoutVariant(key);
+  last=key;
   for(const s of targets){s.variant=key;s.shapeMode=mode}
  }
  if(view==='edit'){

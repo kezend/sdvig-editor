@@ -3,7 +3,7 @@
 const treeKnobs=['Сетка колонок','Ширина набора','Иерархия','Масштаб фото','Воздух','Положение блоков','Графика'];
 const treeBatchSize=12;
 const treeId=v=>Number.isSafeInteger(v)&&v>0&&v<=2147483647?v:0;
-const treeCodes=a=>treeKnobs.map((_,j)=>treeId(a?.[j]));
+const treeCodes=a=>treeKnobs.map((_,j)=>!j&&Number.isInteger(a?.[j])&&faultSheetKey(a[j])?a[j]:treeId(a?.[j]));
 const treeMask=m=>treeKnobs.map((_,j)=>m?m[j]!==false:j!==6);
 function readAlt(a){
  if(!a||!Array.isArray(a.keys))return null;
@@ -68,7 +68,10 @@ function treeGrow(tree,parent,mask,random=Math.random,fault=false){
   // Existing branches retain their original rendering and saved keys.
   if((fault||!keys[6]&&(!from||from.book))&&keys.some((v,j)=>v&&j!==3&&j!==6)){
    out.book=true;
-   if(fault)out.fault=true;
+   if(fault){
+    out.fault=true;
+    if(flags[0])keys[0]+=faultSheetBase
+   }
    if(!flags[3])out.samePhoto=from?.samePhoto??(from?[...from.keys,...from.prior]:[]);
    return out
   }

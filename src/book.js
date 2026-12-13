@@ -83,6 +83,7 @@ async function physicalHalves(u){
  for(const c of draft.halves){
   c.picked=!!u.picked;
   if(u.uniformBody)setUniform(c,0,uniformMode(u,draft.halves.indexOf(c)));
+  if(u.pagePoints)setPagePoint(c,0,pagePoint(u,draft.halves.indexOf(c)));
   if(u.pageColors)setPageColor(c,0,pageColor(u,draft.halves.indexOf(c)));
   for(const [key,p] of Object.entries(u.itemPower||{})){
    // mapRegions keeps sourceIndex when cropping a photo at the fold.
@@ -263,7 +264,7 @@ function joinUnits(a,b){
  return pair
 }
 function rememberPair(u){
- if(u.prev)pairStorage.set(originKey(u),clone({s:u.s,work11:u.work11,itemPower:u.itemPower,objects:u.objects||[],story:u.story,timeline:u.timeline,stock:u.stock,alt:u.alt,tree:u.tree,smart:u.smart,proType:u.proType,lockBook:u.lockBook,pins:u.pins,locked:u.locked}));
+ if(u.prev)pairStorage.set(originKey(u),clone({s:u.s,work11:u.work11,itemPower:u.itemPower,objects:u.objects||[],typeBands:u.typeBands,story:u.story,timeline:u.timeline,stock:u.stock,alt:u.alt,tree:u.tree,smart:u.smart,proType:u.proType,lockBook:u.lockBook,pins:u.pins,locked:u.locked}));
 }
 function regroup(first,last,mode){
  const old=current(),target=leavesOf(old)[0],leaves=allLeaves();
@@ -353,7 +354,7 @@ function layoutDialog(){
      pair.itemPower=Object.fromEntries(Object.entries(pair.itemPower).filter(([key])=>key.includes('#')));
      if(!Object.keys(pair.itemPower).length)delete pair.itemPower
     }
-    delete pair.pageColors;delete pair.uniformBody;delete pair.stock;delete pair.halves;delete pair.titles;delete pair.comps;delete pair.textEdits;
+    delete pair.pageColors;delete pair.uniformBody;delete pair.pagePoints;delete pair.stock;delete pair.halves;delete pair.titles;delete pair.comps;delete pair.textEdits;
     return pair
    });
   }

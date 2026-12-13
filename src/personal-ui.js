@@ -207,3 +207,52 @@ click('#uniformBody',()=>{
  requestPaint();
  notify(off?'Исходные кегли восстановлены':'Основной текст выровнен по меньшему кеглю. Заголовки и подписи сохранены.')
 });
+
+// Independent page controls remain visible when the reading layouts are off.
+function syncPointControls(u){
+ const row=$('#sizeFields12'),note=$('#sizeNote12');
+ if(!row)return;
+ const sides=u.spread?[0,1]:[0],layout=String(sides.length);
+ if(row.dataset.columns!==layout){
+  row.dataset.columns=layout;
+  row.innerHTML=sides.map(j=>{
+   const side=u.spread?(j?'Правая':'Левая'):'Страница';
+   return '<div><label class="checks"><input type="checkbox" id="sizeOn'+j+'">'+side+'</label>'+
+    '<input type="number" aria-label="Кегль в пунктах · '+side+'" min="4" max="96" step=".5" id="sizePt'+j+'"></div>'
+  }).join('');
+  for(const j of sides){
+   const input=$('#sizePt'+j),check=$('#sizeOn'+j);
+   let started=false;
+   const set=pt=>{
+    const u=current();
+    if(!u||!buffer||isUnitLocked(u))return;
+    if(!started)record();
+    setUniform(u,j,pt?'page':null);setPagePoint(u,j,pt);
+    check.checked=!!pt;syncUniformBody(u);delete buffer.frozen;requestPaint()
+   };
+   check.onchange=()=>{started=false;set(check.checked?+input.value||13:null);started=false};
+   input.oninput=()=>{
+    if(!input.value||+input.value<4||+input.value>96)return;
+    set(+input.value);started=true
+   };
+   const finish=()=>{
+    const n=pagePoint(current(),j)||readingStyle(current(),j).bodyPt||13;
+    input.value=n;started=false
+   };
+   input.onblur=finish;input.onkeydown=e=>{if(e.key==='Enter')input.blur()}
+  }
+ }
+ const feedback=[];
+ for(const j of sides){
+  const check=$('#sizeOn'+j),input=$('#sizePt'+j);
+  const size=pagePoint(u,j),s=readingStyle(u,j);
+  check.checked=!!size;
+  if(input!==document.activeElement)input.value=size||s.bodyPt||13;
+  check.disabled=input.disabled=isUnitLocked(u);
+  const actual=buffer?.readReport?.find(r=>(r.side??0)===j);
+  if(size&&actual?.pt<size-.05)feedback.push((u.spread?(j?'Справа ':'Слева '):'')+readingPt(actual.pt)+' после подгонки');
+  else if(size&&buffer&&!actual)feedback.push((u.spread?(j?'Справа ':'Слева '):'')+'нет свободного набора')
+ }
+ note.textContent=feedback.join(' · ')||'Основной текст и подписи. Заголовки и закреплённые строки сохранят размер.';
+ note.classList.toggle('sizeAlert',!!feedback.length)
+}

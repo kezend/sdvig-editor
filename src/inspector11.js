@@ -2,7 +2,7 @@
 // selections never enter u.objects, so neither previews nor exports gain copies.
 const inspectorState11={inline:false,guides:true,auto:false,pending:null,paint:0};
 function markEdit11(o){
- if(o&&inspectorState11.auto&&!o.hide)inspectorState11.pending={u:current(),o,buf:buffer}
+ if(o&&inspectorState11.auto&&!o.hide&&!o.freeLine)inspectorState11.pending={u:current(),o,buf:buffer}
 }
 function protectEdit11(){
  const pending=inspectorState11.pending;
@@ -43,9 +43,9 @@ function inspectorTools11(o){
   if(e.target.checked){markEdit11(o);notify('При смене выделения элемент закрепится. Снять защиту можно в «Слоях».')}
   else inspectorState11.pending=null
  };
- if(lockedObject(o))$('#ipAuto11').disabled=true;
+ if(lockedObject(o)||o.freeLine)$('#ipAuto11').disabled=true;
  else elementPowerPanel(o);
- if(inspectorState11.inline&&!o.para11&&o.kind==='text'&&paragraphInfo11(o)&&!lockedObject(o)){
+ if(inspectorState11.inline&&!o.para11&&!o.freeLine&&o.kind==='text'&&paragraphInfo11(o)&&!lockedObject(o)){
   const back=document.createElement('button');back.className='soft';back.id='ipBack11';back.textContent='К абзацу';
   objPanel.insertBefore(back,$('#properties'));
   back.onclick=()=>{
@@ -106,7 +106,7 @@ function inspectAt11(x,y,uid,down=false){
  if(fresh)activateObjects(true,true);
  if(!objectMode)return;
  inspectorState11.inline=true;
- let o=uid&&objects().find(a=>!a.hide&&a.liveId===uid);
+ let o=uid&&objects().find(a=>!a.hide&&(a.liveId||a.lockId)===uid);
  const row=uid&&targets.find(t=>t.liveId===uid);
  if(!o&&row)o=elementOf(row);
  if(!o){
@@ -153,6 +153,7 @@ function renderParagraph11(o){
   field('ipColor11','Цвет','<input id="ipColor11" type="color" value="'+(/^#[0-9a-f]{6}$/i.test(spec.color)?spec.color:'#171719')+'">')+'</div>'+
   '<button class="soft" id="ipLayout11">'+icon('grid',16)+'Композиции абзаца</button>'+
   '<button class="link" id="ipUndo11">Сбросить правки абзаца</button>';
+ textPanel12(o,props,$('#ipCopy11'));
  const input=$('#ipCopy11');input.value=copy;
  const reset=$('#ipUndo11');reset.disabled=!edit;
  let last=null;

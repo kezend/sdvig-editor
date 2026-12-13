@@ -68,6 +68,7 @@ function readLiveBlocks(u,buf,scene){
   const text=src&&compact(src.text)===compact(rawText)?src.text:rawText;
   const q=group.rows[0],head=q.role==='head',note=q.role==='note';
   const s=readingStyle(u,group.j);
+  if(head&&pagePoint(u,group.j))continue;
   const family=q.font||s.bodyFamily||'Onest';
   const weight=head?Math.max(600,q.weight||600):clamp(q.weight||400,400,550);
   const measure=copyMeasure(family,weight,0);
@@ -181,7 +182,7 @@ function readComposition(blocks,s,W,H,j,requested){
 // first. Among comparable openings prefer the original column's centre.
 function readPosition(plan,kind,W,H,j,center,obstacles){
  const {width,h}=plan;
- const band=kind==='ribbon',outer=kind==='margin',cut=kind==='cut';
+ const band=kind==='ribbon',outer=kind==='margin',cut=kind==='cut'||kind==='page';
  const dx=.044*W,dy=.045*H,travelX=Math.max(0,W-2*dx-width),travelY=Math.max(0,.927*H-h-dy);
  const x0=outer?dx+travelX*j:band?(W-width)/2:cut?center.x-width/2:dx+travelX*(j?.33:.67);
  const y0=band?dy+travelY*.93:outer?dy+travelY*(j?.24:.74):cut?center.y-h/2:dy+travelY*(j?.73:.27);
@@ -211,14 +212,17 @@ function readPosition(plan,kind,W,H,j,center,obstacles){
 }
 function readingScene(u,buf,scene){
  if(!scene||!scene.stock||!buf?.input||u.special)return scene;
- const sides=u.spread?[0,1]:[0],styles=sides.map(j=>readingStyle(u,j));
- if(!styles.some(s=>s.power&&layeredRead(s.read)))return scene;
+ const sides=u.spread?[0,1]:[0],styles=sides.map(j=>{
+  const s=readingStyle(u,j),pt=pagePoint(u,j);
+  return pt?{...s,bodyPt:pt,read:layeredRead(s.read)?s.read:'page',fixedPoint:true}:s
+ });
+ if(!styles.some(s=>s.fixedPoint||s.power&&layeredRead(s.read)))return scene;
  const blocks=readLiveBlocks(u,buf,scene);
  const page=baseSize(u),[ox,oy,fw,fh]=containBox(page.w,page.h,scene.w,scene.h,u.s.fit==='cover'?'contain':u.s.fit);
  const plans=[],moved=new Set(),labels=[],inserts=[],report=[];
  for(const j of sides){
   const s=styles[j];
-  if(!s.power||!layeredRead(s.read)||!blocks[j].length)continue;
+  if(!s.fixedPoint&&(!s.power||!layeredRead(s.read))||!blocks[j].length)continue;
   const fold=u.spread?gutter(u):1,offset=ox+(j?fold*fw:0),W=fw*(j?1-fold:fold);
   const plan=readComposition(blocks[j],s,W,fh,j,s.bodyPt||13);
   if(!plan)continue;
@@ -227,9 +231,15 @@ function readingScene(u,buf,scene){
  }
  if(!plans.length)return scene;
  const [a,b]=plans;
- if(b&&(u.s.syncSize!==false||uniformGroup(u,0)===uniformGroup(u,1))&&a.s.read===b.s.read&&a.s.bodyPt===b.s.bodyPt){
+ if(b&&!a.s.fixedPoint&&!b.s.fixedPoint&&(u.s.syncSize!==false||uniformGroup(u,0)===uniformGroup(u,1))&&a.s.read===b.s.read&&a.s.bodyPt===b.s.bodyPt){
   const pt=Math.min(a.plan.pt,b.plan.pt);
   for(const p of plans)if(p.plan.pt>pt)p.plan=readComposition(blocks[p.j],p.s,p.W,fh,p.j,pt)||p.plan
+ }
+ const baseBands=new Set();
+ if(plans.some(p=>p.s.read==='page')){
+  for(const p of plans)for(const d of blocks[p.j]){
+   if(scene.items.some(q=>q.paperBand&&d.rows.some(r=>q.x<r.x+r.w&&q.x+q.w>r.x&&q.y<r.y+r.h&&q.y+q.h>r.y)))baseBands.add(d.key)
+  }
  }
  const keep=q=>{
   // Remove the old, now empty knockouts only on the newly typeset leaf.
@@ -268,30 +278,30 @@ function readingScene(u,buf,scene){
   };
   const ink=contrast(white)>=4.5&&contrast(white)>=contrast(black)?white:contrast(black)>=4.5?black:'#000000';
   const clip=[offset/scene.w,oy/scene.h,W/scene.w,H/scene.h];
-  function mask(x,y,w,h){
-   inserts.push({type:'rect',readPaper:true,side:j,x:(offset+x)/scene.w,y:(oy+y)/scene.h,w:w/scene.w,h:h/scene.h,color:backing,opacity,clip})
+  function mask(x,y,w,h,bandRows){
+   inserts.push({type:'rect',readPaper:true,bandRows,side:j,x:(offset+x)/scene.w,y:(oy+y)/scene.h,w:w/scene.w,h:h/scene.h,color:backing,opacity,clip})
   }
   const pad=Math.min(.023*W,plan.pt*.62),vpad=Math.min(.015*H,plan.pt*.42);
-  if(band)mask(left-pad,top-vpad,plan.width+2*pad,plan.h+2*vpad);
+  if(band)mask(left-pad,top-vpad,plan.width+2*pad,plan.h+2*vpad,plan.rows.map(r=>r.block.key+r.i));
   const areas=[];
   for(const r of plan.rows){
    const d=r.block,q=d.rows[Math.min(r.i,d.rows.length-1)];
    const x=left+r.x,y=top+r.y+(r.h-r.size)*.45;
-   const color=!band&&contrast(q.color)>=(opacity===1?5:7)?q.color:ink;
+   const color=kind==='page'&&!baseBands.has(d.key)?q.color:!band&&contrast(q.color)>=(opacity===1?5:7)?q.color:ink;
    const line=layoutTextLine(r.text,{font:d.family,weight:d.weight,color,size:r.size,tracking:0},scene,
     (offset+x)/scene.w,(oy+y)/scene.h,plan.col/scene.w,true,d.measure);
    const row={...q,...line,uid:d.key+r.i,rowNo:r.i,frameNo:r.col,colX:line.frameX,colW:line.frameW,
     readForm:kind,printLeading:plan.lead*100,clip,angle:0,opacity:1,stroke:0};
    delete row.gaps;
-   if(!band){
+   if(!band&&(kind!=='page'||baseBands.has(d.key))){
     const width=kind==='margin'?plan.col:line.w*scene.w;
     const before=!r.i||!r.y?vpad*.6:.035,after=r.last?vpad*.6:.035;
-    mask(x-pad,top+r.y-before,width+pad*2,r.h+before+after)
+    mask(x-pad,top+r.y-before,width+pad*2,r.h+before+after,[row.uid])
    }
    labels.push(row);areas.push({x:line.x,y:line.y,w:line.w,h:line.h})
   }
   const sizes=plan.rows.map(r=>r.size);
-  report.push({side:u.spread?j:null,pt:plan.pt,minPt:Math.min(...sizes),mode:kind,areas,
+  report.push({side:u.spread?j:null,requested:s.fixedPoint?s.bodyPt:null,pt:plan.pt,minPt:Math.min(...sizes),mode:kind,areas,
    words:blocks[j].reduce((n,d)=>n+d.words.length,0),lines:plan.rows.length,override:!!u.s.readSides?.[j]})
  }
  // Text and its knockouts are vector objects. Convert live coordinates
@@ -307,8 +317,10 @@ function removeTextBands(u,scene){
  if(!scene||!u.s.noPaperBands)return scene;
  const keep=q=>q.manual||q.pinned||q.locked||!(q.paperBand||q.readPaper);
  const items=scene.items.filter(keep),stock=scene.stock?.filter(keep);
- const adaptive=q=>q.type==='text'&&q.uid&&!q.manual&&!q.locked&&!q.pinned&&!q.customInk&&
-  (q.readForm||q.role==='body'||q.role==='note')&&!q.angle;
+ return exposedText12(scene,items,stock,q=>!q.manual&&(q.readForm||q.role==='body'||q.role==='note'))
+}
+function exposedText12(scene,items,stock,enabled){
+ const adaptive=q=>q.type==='text'&&q.uid&&!q.locked&&!q.pinned&&!q.customInk&&!q.angle&&enabled(q);
  const inks=new Map();
  if(items.some(adaptive)){
   const pic=renderLiveScene({...scene,items:items.filter(q=>!adaptive(q))},840);

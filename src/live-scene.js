@@ -254,8 +254,14 @@ function liveStock(u,buf,b,sourceOnly=false){
    }
   }else if(options?.id||sourceOnly){
    for(const band of base.bands||[]){
+    const bandRows=[];
+    base.lines.forEach((q,i)=>{
+     if(q.y+q.h*.5<band.y-.0001||q.y+q.h*.5>band.y+band.h+.0001||q.x>=band.x+band.w||q.x+q.w<=band.x)return;
+     const meta=roles?.get(i);
+     bandRows.push(id+'@text.'+(q.blockId??meta?.blockId??i)+'.'+(q.rowNo??meta?.rowNo??0))
+    });
     const color=s.paper==='white'?band.paper:livePaper(s);
-    body.push(place({type:'rect',paperBand:true,x:band.x-.003,y:band.y-.0015,w:band.w+.006,h:band.h+.003,color}))
+    body.push(place({type:'rect',paperBand:true,bandRows,x:band.x-.003,y:band.y-.0015,w:band.w+.006,h:band.h+.003,color}))
    }
   }
   let field=null;
@@ -363,14 +369,14 @@ function liveScene(u,buf,clear=false){
  if(typeof publicationScene==='function')scene=publicationScene(u,buf,scene,clear);
  if(typeof applyArt11==='function')scene=applyArt11(u,scene);
  scene=uniformScene(u,compactParagraphs(u,onPaper11(u,pageBackgrounds(u,scene))));
- return removeTextBands(u,readingScene(u,buf,scene))
+ return typeBandScene12(u,looseTextScene12(u,removeTextBands(u,readingScene(u,buf,scene))))
 }
 function baseLiveScene(u,buf,clear=false){
  u=stackUnit(u);
  if(typeof treePrepare==='function')u=treePrepare(u);
  const s=u.s;
  if(!buf||buf.printReady)return null;
- const active=layeredRead(s.read)||s.readSides?.some(a=>layeredRead(a?.read))||uniformOn(u)||pubPartsActive(u)||u.itemPower||u.prev?.some(c=>c.itemPower)||(u.work11?.mount?.length||u.prev?.some(p=>p.work11?.mount?.length))&&nativeMount11(u).length||u.smart||u.alt||u.proType||(u.prev||u.halves)?.some(c=>c.smart||c.alt||c.proType)||graphicMask(s)||s.hideAccents||hasSourceEdits(u)||s.keep||s.noDup||s.variant||s.power&&(reflowId(s)===12||s.flow!=='warp'&&!readingOn(s)&&reflowId(s))||usesFrames(s)||u.prev?.some(c=>c.s.keep||c.s.noDup||c.s.variant||usesFrames(c.s));
+ const active=hasLineTools(u)||layeredRead(s.read)||s.readSides?.some(a=>layeredRead(a?.read))||uniformOn(u)||pubPartsActive(u)||u.itemPower||u.prev?.some(c=>c.itemPower)||(u.work11?.mount?.length||u.prev?.some(p=>p.work11?.mount?.length))&&nativeMount11(u).length||u.smart||u.alt||u.proType||(u.prev||u.halves)?.some(c=>c.smart||c.alt||c.proType)||graphicMask(s)||s.hideAccents||hasSourceEdits(u)||s.keep||s.noDup||s.variant||s.power&&(reflowId(s)===12||s.flow!=='warp'&&!readingOn(s)&&reflowId(s))||usesFrames(s)||u.prev?.some(c=>c.s.keep||c.s.noDup||c.s.variant||usesFrames(c.s));
  if(!active||!buf.input?.lines?.length&&!buf.input?.images?.some(p=>p.bitmap))return null;
  if(u.story?.some(t=>typeof t==='string')||u.prev?.some(l=>l.story?.some(t=>typeof t==='string')))return null;
  const b=sourceEdition(u,buf),page=baseSize(u),size=dimensions(u);
@@ -382,11 +388,11 @@ function baseLiveScene(u,buf,clear=false){
   u.prev.forEach((leaf,j)=>{
    if(!leaf.objects?.length)return;
    const x=j?gutter(u):0,w=j?1-x:gutter(u);
-   const edits=leaf.objects.map(o=>({...o,x:x+o.x*w,w:o.w*w,source:o.source?{...o.source,x:x+o.source.x*w,w:o.source.w*w}:null}));
+   const edits=leaf.objects.filter(o=>!o.freeLine).map(o=>({...o,x:x+o.x*w,w:o.w*w,source:o.source?{...o.source,x:x+o.source.x*w,w:o.source.w*w}:null}));
    local=liveApplyEdits(local,edits,page,u)
   })
  }
- const items=liveApplyEdits(local,u.objects,page,u);
+ const items=liveApplyEdits(local,u.objects?.filter(o=>!o.freeLine),page,u);
  const [left,top,W,H]=containBox(page.w,page.h,size.w,size.h,s.fit==='cover'?'contain':s.fit);
  const surface=[];
  if(!(clear&&s.paper==='vellum'))surface.push({type:'rect',background:true,x:0,y:0,w:1,h:1,color:livePaper(s)});
@@ -461,7 +467,12 @@ function renderLiveScene(scene,edge,out,dom=false){
   g.globalAlpha=q.opacity??1;
   g.fillStyle=g.strokeStyle=q.color||'#171718';
   if(q.type==='text')liveInk(g,q,W,H);
-  if(q.type==='rect')g.fillRect(q.x*W,q.y*H,q.w*W,q.h*H);
+  if(q.type==='rect'){
+   if(q.angle){
+    g.translate((q.x+q.w/2)*W,(q.y+q.h/2)*H);g.rotate(q.angle*Math.PI/180);
+    g.fillRect(-q.w*W/2,-q.h*H/2,q.w*W,q.h*H)
+   }else g.fillRect(q.x*W,q.y*H,q.w*W,q.h*H)
+  }
   if(q.type==='line'&&q.points.length){
    g.lineWidth=Math.max(.1,q.stroke*H);g.lineCap='round';g.lineJoin='round';g.beginPath();
    q.points.forEach(([x,y],i)=>i?g.lineTo(x*W,y*H):g.moveTo(x*W,y*H));g.stroke()

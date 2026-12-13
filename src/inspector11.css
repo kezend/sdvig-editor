@@ -64,3 +64,26 @@
 @container (max-width:645px){#meta #pageNumbers span,#meta #paper svg:last-child{display:none}#meta .modes button{padding-inline:6px;font-size:12px}}
 @media(max-width:755px){#meta #paper span,#meta #multiEdit span,#meta #layout span{display:none}#meta .modes button{padding-inline:6px;font-size:12px}}
 @media(max-width:575px){#meta #pageNumbers span,#meta #paper svg:last-child{display:none}#meta .modes{gap:3px}#meta .modes button{padding-inline:5px}}
+#pageSize12{padding:11px 0;border-bottom:1px solid var(--line)}
+#pageSize12>.row{display:flex;justify-content:space-between;font-size:13px;margin-bottom:9px}
+#pageSize12 .row span,#pageSize12 small{color:var(--muted);font-size:12px}
+#pageSize12 small{display:block;line-height:1.34;margin-top:8px}
+#pageSize12 small.sizeAlert{color:#b34515}
+#sizeFields12{display:flex;gap:8px}
+#sizeFields12>div{display:flex;align-items:center;flex:1;min-width:0;gap:4px;justify-content:space-between}
+#sizeFields12 .checks{gap:5px;font-size:12px;white-space:nowrap}
+#sizeFields12 input[type=number]{width:50px;min-width:0;background:var(--soft);border:0;border-radius:8px;height:31px;padding:4px 3px 4px 6px;font:13px Onest,sans-serif}
+#sizeFields12>div:has(input:checked) input[type=number]{background:var(--pale);color:var(--p)}
+
+.textPanel12{display:grid;gap:8px;padding:0 0 12px;border-bottom:1px solid var(--line);min-width:0}
+.textPanel12 .bandRow12{display:flex;align-items:center;justify-content:space-between;min-height:23px;font-size:13px}
+.textPanel12 .link{font-size:12px;padding:0;min-height:20px}
+.textPanel12 kbd{font:12px Onest,sans-serif;letter-spacing:.05em}
+#splitLines12,#joinLines12{width:100%;display:flex;justify-content:space-between;align-items:center;min-height:36px;background:var(--pale);color:var(--p);padding:0 12px;border-radius:11px}
+#splitLines12:hover,#joinLines12:hover{background:var(--p);color:white}
+#bandMode12{display:flex;width:100%;min-width:0}
+#bandMode12 button{flex:1 1 auto;font:500 12px Onest,sans-serif;min-width:0;white-space:nowrap;padding:6px 4px}
+#bandFields12{gap:6px 10px}
+#bandFields12 .field span{font-size:12px;}
+#bandFields12 input{height:33px}
+#bandFields12[hidden]{display:none!important}

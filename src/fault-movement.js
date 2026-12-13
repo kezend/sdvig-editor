@@ -41,7 +41,8 @@ function faultReadingFrames(s,src,env){
 
 function faultMoves(score,ratio,ink,red,paper,s){
  const {at,box}=score||{at:v=>v,box:v=>v};
- const cut=s.faultKey?faultCut(s,score,ratio):null;
+ const baseCut=s.faultKey?faultCut(s,score,ratio):null;
+ const cut=baseCut&&faultSheetKey(s.faultKey)&&faultShare(s)*s.power>96?composeFaultSheet(s,ratio,baseCut):baseCut;
  // The original form, then the five intermediate positions. The original
  // form is used again at 100. No object is cross-faded between layouts.
  const negative=at(0,0,0,0,1,0);
@@ -132,8 +133,9 @@ function faultMoves(score,ratio,ink,red,paper,s){
    q.h=stageLerp(q.h,height,amount);
    q.angle*=1-amount
   }else Object.assign(q,{x,y,w,h,angle});
-  if(cut)cut.photo(q,j,i,j?rFrame:lFrame);
-  if(j)q.opacity=stageLerp(q.opacity,.88,amount)
+  if(cut)cut.photo(q,j,i,j?rFrame:lFrame,count);
+  if(j)q.opacity=stageLerp(q.opacity,.88,amount);
+  if(cut?.sheet)q.opacity=stageLerp(q.opacity??1,i?.9:1,cut.settle)
  }
  const lCopy=[.253,.287,.074,.437],rCopy=[.722,.194,.13,.605];
  let lSet=box(lCopy,
@@ -158,6 +160,11 @@ function faultMoves(score,ratio,ink,red,paper,s){
   return v
  }
  function ground(){
+  if(cut?.negative){
+   const [x,y,w,h]=cut.negative;
+   const mono=graphicLight(swapPaint(red,s.swaps?.length&&swapFunction(s.swaps)))<.07;
+   return [{type:'rect',color:ink,x,y,w,h,opacity:cut.settle*(mono?.28:1)}]
+  }
   if(!negative)return [];
   const w=.5*negative;
   return [{type:'rect',color:ink,x:0,y:0,w,h:1}]
@@ -172,6 +179,7 @@ function faultMoves(score,ratio,ink,red,paper,s){
   const notes=[
    box(bottom[0],[.02,.925,.297,.047],[.042,.604,.199,.06],[.294,.722,.166,.058],[.072,.919,.37,.052],[.077,.866,.364,.096]),
    box(bottom[1],[.55,.63,.36,.048],[.666,.935,.292,.057],[.535,.793,.184,.069],[.667,.852,.304,.054],[.48,.938,.51,.039])];
+  if(cut?.sheet)for(let j=0;j<2;j++)notes[j]=notes[j].map((x,k)=>stageLerp(x,cut.notes[j][k],cut.settle));
   const openings=[];
   // Cut only the secondary overprint. Actual paragraphs and photos are
   // placed separately. Keep a clean edge where two red sizes would merge.
@@ -222,10 +230,15 @@ function faultMoves(score,ratio,ink,red,paper,s){
    }
    const point=q.points?.[0],x=q.x??point?.[0],y=q.y??point?.[1];
    const j=x>.5?1:0;
-   const dx=shift(Math.max(0,Math.round(y*25)),j);
+   const row=Math.max(0,Math.round(y*25));
+   const dx=shift(row,j)+(cut?.shift?.(row,j)||0);
    const v=track(q,j?right:left,j?rFrame:lFrame,dx);
    if(invert&&!j&&q.color===paper&&q.type==='rect')v.color='#777777';
    press[i]=v
+  }
+  if(cut?.foreground&&cut.settle>.68){
+   const i=press.findIndex(q=>q.liveName==='orn-12-end-title');
+   if(i>=0)press.push(...press.splice(i,1))
   }
  }
  // In single-copy mode, the original headings and paragraphs themselves
@@ -275,6 +288,9 @@ function faultMoves(score,ratio,ink,red,paper,s){
      const aligned=track(q,j?right:left,j?rFrame:lFrame);
      v.points=v.points.map(([x,y],n)=>[stageLerp(x,aligned.points[n][0],cut.settle),stageLerp(y,aligned.points[n][1],cut.settle)])
     }
+    if(j==null&&cut?.sheet)v.points=v.points.map(([x,y])=>{
+     const [a,b]=cut.freeMark([x,y]);return [stageLerp(x,a,cut.settle),stageLerp(y,b,cut.settle)]
+    });
     if(cut.markShift)v.points=v.points.map(([x,y])=>[x,y+cut.markShift])
    }
    if(invert&&v.points[0][0]<.48&&v.color===ink)v.color=paper;

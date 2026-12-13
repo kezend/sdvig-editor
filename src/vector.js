@@ -515,7 +515,11 @@ function onestVectorLayer(pdf,{lossless=false,blackType=false,strictMetrics=fals
         const stroke=q.stroke>0;
         ops.push(paintColor(q.color,stroke));
         if(stroke)ops.push(number(q.stroke*H)+' w');
-        if(q.type==='rect')ops.push(rectangle(x,y,w,h));
+        if(q.type==='rect'&&q.angle){
+          [[-w,-h],[w,-h],[w,h],[-w,h]].forEach(([dx,dy],i)=>
+           ops.push(point(cx+(dx*cs-dy*sn)/2,cy+(dx*sn+dy*cs)/2)+(i?' l':' m')));
+          ops.push('h')
+        }else if(q.type==='rect')ops.push(rectangle(x,y,w,h));
         else{
           const rx=w*.276142375,ry=h*.276142375;
           ops.push(point(x+w,cy)+' m',

@@ -102,7 +102,7 @@ function pressExtend(scene,b){
   }
   const x=q.x*W,y=q.y*H,w=q.w*W,h=q.h*H;
   if(['rect','ellipse','image'].includes(q.type)&&!q.angle&&(x>=r-.0001||x+w<=l+.0001||y>=d-.0001||y+h<=t+.0001))continue;
-  if(q.type==='rect'&&!q.stroke){
+  if(q.type==='rect'&&!q.stroke&&!q.angle&&!q.bandFor){
    const ax=same(x,L)?B.left:0,ay=same(y,0)?B.top:0;
    q.x=(x-ax)/W;q.w=(w+ax+(same(x+w,R)?B.right:0))/W;
    q.y=(y-ay)/H;q.h=(h+ay+(same(y+h,H)?B.bottom:0))/H
@@ -176,7 +176,7 @@ function pressReport(p){
 function pressSession(pdf,writer,jobs,cfg,dpi,clear){
  const plan=pressPlan(jobs,cfg),issues=pressNotes(plan,cfg);
  let n=0,raw=null;
- pdf.setCreator('Сдвиг 12.7');pdf.setTitle('Сдвиг · Печать');
+ pdf.setCreator('Сдвиг 12.8');pdf.setTitle('Сдвиг · Печать');
  function add(p,notes){
   for(const v of notes)issues.push({...v,n:p.n,i:p.i})
  }

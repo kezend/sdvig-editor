@@ -305,7 +305,7 @@ function faultFinal(u,buf,state,list,k){
     // single-copy text legible where a moving block of ink passes behind it.
     if(motion&&!inv){
      const v=copy.at(-1);
-     finish.push({type:'rect',paperBand:true,x:v.x-.001,y:v.y-.0004,w:v.w+.002,h:v.h+.0008,
+     finish.push({type:'rect',paperBand:true,bandRows:[v.uid],x:v.x-.001,y:v.y-.0004,w:v.w+.002,h:v.h+.0008,
       color:!j&&motion.invert?ink:paper,opacity:motion.guard})
     }
    }
@@ -328,7 +328,7 @@ function faultFinal(u,buf,state,list,k){
      const end=Math.max(...lines.map(q=>q.x+q.w))+.003;
      const y=lines[0].y-.002,nextRow=column[i+7];
      const bottom=nextRow?nextRow.y-.002:lines.at(-1).y+lines.at(-1).h+.002;
-     finish.push({type:'rect',paperBand:true,x,y,w:end-x,h:bottom-y,color:paper,opacity:strength*((j||!joined) ? .84 : .55)})
+     finish.push({type:'rect',paperBand:true,bandRows:lines.map(q=>q.uid),x,y,w:end-x,h:bottom-y,color:paper,opacity:strength*((j||!joined) ? .84 : .55)})
     }
    }
   }

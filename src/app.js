@@ -702,7 +702,7 @@ function validatedState(s){
  const a=fresh();
  if(!s||typeof s!=='object')throw Error('Не удалось прочитать параметры');
  for(let key of ['a','b','mix','seed','power','show','back','style'])if(Number.isFinite(s[key]))a[key]=s[key];
- if(Number.isInteger(s.variant)&&s.variant>=0&&s.variant<=0x7fffffff)a.variant=s.variant;
+ if(Number.isInteger(s.variant)&&s.variant>=0&&(s.variant<=0x7fffffff||nativeFaultRoll(s)&&faultSheetKey(s.variant)))a.variant=s.variant;
  for(let k in PARAMS)if(Number.isFinite(s.v?.[k])){a.v[k]=clamp(s.v[k],-100,100);a.on[k]=!!s.on?.[k]}
  for(let [key,allowed] of [['paper',['white','cream','color','vellum']],['fit',['contain','cover','stretch']],['method',['move','cut','fade','seam']],['read',['auto','on','off']],['placement',['auto','outside','center','two','below']]])if(allowed.includes(s[key]))a[key]=s[key];
  for(let key of ['tone','ink'])if(/^#[a-f0-9]{6}$/i.test(s[key]))a[key]=s[key];
@@ -804,7 +804,7 @@ async function loadFiles(files,add,isDemo,project){
      if(!Array.isArray(x.prev)||x.prev.length!==2)throw Error('Ожидаются две страницы');
      u.right=part(x.right);u.prev=x.prev.map(el=>unit(el,depth+1))
     }else if(x.halves?.length===2)u.halves=x.halves.map(el=>unit(el,depth+1))
-    readPersonalDesign(u,x);
+    readPersonalDesign(u,x);readLineTools12(u,x);
     if(typeof readLocks==='function')readLocks(u,x);
     if(x.timeline&&typeof readTimeline==='function')u.timeline=readTimeline(x.timeline);
 
@@ -849,6 +849,10 @@ document.addEventListener('dragover',e=>{e.preventDefault();if(!modal.open)$('#d
 document.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('#drop').hidden=true});
 document.addEventListener('drop',e=>{e.preventDefault();$('#drop').hidden=true;if(!modal.open)openDocs([...e.dataTransfer.files],!demo)});
 document.addEventListener('keydown',e=>{
+ if(!modal.open&&units.length&&view==='edit'&&objectMode&&selection?.kind==='text'&&(e.metaKey||e.ctrlKey)&&!e.altKey&&
+  (e.code==='KeyG'||/^[gп]$/i.test(e.key))&&(e.shiftKey||selection.freeLine||selection.lineSet)){
+  e.preventDefault();if(!e.repeat)(e.shiftKey?splitSelection12:joinSelection12)();return
+ }
  if(modal.open||!units.length||e.target.matches('input:not([type=range]),textarea,select'))return;
  const mac=e.metaKey||e.ctrlKey;
  if(mac&&e.code==='KeyZ'){e.preventDefault();$(e.shiftKey?'#redo':'#undo').click();return}

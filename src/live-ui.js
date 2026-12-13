@@ -63,7 +63,8 @@ function mountLive(scene){
   }else if(q.type==='image'&&q.bitmap){
    const transform=q.angle?'rotate('+q.angle+' '+(x+width/2)+' '+(y+height/2)+')':null;
    elem('image',{...meta,x,y,width,height,transform,href:liveURL(q.bitmap),preserveAspectRatio:'none'},g)
-  }else if(q.type==='rect')elem('rect',{...meta,x,y,width,height,fill},g);
+  }else if(q.type==='rect')elem('rect',{...meta,'data-unit':q.bandFor||q.uid,x,y,width,height,fill,
+   transform:q.angle?'rotate('+q.angle+' '+(x+width/2)+' '+(y+height/2)+')':null},g);
   else if(q.type==='line')elem('polyline',{...meta,points:q.points.map(([a,b])=>a*W+','+b*H).join(' '),fill:'none',stroke:fill,'stroke-width':q.stroke*H,'stroke-linecap':'round','stroke-linejoin':'round'},g);
   else if(q.type==='ellipse')elem('ellipse',{...meta,cx:x+width/2,cy:y+height/2,rx:width/2,ry:height/2,fill},g)
  }

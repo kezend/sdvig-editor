@@ -82,6 +82,7 @@ function updateReadingPanel(u,enabled,reports){
 function syncReadUI(){
  if(!current())return;
  const s=readingStyle(current(),focusSide),enabled=readingEnabled(s);
+ syncPointControls(current());
  $('#typeLabel').textContent=s.headFamily===s.bodyFamily?s.headFamily:s.headFamily+' / '+s.bodyFamily;
  $('#readToggle').checked=enabled;
  const root=current(),all=[root,...(spreadParts(root)||[])];

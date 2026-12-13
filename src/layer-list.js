@@ -22,6 +22,13 @@ function openLayerList(keepTab,scroll=0,search=""){
   }
  }
  for(const [n,{entry,block}] of all.entries()){
+  const separated=(u.objects||[]).map((o,obj)=>({o,obj})).filter(({o})=>
+   o.freeLine&&o.liveBlock===block.rows[0]&&(o.liveSide||0)===(entry.i||0));
+  if(separated.length){
+   for(const {o,obj} of separated)source.push({obj,uid:o.liveId,detached:true,txt:o.text,
+    label:side(entry.i)+'Строка '+(1+o.liveRow)+(o.hide?' · скрыта':''),boxes:positions.get(o.liveId)||[]});
+   continue
+  }
   const edit=entry.leaf.textEdits?.find(e=>e.rows.includes(block.rows[0]));
   const rows=blockRowIds(entry.print,block).map(i=>entry.print.lines[i]).filter(Boolean);
   const txt=edit?.lineCopy??edit?.text??joinBlockText(rows);
@@ -85,7 +92,7 @@ function openLayerList(keepTab,scroll=0,search=""){
  };
  const pinOf=item=>describeLayer(item,all,u);
  function pinButton(item,i){
-  if(typeof togglePin!=='function'||u.special)return '';
+  if(item.detached||typeof togglePin!=='function'||u.special)return '';
   const pinned=isPinnedUid(u,pinOf(item).uid);
   const label=(pinned?'Снять защиту':'Защитить')+' · '+escapeText(item.label);
   return '<button type="button" data-pin-layer="'+i+'" aria-pressed="'+pinned+'" title="'+label+'" aria-label="'+label+'"'+(isUnitLocked(u)?' disabled':'')+'>'+lockGlyph(pinned)+'</button>'
