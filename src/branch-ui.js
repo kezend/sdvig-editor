@@ -4,7 +4,7 @@ function syncKeep(){
  $$('[data-flow]').forEach(el=>el.classList.toggle('chosen',(s.flow||'preset')===el.dataset.flow));
  check.checked=s.keep||!!branch||hasMix12(s);check.disabled=!!branch||hasMix12(s);
  $('#mapSetup').textContent=branch?'Настроить метафору':'Метафоры';
- $('#mapSetup').title=branch?paths[branch-39][1]:'Открыть направления · '+paths.length
+ $('#mapSetup').title=branch?paths[branch-39][1]:'Открыть направления · '+catalogPaths.length
 }
 $('#keepPage').onchange=e=>{record();st().keep=e.target.checked;if(!st().keep)notify('Свободный коллаж может свести часть оформления в изображение. Для правки текста включи «Все элементы PDF».');renderControls();requestPaint()};
 click('#mapSetup',()=>{
@@ -22,12 +22,13 @@ click('#mapSetup',()=>{
  };
  const modes=['Оттиск','Врезка','Сбой каретки'];
  const notes=['Снимок занимает середину полосы. Вокруг него проступает след ленты.','Строки огибают снимок и возвращаются к полной ширине под ним.','Каретка сдвигает начало фразы на несколько знаков. Заголовки становятся крупнее.'];
- const optsPaths=paths.map(([name],j)=>[j+39,branchGroups[pathGroup(j+39)]+' · '+name]);
  let main=mainPath(s)||39;
+ const optsPaths=catalogPaths.map(id=>[id,branchGroups[pathGroup(id)]+' · '+REFS[id][0]]);
+ if(retiredReference(main))optsPaths.unshift(['','Текущий макет из проекта']);
  if(!mainPath(s)){clearPresetVariation(draft);Object.assign(s,recipe(40,s))}
  spreadParts(draft)?.forEach(a=>a.local=false);
- showDialog('Метафоры · '+paths.length,'<div class="branchPane"><div id="mapBoard"><div><img id="mapLive" alt="Разворот с выбранной метафорой" title="Нажми на лист, чтобы переместить опорную точку"></div><p id="mapNote"></p><div class="row"><button class="soft" id="mapReset">Сбросить</button><button class="soft" id="mapExpand">Серия страниц</button><button class="accent" id="mapApply">Применить</button></div></div>'+
- '<div id="mapSliders">'+select('mapKind','Принцип вёрстки',optsPaths,main)+
+ showDialog('Метафоры · '+catalogPaths.length,'<div class="branchPane"><div id="mapBoard"><div><img id="mapLive" alt="Разворот с выбранной метафорой" title="Нажми на лист, чтобы переместить опорную точку"></div><p id="mapNote"></p><div class="row"><button class="soft" id="mapReset">Сбросить</button><button class="soft" id="mapExpand">Серия страниц</button><button class="accent" id="mapApply">Применить</button></div></div>'+
+ '<div id="mapSliders">'+select('mapKind','Принцип вёрстки',optsPaths,retiredReference(main)?'':main)+
  '<div id="carriageModes" hidden>'+modes.map((m,i)=>'<button type="button" data-mode="'+i+'">'+m+'</button>').join('')+'</div>'+
  rows.map(([k,l])=>'<label><span class="row"><span>'+l+'</span><output id="out-'+k+'"></output></span><input type="range" min="0" max="'+(['mapX','mapY'].includes(k)?100:200)+'" id="bc-'+k+'"></label>').join('')+
  '<div class="row inks"><label>Краска <input type="color" id="bc-mapInk"></label><label>Акцент <input type="color" id="bc-mapDot"></label></div></div></div>',true);
@@ -74,7 +75,9 @@ click('#mapSetup',()=>{
   $('#mapNote').textContent=main===67?notes[Math.round(s.carriage||0)%3]:paths[main-39][1]+(main===39?' Нажми на лист, чтобы задать точку.':'');
   draw()
  }
+ if(retiredReference(main))kind.firstElementChild.disabled=true;
  kind.onchange=()=>{
+  if(!catalogPaths.includes(+kind.value))return;
   main=+kind.value;clearPresetVariation(draft);
   Object.assign(s,recipe(main+1,s),{power:s.power||100});sync()
  };

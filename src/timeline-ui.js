@@ -77,12 +77,13 @@ function openTimeline(){
   get('Layers').hidden=get('Add').hidden=get('WeightHint').hidden=cfg.inherit;
   get('Layers').innerHTML=cfg.layers.map((r,j)=>{
    const other=new Set(cfg.layers.map(v=>v.edition));other.delete(r.edition);
-   const choices=COLLECTION.map(([label],i)=>[i,label]).filter(([i])=>!other.has(i));
-   return '<div class="tlRow"><div class="row"><i style="background:'+paletteAt(j)+'"></i><select aria-label="Пресет '+(j+1)+'" data-tl-choose="'+j+'">'+opts(choices,r.edition)+'</select>'+
+   const choices=catalogEditions.filter(i=>!other.has(i)).map(i=>[i,COLLECTION[i][0]]);
+   const saved=catalogEditions.includes(r.edition)?'':'<option disabled selected>Текущий макет из проекта</option>';
+   return '<div class="tlRow"><div class="row"><i style="background:'+paletteAt(j)+'"></i><select aria-label="Пресет '+(j+1)+'" data-tl-choose="'+j+'">'+saved+opts(choices,r.edition)+'</select>'+
      (cfg.layers.length>1?'<button class="icon sm" title="Удалить из смеси" data-tl-drop="'+j+'">'+icon('close',15)+'</button>':'')+'</div><div class="tlPair">'+
     (cfg.layers.length>1?button('weight'+j,'Доля'):'')+button('power'+j,'Смелость')+'</div></div>'
   }).join('');
-  get('Add').disabled=cfg.layers.length===COLLECTION.length;
+  get('Add').disabled=availableEdition()===undefined;
   get('GrainLane').innerHTML=cfg.grain?button('grain','Кривая'):'';
   get('AnchorArea').hidden=a.kind==='none';get('Quote').hidden=a.kind!=='quote';get('Photo').hidden=a.kind!=='photo';
   get('Motion').innerHTML=button('x','По X')+button('y','По Y');
@@ -183,9 +184,13 @@ function openTimeline(){
   if(shapes[v])points.splice(0,points.length,...shapes[v]);
   e.target.value='';point=0;update()
  };
+ function availableEdition(){
+  const used=new Set(cfg.layers.map(l=>l.edition));
+  return catalogEditions.find(id=>!used.has(id))
+ }
  bind('Add',()=>{
-  const edition=COLLECTION.findIndex((_,n)=>!cfg.layers.some(l=>l.edition===n));
-  if(edition<0)return;
+  const edition=availableEdition();
+  if(edition===undefined)return;
   if(cfg.layers.length===1)cfg.layers[0].weight=timelinePair(90,10);
   cfg.layers.push({edition,power:timelinePair(100),weight:cfg.layers.length===1?timelinePair(10,90):timelinePair(25),graphics:true});
   rerender('weight'+(cfg.layers.length-1))

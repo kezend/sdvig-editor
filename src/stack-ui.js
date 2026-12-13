@@ -3,7 +3,7 @@ let pendingStack=null,refExpanded=false,rollingShares=null,lastMixUnit=null;
 const stackFavorites=new Set();
 try{
  const a=typeof location==='undefined'?[]:JSON.parse(localStorage.getItem('sdvig-favorite-presets')||'[]');
- if(Array.isArray(a))for(const i of a)if(Number.isInteger(i)&&COLLECTION[i])stackFavorites.add(i)
+ if(Array.isArray(a))for(const i of a)if(catalogEditions.includes(i))stackFavorites.add(i)
 }catch{}
 function stackCard(i,u){
  const label='Добавить пресет · '+leafLabel(i);

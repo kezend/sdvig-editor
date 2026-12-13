@@ -8251,7 +8251,11 @@ const paths=[
  ['Машинопись','Строки отступают от края фото. Нажим клавиш меняется, каретка срывается на середине фразы.']
 ];
 const pathGroup=id=>id>=60?5:id===39?0:1+Math.floor((id-40)/5);
-const pathIds=group=>group===5?Array.from({length:8},(_,i)=>60+i):group===0?[39]:Array.from({length:5},(_,i)=>35+5*group+i);
+// Retired references still render when a saved project uses their original IDs.
+// Only the active paths may be offered or generated for a new design.
+const retiredReference=id=>id>=40&&id<=59;
+const catalogPaths=paths.map((_,i)=>39+i).filter(id=>!retiredReference(id));
+const pathIds=group=>catalogPaths.filter(id=>pathGroup(id)===group);
 const pathWeights=s=>{
  const z=s.mix/100;
  return [[s.a,1-z],[s.b,z]].filter(([id,w])=>id>=39&&w>0)
@@ -9687,6 +9691,10 @@ for(let j=1;j<paths.length;j++){
  const id=39+j;REFS.push([paths[j][0],{}]);
  COLLECTION.push([paths[j][0],id,0,0,'move',{},627+j*83])
 }
+// Catalogue numbers and saved IDs are stable. In particular card 62 must
+// continue to open «Разговор» after cards 42–61 have been removed.
+const catalogEditions=Array.from(COLLECTION.keys()).filter(i=>!retiredReference(COLLECTION[i][1]));
+const catalogReferences=Array.from(REFS.keys()).filter(id=>!retiredReference(id));
 function recipe(n,original=null){
  const [,a,b,mix,method,fx,seed]=COLLECTION[n];
  const s={...fresh(fx,seed),a,b,mix,method,edition:n,series:true};
@@ -9701,7 +9709,7 @@ function recipe(n,original=null){
  return s
 }
 // The example book is art-directed separately. User PDFs supply their own words.
-const exampleSeries=[[1,''],[40,'Связи'],[46,'Цветок'],[51,''],[41,'Алфавит'],[44,'Точка'],[57,'Сигнал'],[59,'Язык']];
+const exampleSeries=[[1,''],[40,'Связи'],[62,'Цветок'],[63,''],[68,'Алфавит'],[64,'Точка'],[38,'Сигнал'],[61,'Язык']];
 function exampleStyle(i){
  const [n,headWord]=exampleSeries[i];
  return {...recipe(n),headWord,keep:true}
@@ -15906,7 +15914,7 @@ function setPresetShare(s,index,value,ratio){
  })
 }
 function addPresetLayer(s,edition){
- if(!COLLECTION[edition]||(s.stack?.length||0)>=COLLECTION.length)return;
+ if(!catalogEditions.includes(edition)||(s.stack?.length||0)>=COLLECTION.length)return;
  editableMix12(s);
  s.stack??=[];
  s.stack.push({edition,power:100,weight:0,graphics:true,muted:false});
@@ -22927,13 +22935,15 @@ function visibleChoices(cards,render){
 function pickStyle(key){
  if(!buffer)return;
  const s=st(),arr=key?REFS:PRESETS,u=sideTarget()||current();
+ const choices=key?catalogReferences:Array.from(arr.keys());
  const label=key?'Найти по названию или номеру':'Найти по названию';
  const find='<label class="choiceFind">'+icon('search',16)+'<input id="choiceSearch" autocomplete="off" placeholder="'+label+'" aria-label="'+label+'"><span id="choiceCount"></span></label>';
- showDialog(key?'Референс '+key.toUpperCase():'Пресеты эффектов',find+'<div class="choices">'+arr.map(([name],i)=>'<button class="mi '+(i===(key?s[key]:s.style)?'active':'')+'" data-choice="'+i+'"><div class="samp"><img alt=""></div><span class="caption">'+(key&&i?'<strong>'+num(i)+'</strong>':'')+name+'</span></button>').join('')+'<p id="choiceEmpty" hidden>Совпадений нет</p></div>',true);
+ showDialog(key?'Референс '+key.toUpperCase():'Пресеты эффектов',find+'<div class="choices">'+choices.map(i=>'<button class="mi '+(i===(key?s[key]:s.style)?'active':'')+'" data-choice="'+i+'"><div class="samp"><img alt=""></div><span class="caption">'+(key&&i?'<strong>'+num(i)+'</strong>':'')+arr[i][0]+'</span></button>').join('')+'<p id="choiceEmpty" hidden>Совпадений нет</p></div>',true);
  const bs=$$('[data-choice]'),buf=focusInput(),inp=buf.input,im=inp.canvas,edge=500,scale=Math.min(1,edge/Math.max(im.width,im.height)),small=canvas(im.width*scale,im.height*scale);
  small.getContext('2d').drawImage(im,0,0,small.width,small.height);
  const mini={input:{...inp,canvas:small},cache:new Map()};
- bs.forEach((b,i)=>b.onclick=()=>{
+ bs.forEach(b=>b.onclick=()=>{
+  const i=+b.dataset.choice;
   record();
   clearPresetVariation(u);if(sideTarget())sideTarget().local=true;else spreadParts(current())?.forEach(c=>c.local=false);
   s.edition=-1;if(key){s.customRefs12=true;s[key]=i;if(key==='b'&&!s.mix)s.mix=s.a?50:100;
@@ -22965,7 +22975,8 @@ function pickStyle(key){
   const query=search.value.trim().toLowerCase().replace(/^№\s*/,'');
   const number=/^\d+$/.test(query);
   let shown=0;
-  bs.forEach((card,i)=>{
+  bs.forEach(card=>{
+   const i=+card.dataset.choice;
    card.hidden=number&&key?+query!==i:!arr[i][0].toLowerCase().includes(query);
    if(!card.hidden)shown++
   });
@@ -24250,7 +24261,7 @@ function sideUI(){
   if(i!=='both')b.textContent=(i==='0'?'Левая':'Правая')+(u.prev?' · '+num(startNumber(index)+Number(i)):'')
  });
  $('#inherit').hidden=!(child?.local&&eff(u.s));
- $('#allstyles span').textContent=st().edition>=0?seriesLabel(st()):'Пресеты · '+COLLECTION.length;
+ $('#allstyles span').textContent=st().edition>=0?seriesLabel(st()):'Пресеты · '+catalogEditions.length;
  $('#allstyles').title='Открыть все пресеты';$('#allstyles').setAttribute('aria-label','Пресеты · '+seriesLabel(st()))
 }
 function focusSignature(s){
@@ -24283,6 +24294,7 @@ click('#inherit',()=>{
  const c=sideTarget();if(!c)return;record();c.local=false;delete c.s.variant;delete c.s.shapeMode;chooseSide(null)
 });
 function selectEdition(i){
+ if(!catalogEditions.includes(i))return;
  if(typeof isUnitLocked==='function'&&isUnitLocked(current()))return;
  if(!buffer)return;
  const s=st();
@@ -24308,18 +24320,18 @@ click('#earlier',()=>turnEdition(-1));click('#later',()=>turnEdition(1));
 // The latest editorial studies are also members of the full metaphor family.
 // Keep edition numbers stable; only the gallery and its arrow navigation change.
 const isFolioEdition=i=>i>=MAP_PRESET&&pathGroup(i-1)===5;
-const editionOrder=()=>[...COLLECTION.keys()].sort((a,b)=>Number(isFolioEdition(b))-Number(isFolioEdition(a))||Number(b>=MAP_PRESET)-Number(a>=MAP_PRESET)||(a>=MAP_PRESET?a-b:Math.floor(b/16)-Math.floor(a/16)));
+const editionOrder=()=>[...catalogEditions].sort((a,b)=>Number(isFolioEdition(b))-Number(isFolioEdition(a))||Number(b>=MAP_PRESET)-Number(a>=MAP_PRESET)||(a>=MAP_PRESET?a-b:Math.floor(b/16)-Math.floor(a/16)));
 click('#allstyles',async()=>{
  if(!buffer)return;
  const s=st(),u=sideTarget()||current(),buf=focusInput(),im=buf.input.canvas;
- const tabs=[[5,'Новые',pathIds(5).length],[4,'Метафоры',paths.length],[2,'Типографика',8],[1,'Чтение',16],[0,'Первая серия',16],[3,'Все',COLLECTION.length]];
+ const tabs=[[5,'Новые',pathIds(5).length],[4,'Метафоры',catalogPaths.length],[2,'Типографика',8],[1,'Чтение',16],[0,'Первая серия',16],[3,'Все',catalogEditions.length]];
  const strip=tabs.map(([id,name,total])=>'<button data-tab="'+id+'">'+name+' · '+total+'</button>').join('');
  const cardsHTML=editionOrder().map(i=>{
   const desc=isFolioEdition(i)?'<small class="editionNote">'+escapeText(paths[i-MAP_PRESET][1])+'</small>':'';
   return '<button class="mi '+(i===s.edition?'active':'')+'" data-edition="'+i+'"><div class="samp"><img alt=""></div>'+
    '<span class="caption"><strong>'+num(i+1)+'</strong>'+escapeText(COLLECTION[i][0])+'</span>'+desc+'</button>'
  }).join('');
- showDialog('Пресеты · '+COLLECTION.length,'<div id="editionTabs" class="switch">'+strip+'</div><div class="choices editions">'+cardsHTML+'</div>',true);
+ showDialog('Пресеты · '+catalogEditions.length,'<div id="editionTabs" class="switch">'+strip+'</div><div class="choices editions">'+cardsHTML+'</div>',true);
  modal.classList.add('library');
  const scale=Math.min(1,580/Math.max(im.width,im.height)),small=canvas(im.width*scale,im.height*scale);
  small.getContext('2d').drawImage(im,0,0,small.width,small.height);
@@ -24814,7 +24826,7 @@ function openSeries(sourceSettings){
   '<div id="seriesRange" class="seriesColumns">'+number('from','Первая страница',1,1,total)+number('to','Последняя страница',total,1,total)+'</div>'+
   '<div class="seriesColumns">'+select('spreadMode','Изменение',modes,defaultMode)+
     (paired?select('seriesUnit','Порядок',unitsOptions,seriesCurve?.scale||'spread'):'')+'</div>'+intervalPanel()+
-  select('pathGroup','Направление',[[0,'Все направления'],...branchGroups.slice(1).map((v,i)=>[i+1,v])],Math.max(0,pathGroup(mainPath(basis))))+
+  select('pathGroup','Направление',[[0,'Все направления'],...branchGroups.slice(1).map((v,i)=>[i+1,v]).filter(([g])=>pathIds(g).length)],catalogPaths.includes(mainPath(basis))?pathGroup(mainPath(basis)):0)+
   '<div id="grad" class="seriesColumns">'+number('weak','В начале, %',0,0,200)+number('increment','Прибавка, п. п.',1,-200,200)+number('strong','В конце, %',100,0,200)+number('constant','Смелость на всех выбранных страницах, %',hasBase?basis.power:100,0,200)+'</div>'+
   select('flowSeries','Как менять весь текст PDF',[['preset','Вёрстка пресета · новые колонки и переносы'],['warp','Искажение исходного листа']],basis.flow||'preset')+
   select('readSeries','Основной текст',[['auto','Как в пресете'],['on','Всегда читабельный'],['off','Искажать вместе с макетом']],basis.read||'auto')+
@@ -24874,7 +24886,7 @@ function openSeries(sourceSettings){
    s.noDup=!!dest.s.noDup;s.glue=dest.s.glue;s.swaps=clone(dest.s.swaps);s.protectPhotos=dest.s.protectPhotos;
    const t=steps.length>1?j/(steps.length-1):1;
    if(mode==='paths'){
-    const list=group?pathIds(group):paths.map((_,i)=>39+i);
+    const list=group?pathIds(group):catalogPaths;
     const phase=t*(list.length-1),a=Math.floor(phase),b=Math.min(list.length-1,a+1);
     const mix=Math.round((phase-a)*100);
     Object.assign(s,{a:list[a],b:list[b],seed:base.seed,method:'move',mix,edition:mix? -1:list[a]+1,mapInk:'',mapDot:''})
@@ -26039,7 +26051,7 @@ function syncKeep(){
  $$('[data-flow]').forEach(el=>el.classList.toggle('chosen',(s.flow||'preset')===el.dataset.flow));
  check.checked=s.keep||!!branch||hasMix12(s);check.disabled=!!branch||hasMix12(s);
  $('#mapSetup').textContent=branch?'Настроить метафору':'Метафоры';
- $('#mapSetup').title=branch?paths[branch-39][1]:'Открыть направления · '+paths.length
+ $('#mapSetup').title=branch?paths[branch-39][1]:'Открыть направления · '+catalogPaths.length
 }
 $('#keepPage').onchange=e=>{record();st().keep=e.target.checked;if(!st().keep)notify('Свободный коллаж может свести часть оформления в изображение. Для правки текста включи «Все элементы PDF».');renderControls();requestPaint()};
 click('#mapSetup',()=>{
@@ -26057,12 +26069,13 @@ click('#mapSetup',()=>{
  };
  const modes=['Оттиск','Врезка','Сбой каретки'];
  const notes=['Снимок занимает середину полосы. Вокруг него проступает след ленты.','Строки огибают снимок и возвращаются к полной ширине под ним.','Каретка сдвигает начало фразы на несколько знаков. Заголовки становятся крупнее.'];
- const optsPaths=paths.map(([name],j)=>[j+39,branchGroups[pathGroup(j+39)]+' · '+name]);
  let main=mainPath(s)||39;
+ const optsPaths=catalogPaths.map(id=>[id,branchGroups[pathGroup(id)]+' · '+REFS[id][0]]);
+ if(retiredReference(main))optsPaths.unshift(['','Текущий макет из проекта']);
  if(!mainPath(s)){clearPresetVariation(draft);Object.assign(s,recipe(40,s))}
  spreadParts(draft)?.forEach(a=>a.local=false);
- showDialog('Метафоры · '+paths.length,'<div class="branchPane"><div id="mapBoard"><div><img id="mapLive" alt="Разворот с выбранной метафорой" title="Нажми на лист, чтобы переместить опорную точку"></div><p id="mapNote"></p><div class="row"><button class="soft" id="mapReset">Сбросить</button><button class="soft" id="mapExpand">Серия страниц</button><button class="accent" id="mapApply">Применить</button></div></div>'+
- '<div id="mapSliders">'+select('mapKind','Принцип вёрстки',optsPaths,main)+
+ showDialog('Метафоры · '+catalogPaths.length,'<div class="branchPane"><div id="mapBoard"><div><img id="mapLive" alt="Разворот с выбранной метафорой" title="Нажми на лист, чтобы переместить опорную точку"></div><p id="mapNote"></p><div class="row"><button class="soft" id="mapReset">Сбросить</button><button class="soft" id="mapExpand">Серия страниц</button><button class="accent" id="mapApply">Применить</button></div></div>'+
+ '<div id="mapSliders">'+select('mapKind','Принцип вёрстки',optsPaths,retiredReference(main)?'':main)+
  '<div id="carriageModes" hidden>'+modes.map((m,i)=>'<button type="button" data-mode="'+i+'">'+m+'</button>').join('')+'</div>'+
  rows.map(([k,l])=>'<label><span class="row"><span>'+l+'</span><output id="out-'+k+'"></output></span><input type="range" min="0" max="'+(['mapX','mapY'].includes(k)?100:200)+'" id="bc-'+k+'"></label>').join('')+
  '<div class="row inks"><label>Краска <input type="color" id="bc-mapInk"></label><label>Акцент <input type="color" id="bc-mapDot"></label></div></div></div>',true);
@@ -26109,7 +26122,9 @@ click('#mapSetup',()=>{
   $('#mapNote').textContent=main===67?notes[Math.round(s.carriage||0)%3]:paths[main-39][1]+(main===39?' Нажми на лист, чтобы задать точку.':'');
   draw()
  }
+ if(retiredReference(main))kind.firstElementChild.disabled=true;
  kind.onchange=()=>{
+  if(!catalogPaths.includes(+kind.value))return;
   main=+kind.value;clearPresetVariation(draft);
   Object.assign(s,recipe(main+1,s),{power:s.power||100});sync()
  };
@@ -26203,7 +26218,7 @@ function openBlockEditor(u,groups,all,first,row,mode){
  const draft=clone(u),source={input:buffer.input,under:buffer.under,cache:new Map()};
  const roles={body:'Абзац',head:'Заголовок',note:'Подпись',folio:'Номер'};
  const choices=all.map(({entry:a,block:b},i)=>[i,(groups.length>1?(a.i?'П · ':'Л · '):'')+(roles[b.role]||'Текст')+' '+(i+1)+' · '+a.input.lines[b.rows[0]].text.slice(0,54)]);
- const recent=pathIds(5),ids=[0,...recent,...paths.map((_,i)=>MAP_ID+i).filter(i=>!recent.includes(i)),...Array.from({length:MAP_ID-1},(_,i)=>i+1)];
+ const recent=pathIds(5),ids=[0,...recent,...catalogPaths.filter(i=>!recent.includes(i)),...Array.from({length:MAP_ID-1},(_,i)=>i+1)];
  const tile=id=>'<button type="button" data-rhythm="'+id+'" class="mi"><div class="samp"><img alt=""></div><span>'+escapeText(REFS[id][0])+'</span><small>'+escapeText(window.rhythmName(id))+'</small></button>';
  const fields=[
   ['size','Кегль, пт',1,640,.5],['leading','Интерлиньяж, %',50,360,1],
@@ -27151,7 +27166,7 @@ let pendingStack=null,refExpanded=false,rollingShares=null,lastMixUnit=null;
 const stackFavorites=new Set();
 try{
  const a=typeof location==='undefined'?[]:JSON.parse(localStorage.getItem('sdvig-favorite-presets')||'[]');
- if(Array.isArray(a))for(const i of a)if(Number.isInteger(i)&&COLLECTION[i])stackFavorites.add(i)
+ if(Array.isArray(a))for(const i of a)if(catalogEditions.includes(i))stackFavorites.add(i)
 }catch{}
 function stackCard(i,u){
  const label='Добавить пресет · '+leafLabel(i);
@@ -28287,12 +28302,13 @@ function openTimeline(){
   get('Layers').hidden=get('Add').hidden=get('WeightHint').hidden=cfg.inherit;
   get('Layers').innerHTML=cfg.layers.map((r,j)=>{
    const other=new Set(cfg.layers.map(v=>v.edition));other.delete(r.edition);
-   const choices=COLLECTION.map(([label],i)=>[i,label]).filter(([i])=>!other.has(i));
-   return '<div class="tlRow"><div class="row"><i style="background:'+paletteAt(j)+'"></i><select aria-label="Пресет '+(j+1)+'" data-tl-choose="'+j+'">'+opts(choices,r.edition)+'</select>'+
+   const choices=catalogEditions.filter(i=>!other.has(i)).map(i=>[i,COLLECTION[i][0]]);
+   const saved=catalogEditions.includes(r.edition)?'':'<option disabled selected>Текущий макет из проекта</option>';
+   return '<div class="tlRow"><div class="row"><i style="background:'+paletteAt(j)+'"></i><select aria-label="Пресет '+(j+1)+'" data-tl-choose="'+j+'">'+saved+opts(choices,r.edition)+'</select>'+
      (cfg.layers.length>1?'<button class="icon sm" title="Удалить из смеси" data-tl-drop="'+j+'">'+icon('close',15)+'</button>':'')+'</div><div class="tlPair">'+
     (cfg.layers.length>1?button('weight'+j,'Доля'):'')+button('power'+j,'Смелость')+'</div></div>'
   }).join('');
-  get('Add').disabled=cfg.layers.length===COLLECTION.length;
+  get('Add').disabled=availableEdition()===undefined;
   get('GrainLane').innerHTML=cfg.grain?button('grain','Кривая'):'';
   get('AnchorArea').hidden=a.kind==='none';get('Quote').hidden=a.kind!=='quote';get('Photo').hidden=a.kind!=='photo';
   get('Motion').innerHTML=button('x','По X')+button('y','По Y');
@@ -28393,9 +28409,13 @@ function openTimeline(){
   if(shapes[v])points.splice(0,points.length,...shapes[v]);
   e.target.value='';point=0;update()
  };
+ function availableEdition(){
+  const used=new Set(cfg.layers.map(l=>l.edition));
+  return catalogEditions.find(id=>!used.has(id))
+ }
  bind('Add',()=>{
-  const edition=COLLECTION.findIndex((_,n)=>!cfg.layers.some(l=>l.edition===n));
-  if(edition<0)return;
+  const edition=availableEdition();
+  if(edition===undefined)return;
   if(cfg.layers.length===1)cfg.layers[0].weight=timelinePair(90,10);
   cfg.layers.push({edition,power:timelinePair(100),weight:cfg.layers.length===1?timelinePair(10,90):timelinePair(25),graphics:true});
   rerender('weight'+(cfg.layers.length-1))
@@ -29664,7 +29684,7 @@ function openEvolution(){
  const base=unlocked(current())?current():units.find(unlocked);
  if(!base){notify('Для просмотра нужен хотя бы один незакреплённый лист');return}
  const idx=units.indexOf(base),draft=readEvolution(publication.evolution);
- const slots=presetRows(base.s).filter(r=>COLLECTION[r.edition]&&r.weight>0&&!r.muted);
+ const slots=presetRows(base.s).filter(r=>catalogEditions.includes(r.edition)&&r.weight>0&&!r.muted);
  const match=()=>slots.find(r=>r.edition===edition);
  let edition=slots[0]?.edition??1,step=2,power=clamp(Math.round(match()?.power??35),0,100);
  if(power===100||power===0)power=35;
@@ -30111,7 +30131,7 @@ function openDirection(){
   const list=get('Style'+key),q=initial[+ref[key].value-1];
   const prev=list.querySelector('option')?list.value:'here';
   const name=q?'Как на листе · '+statusName(q.s):'Как на листе';
-  list.innerHTML=opts([['here',name],['plain','Оригинал PDF'],...COLLECTION.map(([title],i)=>[i,title])],prev);
+  list.innerHTML=opts([['here',name],['plain','Оригинал PDF'],...catalogEditions.map(i=>[i,COLLECTION[i][0]])],prev);
   list.title=name
  }
  function pick(key,i){
@@ -32564,7 +32584,8 @@ function desk11Mount(win,popped){
  const find=key=>root.querySelector('[data-dk="'+key+'"]'),viewEl=find('view'),preset=find('preset'),power=find('power');
  const option=(value,text)=>{const opt=d.createElement('option');opt.value=String(value);opt.textContent=text;preset.append(opt)};
  option(-1,'Свои настройки');preset.firstElementChild.disabled=true;
- for(const k of editionOrder())option(k,COLLECTION[k][0]);
+ const choices=editionOrder();
+ for(const k of choices)option(k,COLLECTION[k][0]);
  const listeners=[];
  function on(target,event,fn,options){target.addEventListener(event,fn,options);listeners.push(()=>target.removeEventListener(event,fn,options))}
  let disposed=false,baseBook=null,selected=index,ownerIndex=index,frame=0,syncTimer=0,infoTimer=0,paintTimer=0,inFlight=false;
@@ -32622,8 +32643,8 @@ function desk11Mount(win,popped){
   const reason=disableReason(u);
   find('warning').hidden=!reason;find('warning').textContent=reason;
   preset.hidden=!!reason;
-  preset.value=COLLECTION[u.s.edition]?String(u.s.edition):'-1';
-  preset.firstElementChild.textContent=COLLECTION[u.s.edition]?'Свои настройки':seriesLabel(u.s);
+  preset.value=choices.includes(u.s.edition)?String(u.s.edition):'-1';
+  preset.firstElementChild.textContent=choices.includes(u.s.edition)?'Свои настройки':seriesLabel(u.s);
   find('control').hidden=!!reason||!eff({...u.s,power:100})||!!u.s.baseMuted;
   if(!sliding){power.value=String(u.s.power);find('amount').textContent=u.s.power+'%'}
   find('edit').disabled=modal.open||opening
@@ -32632,7 +32653,7 @@ function desk11Mount(win,popped){
   const e=selectedItem();
   if(!e||units[selected]!==e.u||disableReason(e.u)){sync();return}
   const u=e.u;
-  if(kind==='edition'&&(!COLLECTION[value]||u.s.edition===value)||kind==='power'&&(!Number.isFinite(value)||u.s.power===value))return;
+  if(kind==='edition'&&(!choices.includes(value)||u.s.edition===value)||kind==='power'&&(!Number.isFinite(value)||u.s.power===value))return;
   record();
   if(kind==='edition'){
    clearPresetVariation(u);Object.assign(u.s,recipe(value,u.s),{power:u.s.power||100})
@@ -33486,7 +33507,8 @@ function syncStackUI(){
  $('#presets').classList.toggle('stacked',multiple);
  const add=$('#addPreset');
  add.title=(u.spread?'Для разворота ':'Для страницы ')+leafLabel(index);
- add.disabled=new Set(rows.map(r=>r.edition).filter(i=>i>=0)).size>=COLLECTION.length;
+ const used=new Set(rows.map(r=>r.edition));
+ add.disabled=catalogEditions.every(i=>used.has(i));
  add.innerHTML=icon('plus',15)+(sideTarget()?'На весь разворот':'Добавить пресеты');
  $('#showGraphics').setAttribute('aria-pressed',String(s.graphics!==false));
  $('#showGraphics').innerHTML=icon(s.graphics===false?'eyeOff':'eye',16)+'Графика';
@@ -33502,6 +33524,7 @@ function syncStackUI(){
  if(typeof syncLocks==='function')syncLocks()
 }
 function addGroup12(list,replace){
+ if(!list.length||!list.every(id=>catalogEditions.includes(id)))return;
  const u=current();
  updateStack(s=>{
   if(replace==null){

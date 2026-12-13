@@ -34,7 +34,11 @@ const input=(s,n)=>{let e=sel(s);e.value=String(n);e.oninput?.({target:e});e.onc
 const submit=async()=>await sel('#modal form').onsubmit({preventDefault(){}});
 (async()=>{
  await ready();
- assert.equal(run('COLLECTION.length'),69);assert.equal(run('REFS.length'),68);
+ assert.equal(run('catalogEditions.length'),49);assert.equal(run('catalogReferences.length'),48);
+ assert(run('units.every(u=>catalogEditions.includes(u.s.edition))'));
+ // Saved layouts still need the original renderer, even when unavailable for new selections.
+ assert(run('Array.from({length:20},(_,k)=>41+k).every(i=>{const s=validatedState(recipe(i));return s.edition===i&&s.a===i-1&&!catalogReferences.includes(s.a)})'));
+ assert.deepEqual(run('catalogPaths'),[39,60,61,62,63,64,65,66,67]);
  assert.equal(sel('#readToggle').checked,run('readingOn(st())'));
  // Exercise the legacy free-composition story editor as well as native type.
  assert.equal(run('st().keep'),true);
@@ -45,8 +49,11 @@ const submit=async()=>await sel('#modal form').onsubmit({preventDefault(){}});
  assert.deepEqual(gallery().map(b=>+b.dataset.edition),[61,62,63,64,65,66,67,68]);
  assert(gallery().every(b=>b.querySelector('.editionNote').textContent.length>10));
  await until(()=>gallery().every(b=>b.dataset.done==='1'&&b.querySelector('img').src));
- tap('[data-tab="4"]');assert.equal(gallery().length,29);
- tap('[data-tab="3"]');assert.equal(gallery().length,69);
+ tap('[data-tab="4"]');assert.equal(gallery().length,9);
+ tap('[data-tab="3"]');assert.equal(gallery().length,49);
+ assert(gallery().every(b=>+b.dataset.edition<41||+b.dataset.edition>60));
+ assert(sel('[data-edition="40"]').textContent.includes('Изолинии'));
+ assert(sel('[data-edition="61"]').textContent.includes('Разговор'));
  tap('[data-tab="0"]');tap('[data-edition="0"]');await frame();
  assert(!sel('#readToggle').checked);
  sel('#readToggle').checked=true;sel('#readToggle').onchange({target:sel('#readToggle')});await frame();
@@ -100,7 +107,8 @@ const submit=async()=>await sel('#modal form').onsubmit({preventDefault(){}});
   assert.equal(run('st().carriage'),mode);tap('#mapSetup');
   assert.equal(sel('#carriageModes [data-mode="'+mode+'"]').getAttribute('aria-pressed'),'true');
  }
- input('#mapKind',41);assert(sel('#carriageModes').hidden);
+ assert.equal(sel('#mapKind').querySelectorAll('option').length,9);
+ input('#mapKind',39);assert(sel('#carriageModes').hidden);
  assert.equal(sel('#bc-mapScale').parentElement.querySelector('.row span').textContent,'Масштаб');
  input('#mapKind',64);input('#bc-mapScale',44);
  assert.equal(sel('#bc-mapScale').parentElement.querySelector('.row span').textContent,'Масштаб фото');

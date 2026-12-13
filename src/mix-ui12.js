@@ -240,7 +240,8 @@ function syncStackUI(){
  $('#presets').classList.toggle('stacked',multiple);
  const add=$('#addPreset');
  add.title=(u.spread?'Для разворота ':'Для страницы ')+leafLabel(index);
- add.disabled=new Set(rows.map(r=>r.edition).filter(i=>i>=0)).size>=COLLECTION.length;
+ const used=new Set(rows.map(r=>r.edition));
+ add.disabled=catalogEditions.every(i=>used.has(i));
  add.innerHTML=icon('plus',15)+(sideTarget()?'На весь разворот':'Добавить пресеты');
  $('#showGraphics').setAttribute('aria-pressed',String(s.graphics!==false));
  $('#showGraphics').innerHTML=icon(s.graphics===false?'eyeOff':'eye',16)+'Графика';
@@ -256,6 +257,7 @@ function syncStackUI(){
  if(typeof syncLocks==='function')syncLocks()
 }
 function addGroup12(list,replace){
+ if(!list.length||!list.every(id=>catalogEditions.includes(id)))return;
  const u=current();
  updateStack(s=>{
   if(replace==null){

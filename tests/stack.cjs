@@ -67,7 +67,13 @@ const photo=()=>stock().filter(l=>l.uid&&l.type==='image').length;
  checkIt('[data-decor="hideMarks"]',true);
  checkIt('[data-decor="hideAccents"]',false);assert.equal(accents().length,0);
  checkIt('[data-decor="hideAccents"]',true);assert.equal(accents().length,a);
- tap('#addPreset');assert.equal(doc.querySelectorAll('[data-add-edition]').length,69);
+ tap('#addPreset');assert.equal(doc.querySelectorAll('[data-add-edition]').length,49);
+ for(let i=41;i<=60;i++)assert(!sel('[data-preset-item="'+i+'"]'));
+ for(const term of ['Микроскоп','Споры','Геном','№42','61','Витраж']){
+  input('#mixFind',term);assert.equal(+sel('#mixCount').textContent,0)
+ }
+ input('#mixFind','62');assert.equal(+sel('#mixCount').textContent,1);
+ assert(!sel('[data-preset-item="61"]').hidden);input('#mixFind','');
  tap('[data-like="40"]');tap('[data-mix-tab="liked"]');assert.equal(doc.querySelectorAll('[data-preset-item]:not([hidden])').length,1);
  tap('[data-add-edition="40"]');assert.equal(sel('#modal').open,false);
  const weights=()=>run('presetRows(st()).map(r=>r.weight)');
@@ -80,7 +86,7 @@ const photo=()=>stock().filter(l=>l.uid&&l.type==='image').length;
  input(field(0,'weight'),67);assert.equal(dual,signature());
  tap(action(1,'mute'));assert.equal(initial,signature());
  tap(action(1,'mute'));assert.equal(dual,signature());
- plus(41);assert.equal(run('st().stack.length'),2);assert.equal(weights().reduce((a,b)=>a+b),100);
+ plus(61);assert.equal(run('st().stack.length'),2);assert.equal(weights().reduce((a,b)=>a+b),100);
  input(field(2,'weight'),70);assert.equal(weights()[2],70);
  assert.equal(weights().reduce((a,b)=>a+b),100);
  tap(action(1,'art'));assert.equal(run('st().stack[0].graphics'),false);

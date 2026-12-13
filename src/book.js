@@ -105,7 +105,7 @@ function sideUI(){
   if(i!=='both')b.textContent=(i==='0'?'Левая':'Правая')+(u.prev?' · '+num(startNumber(index)+Number(i)):'')
  });
  $('#inherit').hidden=!(child?.local&&eff(u.s));
- $('#allstyles span').textContent=st().edition>=0?seriesLabel(st()):'Пресеты · '+COLLECTION.length;
+ $('#allstyles span').textContent=st().edition>=0?seriesLabel(st()):'Пресеты · '+catalogEditions.length;
  $('#allstyles').title='Открыть все пресеты';$('#allstyles').setAttribute('aria-label','Пресеты · '+seriesLabel(st()))
 }
 function focusSignature(s){
@@ -138,6 +138,7 @@ click('#inherit',()=>{
  const c=sideTarget();if(!c)return;record();c.local=false;delete c.s.variant;delete c.s.shapeMode;chooseSide(null)
 });
 function selectEdition(i){
+ if(!catalogEditions.includes(i))return;
  if(typeof isUnitLocked==='function'&&isUnitLocked(current()))return;
  if(!buffer)return;
  const s=st();
@@ -163,18 +164,18 @@ click('#earlier',()=>turnEdition(-1));click('#later',()=>turnEdition(1));
 // The latest editorial studies are also members of the full metaphor family.
 // Keep edition numbers stable; only the gallery and its arrow navigation change.
 const isFolioEdition=i=>i>=MAP_PRESET&&pathGroup(i-1)===5;
-const editionOrder=()=>[...COLLECTION.keys()].sort((a,b)=>Number(isFolioEdition(b))-Number(isFolioEdition(a))||Number(b>=MAP_PRESET)-Number(a>=MAP_PRESET)||(a>=MAP_PRESET?a-b:Math.floor(b/16)-Math.floor(a/16)));
+const editionOrder=()=>[...catalogEditions].sort((a,b)=>Number(isFolioEdition(b))-Number(isFolioEdition(a))||Number(b>=MAP_PRESET)-Number(a>=MAP_PRESET)||(a>=MAP_PRESET?a-b:Math.floor(b/16)-Math.floor(a/16)));
 click('#allstyles',async()=>{
  if(!buffer)return;
  const s=st(),u=sideTarget()||current(),buf=focusInput(),im=buf.input.canvas;
- const tabs=[[5,'Новые',pathIds(5).length],[4,'Метафоры',paths.length],[2,'Типографика',8],[1,'Чтение',16],[0,'Первая серия',16],[3,'Все',COLLECTION.length]];
+ const tabs=[[5,'Новые',pathIds(5).length],[4,'Метафоры',catalogPaths.length],[2,'Типографика',8],[1,'Чтение',16],[0,'Первая серия',16],[3,'Все',catalogEditions.length]];
  const strip=tabs.map(([id,name,total])=>'<button data-tab="'+id+'">'+name+' · '+total+'</button>').join('');
  const cardsHTML=editionOrder().map(i=>{
   const desc=isFolioEdition(i)?'<small class="editionNote">'+escapeText(paths[i-MAP_PRESET][1])+'</small>':'';
   return '<button class="mi '+(i===s.edition?'active':'')+'" data-edition="'+i+'"><div class="samp"><img alt=""></div>'+
    '<span class="caption"><strong>'+num(i+1)+'</strong>'+escapeText(COLLECTION[i][0])+'</span>'+desc+'</button>'
  }).join('');
- showDialog('Пресеты · '+COLLECTION.length,'<div id="editionTabs" class="switch">'+strip+'</div><div class="choices editions">'+cardsHTML+'</div>',true);
+ showDialog('Пресеты · '+catalogEditions.length,'<div id="editionTabs" class="switch">'+strip+'</div><div class="choices editions">'+cardsHTML+'</div>',true);
  modal.classList.add('library');
  const scale=Math.min(1,580/Math.max(im.width,im.height)),small=canvas(im.width*scale,im.height*scale);
  small.getContext('2d').drawImage(im,0,0,small.width,small.height);

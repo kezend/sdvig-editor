@@ -208,7 +208,7 @@ function openSeries(sourceSettings){
   '<div id="seriesRange" class="seriesColumns">'+number('from','Первая страница',1,1,total)+number('to','Последняя страница',total,1,total)+'</div>'+
   '<div class="seriesColumns">'+select('spreadMode','Изменение',modes,defaultMode)+
     (paired?select('seriesUnit','Порядок',unitsOptions,seriesCurve?.scale||'spread'):'')+'</div>'+intervalPanel()+
-  select('pathGroup','Направление',[[0,'Все направления'],...branchGroups.slice(1).map((v,i)=>[i+1,v])],Math.max(0,pathGroup(mainPath(basis))))+
+  select('pathGroup','Направление',[[0,'Все направления'],...branchGroups.slice(1).map((v,i)=>[i+1,v]).filter(([g])=>pathIds(g).length)],catalogPaths.includes(mainPath(basis))?pathGroup(mainPath(basis)):0)+
   '<div id="grad" class="seriesColumns">'+number('weak','В начале, %',0,0,200)+number('increment','Прибавка, п. п.',1,-200,200)+number('strong','В конце, %',100,0,200)+number('constant','Смелость на всех выбранных страницах, %',hasBase?basis.power:100,0,200)+'</div>'+
   select('flowSeries','Как менять весь текст PDF',[['preset','Вёрстка пресета · новые колонки и переносы'],['warp','Искажение исходного листа']],basis.flow||'preset')+
   select('readSeries','Основной текст',[['auto','Как в пресете'],['on','Всегда читабельный'],['off','Искажать вместе с макетом']],basis.read||'auto')+
@@ -268,7 +268,7 @@ function openSeries(sourceSettings){
    s.noDup=!!dest.s.noDup;s.glue=dest.s.glue;s.swaps=clone(dest.s.swaps);s.protectPhotos=dest.s.protectPhotos;
    const t=steps.length>1?j/(steps.length-1):1;
    if(mode==='paths'){
-    const list=group?pathIds(group):paths.map((_,i)=>39+i);
+    const list=group?pathIds(group):catalogPaths;
     const phase=t*(list.length-1),a=Math.floor(phase),b=Math.min(list.length-1,a+1);
     const mix=Math.round((phase-a)*100);
     Object.assign(s,{a:list[a],b:list[b],seed:base.seed,method:'move',mix,edition:mix? -1:list[a]+1,mapInk:'',mapDot:''})

@@ -69,7 +69,7 @@ function openDirection(){
   const list=get('Style'+key),q=initial[+ref[key].value-1];
   const prev=list.querySelector('option')?list.value:'here';
   const name=q?'Как на листе · '+statusName(q.s):'Как на листе';
-  list.innerHTML=opts([['here',name],['plain','Оригинал PDF'],...COLLECTION.map(([title],i)=>[i,title])],prev);
+  list.innerHTML=opts([['here',name],['plain','Оригинал PDF'],...catalogEditions.map(i=>[i,COLLECTION[i][0]])],prev);
   list.title=name
  }
  function pick(key,i){

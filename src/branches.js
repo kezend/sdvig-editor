@@ -33,7 +33,11 @@ const paths=[
  ['Машинопись','Строки отступают от края фото. Нажим клавиш меняется, каретка срывается на середине фразы.']
 ];
 const pathGroup=id=>id>=60?5:id===39?0:1+Math.floor((id-40)/5);
-const pathIds=group=>group===5?Array.from({length:8},(_,i)=>60+i):group===0?[39]:Array.from({length:5},(_,i)=>35+5*group+i);
+// Retired references still render when a saved project uses their original IDs.
+// Only the active paths may be offered or generated for a new design.
+const retiredReference=id=>id>=40&&id<=59;
+const catalogPaths=paths.map((_,i)=>39+i).filter(id=>!retiredReference(id));
+const pathIds=group=>catalogPaths.filter(id=>pathGroup(id)===group);
 const pathWeights=s=>{
  const z=s.mix/100;
  return [[s.a,1-z],[s.b,z]].filter(([id,w])=>id>=39&&w>0)

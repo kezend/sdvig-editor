@@ -8,7 +8,7 @@ function openBlockEditor(u,groups,all,first,row,mode){
  const draft=clone(u),source={input:buffer.input,under:buffer.under,cache:new Map()};
  const roles={body:'Абзац',head:'Заголовок',note:'Подпись',folio:'Номер'};
  const choices=all.map(({entry:a,block:b},i)=>[i,(groups.length>1?(a.i?'П · ':'Л · '):'')+(roles[b.role]||'Текст')+' '+(i+1)+' · '+a.input.lines[b.rows[0]].text.slice(0,54)]);
- const recent=pathIds(5),ids=[0,...recent,...paths.map((_,i)=>MAP_ID+i).filter(i=>!recent.includes(i)),...Array.from({length:MAP_ID-1},(_,i)=>i+1)];
+ const recent=pathIds(5),ids=[0,...recent,...catalogPaths.filter(i=>!recent.includes(i)),...Array.from({length:MAP_ID-1},(_,i)=>i+1)];
  const tile=id=>'<button type="button" data-rhythm="'+id+'" class="mi"><div class="samp"><img alt=""></div><span>'+escapeText(REFS[id][0])+'</span><small>'+escapeText(window.rhythmName(id))+'</small></button>';
  const fields=[
   ['size','Кегль, пт',1,640,.5],['leading','Интерлиньяж, %',50,360,1],

@@ -170,13 +170,15 @@ function visibleChoices(cards,render){
 function pickStyle(key){
  if(!buffer)return;
  const s=st(),arr=key?REFS:PRESETS,u=sideTarget()||current();
+ const choices=key?catalogReferences:Array.from(arr.keys());
  const label=key?'Найти по названию или номеру':'Найти по названию';
  const find='<label class="choiceFind">'+icon('search',16)+'<input id="choiceSearch" autocomplete="off" placeholder="'+label+'" aria-label="'+label+'"><span id="choiceCount"></span></label>';
- showDialog(key?'Референс '+key.toUpperCase():'Пресеты эффектов',find+'<div class="choices">'+arr.map(([name],i)=>'<button class="mi '+(i===(key?s[key]:s.style)?'active':'')+'" data-choice="'+i+'"><div class="samp"><img alt=""></div><span class="caption">'+(key&&i?'<strong>'+num(i)+'</strong>':'')+name+'</span></button>').join('')+'<p id="choiceEmpty" hidden>Совпадений нет</p></div>',true);
+ showDialog(key?'Референс '+key.toUpperCase():'Пресеты эффектов',find+'<div class="choices">'+choices.map(i=>'<button class="mi '+(i===(key?s[key]:s.style)?'active':'')+'" data-choice="'+i+'"><div class="samp"><img alt=""></div><span class="caption">'+(key&&i?'<strong>'+num(i)+'</strong>':'')+arr[i][0]+'</span></button>').join('')+'<p id="choiceEmpty" hidden>Совпадений нет</p></div>',true);
  const bs=$$('[data-choice]'),buf=focusInput(),inp=buf.input,im=inp.canvas,edge=500,scale=Math.min(1,edge/Math.max(im.width,im.height)),small=canvas(im.width*scale,im.height*scale);
  small.getContext('2d').drawImage(im,0,0,small.width,small.height);
  const mini={input:{...inp,canvas:small},cache:new Map()};
- bs.forEach((b,i)=>b.onclick=()=>{
+ bs.forEach(b=>b.onclick=()=>{
+  const i=+b.dataset.choice;
   record();
   clearPresetVariation(u);if(sideTarget())sideTarget().local=true;else spreadParts(current())?.forEach(c=>c.local=false);
   s.edition=-1;if(key){s.customRefs12=true;s[key]=i;if(key==='b'&&!s.mix)s.mix=s.a?50:100;
@@ -208,7 +210,8 @@ function pickStyle(key){
   const query=search.value.trim().toLowerCase().replace(/^№\s*/,'');
   const number=/^\d+$/.test(query);
   let shown=0;
-  bs.forEach((card,i)=>{
+  bs.forEach(card=>{
+   const i=+card.dataset.choice;
    card.hidden=number&&key?+query!==i:!arr[i][0].toLowerCase().includes(query);
    if(!card.hidden)shown++
   });

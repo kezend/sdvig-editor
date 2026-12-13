@@ -5,7 +5,7 @@ function openEvolution(){
  const base=unlocked(current())?current():units.find(unlocked);
  if(!base){notify('Для просмотра нужен хотя бы один незакреплённый лист');return}
  const idx=units.indexOf(base),draft=readEvolution(publication.evolution);
- const slots=presetRows(base.s).filter(r=>COLLECTION[r.edition]&&r.weight>0&&!r.muted);
+ const slots=presetRows(base.s).filter(r=>catalogEditions.includes(r.edition)&&r.weight>0&&!r.muted);
  const match=()=>slots.find(r=>r.edition===edition);
  let edition=slots[0]?.edition??1,step=2,power=clamp(Math.round(match()?.power??35),0,100);
  if(power===100||power===0)power=35;

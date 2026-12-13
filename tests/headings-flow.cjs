@@ -95,13 +95,13 @@ const fourth=()=>{
  tap('#undo');await ready(); assert.equal(joinBlockText(sourceLines().slice(0,2)),firstTitle);assert(!run('current().textEdits?.length'));
  open();fourth();set('#blockText','Новая проверочная строка');tap('#paraApply');
  assert.equal(body()[3].text,'Новая проверочная строка');
- run('selectEdition(41)');await until(()=>run('usesFrames(st())'));
+ run('selectEdition(61)');await until(()=>run('usesFrames(st())'));
  const verify=()=>assert(printed().some(q=>q.text.includes('проверочная')));
  verify();
  const row=printed().find(q=>q.text.includes('проверочная'));
  run('openTextAt('+[row.x+row.w/2,row.y+row.h/2].join(',')+')');
  assert(sel('#blockText').value.includes('Новая проверочная строка'));
- tap('[data-block-view="styles"]');tap('[data-rhythm="49"]');tap('[data-block-view="page"]');
+ tap('[data-block-view="styles"]');tap('[data-rhythm="64"]');tap('[data-block-view="page"]');
  await until(()=>sel('#paragraphImage img').src);
  tap('#paraApply');verify();tap('[data-flow="warp"]');verify();tap('[data-flow="preset"]');verify();
  tap('#openRead');assert(sel('#story').value.includes('Новая проверочная строка'));set('#placeBody','two');

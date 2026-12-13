@@ -53,11 +53,11 @@ const fields=(s,v)=>{input(s,v);sel(s).dispatchEvent(new win.Event('change',{bub
  assert(run("isPinnedBlock(current(),current(),current().pins[0].rows[1])"));
  assert.equal(photo()===before,true,'pinning itself should preserve the image pixels');
  const fixed=snap();assert(fixed.length>=3);
- run('selectEdition(41)');assert.deepEqual(snap(),fixed);
+ run('selectEdition(61)');assert.deepEqual(snap(),fixed);
  tap('#shuffleLayout');assert(run('st().variant'));assert.deepEqual(snap(),fixed);
  run('chooseSide(0);selectEdition(39);chooseSide(1);selectEdition(40)');
  assert.deepEqual(snap(),fixed,'virtual split should keep the source block and photograph');
- run('chooseSide(null);selectEdition(41)');
+ run('chooseSide(null);selectEdition(61)');
  tap('#lockPage');await ready();
  assert(run('isUnitLocked(units[0])'));
  const locked=run('JSON.stringify(current())');

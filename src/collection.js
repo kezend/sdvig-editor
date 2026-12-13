@@ -85,6 +85,10 @@ for(let j=1;j<paths.length;j++){
  const id=39+j;REFS.push([paths[j][0],{}]);
  COLLECTION.push([paths[j][0],id,0,0,'move',{},627+j*83])
 }
+// Catalogue numbers and saved IDs are stable. In particular card 62 must
+// continue to open «Разговор» after cards 42–61 have been removed.
+const catalogEditions=Array.from(COLLECTION.keys()).filter(i=>!retiredReference(COLLECTION[i][1]));
+const catalogReferences=Array.from(REFS.keys()).filter(id=>!retiredReference(id));
 function recipe(n,original=null){
  const [,a,b,mix,method,fx,seed]=COLLECTION[n];
  const s={...fresh(fx,seed),a,b,mix,method,edition:n,series:true};
@@ -99,7 +103,7 @@ function recipe(n,original=null){
  return s
 }
 // The example book is art-directed separately. User PDFs supply their own words.
-const exampleSeries=[[1,''],[40,'Связи'],[46,'Цветок'],[51,''],[41,'Алфавит'],[44,'Точка'],[57,'Сигнал'],[59,'Язык']];
+const exampleSeries=[[1,''],[40,'Связи'],[62,'Цветок'],[63,''],[68,'Алфавит'],[64,'Точка'],[38,'Сигнал'],[61,'Язык']];
 function exampleStyle(i){
  const [n,headWord]=exampleSeries[i];
  return {...recipe(n),headWord,keep:true}

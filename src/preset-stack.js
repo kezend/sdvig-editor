@@ -46,7 +46,7 @@ function setPresetShare(s,index,value,ratio){
  })
 }
 function addPresetLayer(s,edition){
- if(!COLLECTION[edition]||(s.stack?.length||0)>=COLLECTION.length)return;
+ if(!catalogEditions.includes(edition)||(s.stack?.length||0)>=COLLECTION.length)return;
  editableMix12(s);
  s.stack??=[];
  s.stack.push({edition,power:100,weight:0,graphics:true,muted:false});

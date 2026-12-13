@@ -53,7 +53,8 @@ function desk11Mount(win,popped){
  const find=key=>root.querySelector('[data-dk="'+key+'"]'),viewEl=find('view'),preset=find('preset'),power=find('power');
  const option=(value,text)=>{const opt=d.createElement('option');opt.value=String(value);opt.textContent=text;preset.append(opt)};
  option(-1,'Свои настройки');preset.firstElementChild.disabled=true;
- for(const k of editionOrder())option(k,COLLECTION[k][0]);
+ const choices=editionOrder();
+ for(const k of choices)option(k,COLLECTION[k][0]);
  const listeners=[];
  function on(target,event,fn,options){target.addEventListener(event,fn,options);listeners.push(()=>target.removeEventListener(event,fn,options))}
  let disposed=false,baseBook=null,selected=index,ownerIndex=index,frame=0,syncTimer=0,infoTimer=0,paintTimer=0,inFlight=false;
@@ -111,8 +112,8 @@ function desk11Mount(win,popped){
   const reason=disableReason(u);
   find('warning').hidden=!reason;find('warning').textContent=reason;
   preset.hidden=!!reason;
-  preset.value=COLLECTION[u.s.edition]?String(u.s.edition):'-1';
-  preset.firstElementChild.textContent=COLLECTION[u.s.edition]?'Свои настройки':seriesLabel(u.s);
+  preset.value=choices.includes(u.s.edition)?String(u.s.edition):'-1';
+  preset.firstElementChild.textContent=choices.includes(u.s.edition)?'Свои настройки':seriesLabel(u.s);
   find('control').hidden=!!reason||!eff({...u.s,power:100})||!!u.s.baseMuted;
   if(!sliding){power.value=String(u.s.power);find('amount').textContent=u.s.power+'%'}
   find('edit').disabled=modal.open||opening
@@ -121,7 +122,7 @@ function desk11Mount(win,popped){
   const e=selectedItem();
   if(!e||units[selected]!==e.u||disableReason(e.u)){sync();return}
   const u=e.u;
-  if(kind==='edition'&&(!COLLECTION[value]||u.s.edition===value)||kind==='power'&&(!Number.isFinite(value)||u.s.power===value))return;
+  if(kind==='edition'&&(!choices.includes(value)||u.s.edition===value)||kind==='power'&&(!Number.isFinite(value)||u.s.power===value))return;
   record();
   if(kind==='edition'){
    clearPresetVariation(u);Object.assign(u.s,recipe(value,u.s),{power:u.s.power||100})
