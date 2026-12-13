@@ -43,7 +43,7 @@ function syncLocks(){
  b.hidden=!!u.special;b.title=lockLabel(u)+' · '+leafLabel(index);b.setAttribute('aria-label',b.title);
  b.innerHTML=lockGlyph(active);b.setAttribute('aria-pressed',String(active));
  // Keep book-level tools, navigation, preview and export available.
- for(const el of $$('#bookPresets > :not(#lockPage),#master12,#presets > :not(#bookPresets),#settings > :not(#commit,#headShortcut,#inkShortcuts),#redToBlack,#paper,#elements,#region,#inherit')){
+ for(const el of $$('#bookPresets > :not(#lockPage),#master12,#presets > :not(#bookPresets),#settings > :not(#commit,#headShortcut,#inkShortcuts),#redToBlack,#pageBg,#paper,#elements,#region,#inherit')){
   el.classList.toggle('lockMuted',active);el.inert=active
  }
  for(const id of ['random','reset','power','shuffleLayout','earlier','later','elements'])if($('#'+id))$('#'+id).disabled=active

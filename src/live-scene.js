@@ -78,7 +78,7 @@ function liveFollowObject(o,src,aspect){
  return {...o,x:next.x+(o.x-original.x)*dx,y:next.y+(o.y-original.y)*dy,
   w:o.w*dx,h:o.h*dy,size:o.size*dy,source:next}
 }
-function liveApplyEdits(input,objects,page){
+function liveApplyEdits(input,objects,page,u){
  if(!objects?.length)return input;
  const items=input.slice(),add=[],aspect=page.w/page.h;
  for(const original of objects){
@@ -88,7 +88,7 @@ function liveApplyEdits(input,objects,page){
   if(original.directText&&(!source||source.rejoined))continue;
   if(original.liveRole==='accent'&&original.liveId&&!source&&original.erase!=='none')continue;
   if(original.liveId&&!source&&!original.rewrite&&!original.asset)continue;
-  const o=liveFollowObject(original,source,aspect);
+  const o=personalObject(liveFollowObject(original,source,aspect),u?pageStyle(u,itemSide(u,original)).power:100);
   if(source&&o.erase!=='none')items[pos]=null;
   if(o.hide)continue;
   const opacity=clamp((o.alpha??100)/100);
@@ -103,6 +103,11 @@ function liveApplyEdits(input,objects,page){
    const box=liveCropBox(source,aspect),dx=o.w/Math.max(box.w,.0001),dy=o.h/Math.max(box.h,.0001);
    const moved=livePlace(source,o.x-box.x*dx,o.y-box.y*dy,dx,dy);
    moved.sx=(source.sx||1)*dx/dy;
+   if(Number.isFinite(original.itemPower)&&original.itemPower>original.itemBase){
+    const d=levelDelta(original.itemPower,original.itemBase);
+    const plan=localTypePlan(moved,d,aspect);
+    Object.assign(moved,personalType(moved,plan,Math.min(1,plan.scale)))
+   }
    add.push({...moved,manual:true,angle:(source.angle||0)+(o.angle||0),opacity});
    continue
   }
@@ -241,7 +246,7 @@ function liveStock(u,buf,b,sourceOnly=false){
   }else if(options?.id||sourceOnly){
    for(const band of base.bands||[]){
     const color=s.paper==='white'?band.paper:livePaper(s);
-    body.push(place({type:'rect',x:band.x-.003,y:band.y-.0015,w:band.w+.006,h:band.h+.003,color}))
+    body.push(place({type:'rect',paperBand:true,x:band.x-.003,y:band.y-.0015,w:band.w+.006,h:band.h+.003,color}))
    }
   }
   let field=null;
@@ -331,30 +336,30 @@ function liveScene(u,buf,clear=false){
  if(typeof proFinish==='function')scene=proFinish(u,buf,scene);
  if(typeof publicationScene==='function')scene=publicationScene(u,buf,scene,clear);
  if(typeof applyArt11==='function')scene=applyArt11(u,scene);
- return onPaper11(u,scene)
+ return onPaper11(u,pageBackgrounds(u,scene))
 }
 function baseLiveScene(u,buf,clear=false){
  u=stackUnit(u);
  if(typeof treePrepare==='function')u=treePrepare(u);
  const s=u.s;
  if(!buf||buf.printReady)return null;
- const active=(u.work11?.mount?.length||u.prev?.some(p=>p.work11?.mount?.length))&&nativeMount11(u).length||u.smart||u.alt||u.proType||(u.prev||u.halves)?.some(c=>c.smart||c.alt||c.proType)||graphicMask(s)||s.hideAccents||hasSourceEdits(u)||s.keep||s.noDup||s.variant||s.power&&(reflowId(s)===12||s.flow!=='warp'&&!readingOn(s)&&reflowId(s))||usesFrames(s)||u.prev?.some(c=>c.s.keep||c.s.noDup||c.s.variant||usesFrames(c.s));
+ const active=u.itemPower||u.prev?.some(c=>c.itemPower)||(u.work11?.mount?.length||u.prev?.some(p=>p.work11?.mount?.length))&&nativeMount11(u).length||u.smart||u.alt||u.proType||(u.prev||u.halves)?.some(c=>c.smart||c.alt||c.proType)||graphicMask(s)||s.hideAccents||hasSourceEdits(u)||s.keep||s.noDup||s.variant||s.power&&(reflowId(s)===12||s.flow!=='warp'&&!readingOn(s)&&reflowId(s))||usesFrames(s)||u.prev?.some(c=>c.s.keep||c.s.noDup||c.s.variant||usesFrames(c.s));
  if(!active||!buf.input?.lines?.length&&!buf.input?.images?.some(p=>p.bitmap))return null;
  if(u.story?.some(t=>typeof t==='string')||u.prev?.some(l=>l.story?.some(t=>typeof t==='string')))return null;
  const b=sourceEdition(u,buf),page=baseSize(u),size=dimensions(u);
  const key=JSON.stringify([s,typeof publication!=='undefined'?[publication.widows,pubNumber(u)]:null,...(u.prev||u.halves||[]).map(c=>[c.s,c.local,c.titles,c.textEdits,c.comps])]);
  if(!b.printScene||b.printScene.key!==key)b.printScene={key,stock:composedStock(u,buf,b,page)};
- const stock=b.printScene.stock;
+ const stock=personalStock(u,b.printScene.stock,page);
  let local=stock;
  if(u.prev?.some(c=>c.objects?.length)){
   u.prev.forEach((leaf,j)=>{
    if(!leaf.objects?.length)return;
    const x=j?gutter(u):0,w=j?1-x:gutter(u);
    const edits=leaf.objects.map(o=>({...o,x:x+o.x*w,w:o.w*w,source:o.source?{...o.source,x:x+o.source.x*w,w:o.source.w*w}:null}));
-   local=liveApplyEdits(local,edits,page)
+   local=liveApplyEdits(local,edits,page,u)
   })
  }
- const items=liveApplyEdits(local,u.objects,page);
+ const items=liveApplyEdits(local,u.objects,page,u);
  const [left,top,W,H]=containBox(page.w,page.h,size.w,size.h,s.fit==='cover'?'contain':s.fit);
  const surface=[];
  if(!(clear&&s.paper==='vellum'))surface.push({type:'rect',background:true,x:0,y:0,w:1,h:1,color:livePaper(s)});

@@ -44,6 +44,7 @@ function inspectorTools11(o){
   else inspectorState11.pending=null
  };
  if(lockedObject(o))$('#ipAuto11').disabled=true;
+ else elementPowerPanel(o);
  if(inspectorState11.inline&&!o.para11&&o.kind==='text'&&paragraphInfo11(o)&&!lockedObject(o)){
   const back=document.createElement('button');back.className='soft';back.id='ipBack11';back.textContent='К абзацу';
   objPanel.insertBefore(back,$('#properties'));

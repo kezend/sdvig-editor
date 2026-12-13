@@ -21,3 +21,36 @@
 #ipGuides11 span{border-radius:7px;color:white;background:var(--p);padding:4px 7px;white-space:nowrap;transform:translate(-50%,5px);font:12px Onest,Arial,sans-serif;z-index:1;font-variant-numeric:tabular-nums}
 #objectPanel #ipArtColor11{width:100%;height:40px}
 #mark.ipArt11 #handle{display:none}
+
+/* The same scale and numeric entry as the spread control. */
+#localLevel{padding:7px 0 11px;margin-bottom:13px;border-bottom:1px solid var(--line);font-size:13px}
+#localLevel .num12{display:flex;align-items:center;white-space:nowrap;color:var(--p);background:var(--pale);padding:0 8px 0 2px;border-radius:9px;min-height:29px;letter-spacing:-.025em}
+#localLevel .num12 input{width:48px}
+#localLevel>input{margin:7px 0 2px}
+#localLevel .row:last-child{min-height:23px}
+#localLevel small{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+#localLevel .link{font-size:12px;min-height:23px;gap:4px}
+#paperDot{width:15px;height:15px;flex:none;display:block;border-radius:50%;box-shadow:inset 0 0 0 1px #0002}
+#meta .modes{min-width:0}
+#meta #paper span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#meta #paper{min-width:0}
+#meta .pages{flex:1 0 68px;justify-content:flex-end}
+#meta .pages #name{min-width:0}
+.bgDialog .form{gap:12px}
+#bgSides button{flex:1;min-height:32px;font-size:13px;padding:0 6px}
+#bgPreview{background:var(--soft);border-radius:13px;display:grid;place-items:center;padding:14px;height:clamp(128px,32vh,288px);grid-template:100%/100%;overflow:hidden}
+#bgSample{display:block;max-width:100%;max-height:100%;box-shadow:0 2px 9px #15142121}
+#bgSample:not([src]){visibility:hidden}
+#bgPalette{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:7px;padding:4px 2px}
+#bgPalette button{aspect-ratio:1;min-width:0;min-height:0;padding:0;border-radius:50%;box-shadow:inset 0 0 0 1px #17172013;outline-offset:2px}
+#bgPalette button:hover{outline:1px solid #17172070}
+#bgPalette button[aria-pressed=true]{outline:2px solid var(--p)}
+#bgFields{display:flex;align-items:center;gap:8px}
+#bgFields>*{height:38px;border-radius:11px}
+#bgFields #bgColor{padding:3px;width:44px;cursor:pointer}
+#bgFields #bgHex{flex:1;min-width:0;width:96px;letter-spacing:.02em}
+#bgFields #bgHex[aria-invalid=true]{outline:1px solid #bb452c}
+#bgFields button{font-size:13px;padding:0 12px}
+#bgHint{margin:0;font-size:12px;line-height:1.4}
+#bgFields:has([aria-invalid=true])+#bgHint{color:#aa361f}
+@media(max-width:420px){#bgPalette{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}#bgPalette button{border-radius:9px;aspect-ratio:1.5}#bgFields button{padding:0 6px}}

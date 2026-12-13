@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Сдвиг 12.2 — генератор книжных разворотов</title>
+<title>Сдвиг 12.3 — генератор книжных разворотов</title>
 <style>
 @font-face{font-family:Onest;src:url(data:font/ttf;base64,{{REG}});font-weight:400}
 @font-face{font-family:Onest;src:url(data:font/ttf;base64,{{MED}});font-weight:500}
@@ -13,7 +13,7 @@
 <body>
 <header class="panel">
  <div class="flex">
- <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor"><path d="M10 2h21v5H10zM7 8h21v5H7zM3 14h21v5H3zM0 20h21v5H0zM9 26h14v4H9z"/></svg>Сдвиг<button class="buildID" type="button" id="help11" title="Как работать в Сдвиге · ?" aria-label="Как работать в Сдвиге">12.2  ?</button></div>
+ <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor"><path d="M10 2h21v5H10zM7 8h21v5H7zM3 14h21v5H3zM0 20h21v5H0zM9 26h14v4H9z"/></svg>Сдвиг<button class="buildID" type="button" id="help11" title="Как работать в Сдвиге · ?" aria-label="Как работать в Сдвиге">12.3  ?</button></div>
  <i class="sep"></i>
  <button id="open" class="soft" title="Открыть один или несколько PDF либо проект"><i data-i="open"></i><span>Открыть PDF</span></button>
  <button type="button" title="Книга и новые инструменты" id="pubOpen" class="soft"><i data-i="library"></i><span>Книга</span><i data-i="chev"></i></button>
@@ -45,6 +45,7 @@
   <div id="meta">
    <div class="flex modes"><button id="layout"><i data-i="book"></i><span>Разворот</span><i data-i="chev"></i></button>
    <button id="multiEdit" title="Заголовки, шрифты и фон на нескольких страницах"><i data-i="layers"></i><span>Правки</span></button>
+   <button type="button" id="pageBg" title="Фон страницы"><i id="paperDot"></i>Фон</button>
    <button id="paper"><i data-i="paper"></i><span>Формат и бумага</span><i data-i="chev"></i></button></div>
    <div class="flex pages">
    <button class="icon" id="prev" title="Предыдущая страница ←"><i data-i="left"></i></button>

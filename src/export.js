@@ -21,7 +21,7 @@ async function exportArt(jobs, format, dpi, clear, progress = () => {}, options 
   function sections({u,i,side}) {
     const sides=press?pressSides({u,side},profile).filter(j=>j!=null):side===0 || side===1 ? [side] : format==='split' && u.spread ? [0,1] : [];
     if (!sides.length) return [{u,i}];
-    if(overlays(u))return [{u,i,sides}];
+    if(overlays(u)||hasPersonalDesign(u))return [{u,i,sides}];
     if(press&&!u.right&&!changed(u)&&!u.part.cut)return sides.map(j=>({u,i,pressHalf:j}));
     const pair=u.right && u.prev?.length===2 && !u.objects?.length &&
       !u.s.size && u.s.paper==='white' && !u.s.ink &&

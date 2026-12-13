@@ -1,0 +1,235 @@
+// A facing pair owns two independent leaves. A single wide PDF sheet owns
+// both colours, even when its halves have no separate composition.
+function pageColor(u,j=0){
+ return u.prev?u.prev[j]?.pageColors?.[0]:u.pageColors?.[j]
+}
+function setPageColor(u,side,color){
+ for(const j of side==null&&u.spread?[0,1]:[side??0]){
+  const leaf=u.prev?.[j]||u;
+  const colors=leaf.pageColors?.slice()||[null,null];
+  colors[leaf===u?j:0]=swapHex(color)?color.toLowerCase():null;
+  if(colors.some(Boolean))leaf.pageColors=colors;else delete leaf.pageColors
+ }
+}
+function pageStyle(u,j){
+ const leaf=spreadParts(u)?.[j];
+ return sideVisible(u,leaf)?leaf.s:u.s
+}
+function hasPersonalDesign(u){
+ return !!(u.itemPower||u.pageColors||u.prev?.some(c=>c.itemPower||c.pageColors))
+}
+function readPersonalDesign(u,x){
+ if(Array.isArray(x.pageColors)){
+  const colors=[0,1].map(j=>swapHex(x.pageColors[j])?x.pageColors[j].toLowerCase():null);
+  if(colors.some(Boolean))u.pageColors=colors
+ }
+ if(x.itemPower&&typeof x.itemPower==='object'){
+  for(const [key,p] of Object.entries(x.itemPower).slice(0,5000)){
+   if(!/^.{1,160}(?:@text\.\d+\.\d*|@photo\.\d+|#.{1,150})$/.test(key)||!Number.isFinite(p?.level)||!Number.isFinite(p?.base))continue;
+   (u.itemPower??={})[key]={level:clamp(p.level,0,200),base:clamp(p.base,0,200)}
+  }
+ }
+ for(const o of u.objects||[]){
+  if(Number.isFinite(o.itemPower)&&Number.isFinite(o.itemBase)){
+   o.itemPower=clamp(o.itemPower,0,200);o.itemBase=clamp(o.itemBase,0,200)
+  }else{delete o.itemPower;delete o.itemBase}
+ }
+}
+function paperLuma(hex){
+ const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+ return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]
+}
+// Some imported PDFs paint an opaque, flat rectangle under their vectors.
+// Detect it only in the isolated artwork, never in an author photograph.
+// Build one alpha mask per source/side, reused while scrubbing the colour.
+const paperPlates=new WeakMap();
+function clearPlatePaper(q,colors,seam){
+ const src=q.bitmap,W=src.width,H=src.height;
+ const fold=Math.round(W*clamp((seam-q.x)/q.w));
+ const key=[fold,!!colors[0],!!colors[1]].join('/');
+ const known=paperPlates.get(src);
+ if(known?.key===key)return known.copy;
+ const g=src.getContext('2d'),spans=[];
+ const preview=canvas(48,24),ctx=preview.getContext('2d');
+ ctx.imageSmoothingEnabled=false;ctx.drawImage(src,0,0,48,24);
+ const image=ctx.getImageData(0,0,48,24),pixels=new Uint32Array(image.data.buffer);
+ for(const [j,l,r] of [[0,0,fold],[1,fold,W]]){
+  if(!colors[j]||r-l<3||H<3)continue;
+  const edge=new Map();
+  const sample=(x,y)=>{
+   const k=Math.floor(y/H*24)*48+Math.floor(x/W*48);
+   if(image.data[4*k+3]!==255)return;
+   const n=pixels[k];edge.set(n,(edge.get(n)||0)+1)
+  };
+  for(let i=0;i<12;i++){
+   const t=(i+.5)/12,x=Math.floor(l+(r-l)*t),y=Math.floor(H*t);
+   sample(x,1);sample(x,H-2);sample(l+1,y);sample(r-2,y)
+  }
+  for(const [n,count] of edge)if(count>=28)spans.push({l,r,n})
+ }
+ let copy=src;
+ if(spans.length){
+  copy=canvas(W,H);const ctx=copy.getContext('2d');
+  for(let top=0;top<H;top+=128){
+   const image=g.getImageData(0,top,W,Math.min(128,H-top));
+   const data=new Uint32Array(image.data.buffer);
+   for(const {l,r,n} of spans)for(let i=0;i<data.length;i+=W){
+    for(let k=i+l;k<i+r;k++)if(data[k]===n)data[k]=0
+   }
+   ctx.putImageData(image,0,top)
+  }
+ }
+ paperPlates.set(src,{key,copy});return copy
+}
+// Match the stock underneath a paragraph, including its knockout strips.
+// Preserve coloured type, illustrations, the photo plate and author inks.
+function pageBackgrounds(u,scene){
+ if(!scene)return scene;
+ const colors=[pageColor(u),u.spread?pageColor(u,1):null];
+ if(!colors.some(Boolean))return scene;
+ const seam=u.spread?scene.fold||gutter(u):1;
+ const photos=scene.items.filter(q=>q.type==='image'&&!q.background&&q.uid);
+ function paint(q,j){
+  const color=colors[j];
+  if(!color)return q;
+  if(q.type==='rect')return {...q,color};
+  const style=pageStyle(u,j);
+  if(q.customInk||q.role==='accent'||style.ink||(q.role==='head'?style.inkHead:style.inkBody))return q;
+  const leaf=powerOwner(u,q.uid);
+  const edit=leaf.textEdits?.find(e=>e.rows.includes(q.blockId));
+  if(edit?.color||edit?.lines?.[q.rowNo]?.color)return q;
+  const x=q.x+q.w/2,y=q.y+q.h/2;
+  if(photos.some(p=>x>=p.x&&x<=p.x+p.w&&y>=p.y&&y<=p.y+p.h))return q;
+  const ink=inkHex(q.color);
+  if(!ink)return q;
+  const rgb=[1,3,5].map(i=>parseInt(ink.slice(i,i+2),16));
+  if(Math.max(...rgb)-Math.min(...rgb)>16)return q;
+  const fg=paperLuma(ink)+.05,bg=paperLuma(color)+.05;
+  if(Math.max(fg/bg,bg/fg)>=4.5)return q;
+  return {...q,color:bg<.23?'#ffffff':'#111111'}
+ }
+ const items=scene.items.flatMap(q=>{
+  if(q.type==='image'&&q.background&&q.separateArt&&q.bitmap?.getContext){
+   return {...q,bitmap:clearPlatePaper(q,colors,seam)}
+  }
+  if(q.type!=='text'&&!(q.type==='rect'&&(q.background||q.paperBand)))return q;
+  if(!u.spread)return paint(q,0);
+  const box=liveCropBox(q,scene.w/scene.h);
+  if(box.x+box.w<=seam+.000001)return paint(q,0);
+  if(box.x>=seam-.000001)return paint(q,1);
+  const a=paint(q,0),b=paint(q,1);
+  if(a.color===b.color)return a;
+  if(q.type==='rect')return [{...a,w:seam-q.x},{...b,x:seam,w:q.x+q.w-seam}];
+  return [liveSideClip(a,0,seam),liveSideClip(b,seam,1)].filter(Boolean)
+ });
+ return {...scene,items}
+}
+
+// Keep overrides outside presets and editable copy. Source IDs remain the
+// same on screen and at print resolution, unlike coordinates and text.
+function powerOwner(u,uid){
+ return u.prev?.find(c=>uid?.startsWith(partKey(c.part)+'@'))||u
+}
+function itemSide(u,o){
+ if(!u.spread)return 0;
+ if(u.prev&&o.liveSide!=null)return o.liveSide;
+ return +(o.x+o.w/2>=gutter(u))
+}
+function itemLevel(u,uid,group=false){
+ const values=powerOwner(u,uid).itemPower;
+ return (group?values?.[pinKey(uid)]:values?.[uid]??values?.[pinKey(uid)])?.level
+}
+function levelDelta(value,base){
+ return Math.tanh((value-base)/100)
+}
+// Use one type size for the entire paragraph, bounded by the tightest
+// line. Hard breaks, row IDs, letter-pair corrections and columns survive.
+function localTypePlan(q,d,aspect){
+ const display=q.role==='head'||q.role==='accent',start=q.weight||400;
+ const weight=faceFor(q.font,start+(d>0?(display?370:220):150)*d).weight;
+ const tracking=(q.tracking||0)-(display?3.6:1.05)*d;
+ const advance=(w,t)=>copyMeasure(q.font,w,t)(q.text);
+ const ratio=q.gaps||q.justify?1:advance(weight,tracking)/Math.max(.001,advance(start,q.tracking||0));
+ const room=!q.angle&&q.frameW&&Number.isFinite(q.frameX)?Math.max(q.w,q.frameX+q.frameW-q.x):q.w;
+ const indent=!q.angle&&q.rowNo===0&&!display&&q.align!=='right'&&q.align!=='center'?
+  Math.min(q.px/aspect*2,room*.12,Math.max(0,room-q.w*.94))*Math.max(0,d):0;
+ const scale=Math.min(1+(display?.24:.14)*d,(room-indent)/Math.max(.00001,q.w*ratio));
+ return {weight,tracking,ratio,scale,indent,room}
+}
+function personalType(q,plan,z){
+ const {weight,tracking,ratio,indent,room}=plan;
+ const w=Math.min(room-indent,q.w*ratio*z);
+ const factor=q.angle?0:q.align==='right'?1:q.align==='center'?.5:0;
+ const x=q.x+indent+(q.w-w)*factor;
+ const baseline=q.baseline+(q.angle?0:(z-1)*q.px*.28);
+ return {...q,x,w,px:q.px*z,h:q.h*z,y:baseline-(q.baseline-q.y)*z,baseline,
+  weight,bold:weight>=600,tracking,sx:(q.sx||1)*w/Math.max(.00001,q.w*ratio*z)}
+}
+function personalPhoto(q,d){
+ if(!d)return q;
+ // Zoom in the existing frame, or add air around the entire photograph.
+ const z=1+d*(d>0?.58:.34),w=q.w*z,h=q.h*z;
+ const m={...q,x:q.x+(q.w-w)/2,y:q.y+(q.h-h)/2,w,h};
+ if(d>0){
+  const box=liveCropBox(q,1);
+  m.clip=[box.x,box.y,box.w,box.h]
+ }
+ return m
+}
+function personalStock(u,stock,page){
+ if(!u.itemPower&&!u.prev?.some(c=>c.itemPower))return stock;
+ const plans=new Map(),scales=new Map(),aspect=page.w/page.h;
+ for(const q of stock){
+  if(!q.uid)continue;
+  const values=powerOwner(u,q.uid).itemPower;
+  if(!values)continue;
+  const group=pinKey(q.uid);
+  const level=values[q.uid]||values[group];
+  if(!level)continue;
+  const d=levelDelta(level.level,level.base);
+  if(q.type==='image'){if(d)plans.set(q,{photo:personalPhoto(q,d)});continue}
+  if(q.type!=='text'||!q.px||!q.w||!q.text)continue;
+  // Even when this row has an override, include it in the common fit.
+  // Editing that row must never resize its neighbours.
+  if(values[group]&&values[group]!==level){
+   const p=values[group];
+   const row=localTypePlan(q,levelDelta(p.level,p.base),aspect);
+   scales.set(p,Math.min(scales.get(p)??Infinity,row.scale))
+  }
+  if(!d)continue;
+  const plan=localTypePlan(q,d,aspect);
+  scales.set(level,Math.min(scales.get(level)??Infinity,plan.scale));
+  plans.set(q,{plan,level})
+ }
+ return stock.map(q=>{
+  const spec=plans.get(q);
+  if(!spec)return q;
+  return spec.photo||personalType(q,spec.plan,Math.max(.74,scales.get(spec.level)))
+ })
+}
+// Free objects have no source row. Keep each override on its own object,
+// including duplicates that reference the same original photograph.
+function personalObject(o,base){
+ if(!Number.isFinite(o.itemPower))return o;
+ const d=levelDelta(o.itemPower,o.itemBase??base);
+ if(!d)return o;
+ const z=1+Math.min(0,d)*(o.kind==='text'?.24:.36),w=o.w*z,h=o.h*z;
+ const out={...o,x:o.x+(o.w-w)/2,y:o.y+(o.h-h)/2,w,h};
+ if(o.kind==='text'){
+  out.tracking=(o.tracking||0)+.035*d;
+  out.size=o.size*z;out.leading=(o.leading||1.12)+.12*d;
+  if(d>.42)out.bold=true;
+  if(d<-.42)out.bold=false
+ }else if(d>0)out.crop=(o.crop||100)*(1+.55*d);
+ return out
+}
+function personalShape(t,power,base){
+ if(!Number.isFinite(power))return;
+ const d=levelDelta(power,base),scale=1+.32*Math.min(0,d);
+ if(t.type==='line'){
+  t.stroke=(t.stroke||.001)*(1+d*(d>0?2.2:.65));
+ }else{
+  const k=scale+.14*Math.max(0,d);
+  t.x+=t.w*(1-k)/2;t.y+=t.h*(1-k)/2;t.w*=k;t.h*=k
+ }
+}

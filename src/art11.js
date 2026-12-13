@@ -6,7 +6,7 @@ function readArt11(o,raw){
   if(!s||!/^[0-9]{1,4}-[0-9]{1,4}-[012]-(line|rect|ellipse)-[0-9]{1,6}$/.test(key))continue;
   const v={};
   if(/^#[a-f0-9]{6}$/i.test(s.color))v.color=s.color;
-  for(const [k,min,max] of [['opacity',.01,1],['stroke',.00001,.2],['dx',-1,1],['dy',-1,1]])
+  for(const [k,min,max] of [['power',0,200],['powerBase',0,200],['opacity',.01,1],['stroke',.00001,.2],['dx',-1,1],['dy',-1,1]])
    if(Number.isFinite(s[k]))v[k]=clamp(s[k],min,max);
   if(Object.keys(v).length)(o.art??={})[key]=v
  }
@@ -38,6 +38,7 @@ function applyArt11(u,scene){
    if(t.points)t.points=t.points.map(([a,b])=>[a+x,b+y]);
    if(t.x!=null){t.x+=x;t.y+=y}
   }
+  personalShape(t,p.power,p.powerBase??pageStyle(u,+key.split('-')[2]).power);
   items[i]=t
  }
  return {...scene,items}

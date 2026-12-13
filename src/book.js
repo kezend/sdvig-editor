@@ -40,6 +40,12 @@ function splitTextRows(parent,halves,lines){
   const cropped=mapRegions(indexed,side*.5,0,.5,1,0,0,1,1);
   const ids=new Map(cropped.map((q,i)=>[q.sourceRow,i]));
   const owns=i=>owner[i]===side&&ids.has(i);
+  const source=partKey(parent.part)+'@text.';
+  for(const [key,p] of Object.entries(parent.itemPower||{})){
+   if(!key.startsWith(source))continue;
+   const [block,line]=key.slice(source.length).split('.');
+   if(owns(+block))(c.itemPower??={})[partKey(c.part)+'@text.'+ids.get(+block)+'.'+line]={...p}
+  }
   const titles={...c.titles};
   for(const [k,v] of Object.entries(parent.titles||{}))if(owns(+k))titles[ids.get(+k)]=v;
   if(Object.keys(titles).length)c.titles=titles;
@@ -76,6 +82,13 @@ async function physicalHalves(u){
  createHalves(draft);
  for(const c of draft.halves){
   c.picked=!!u.picked;
+  if(u.pageColors)setPageColor(c,0,pageColor(u,draft.halves.indexOf(c)));
+  for(const [key,p] of Object.entries(u.itemPower||{})){
+   // mapRegions keeps sourceIndex when cropping a photo at the fold.
+   const k=partKey(u.part);
+   if(key.startsWith(k+'@photo.'))(c.itemPower??={})[partKey(c.part)+key.slice(k.length)]={...p};
+   if(key.startsWith(partKey(c.part)+'@'))(c.itemPower??={})[key]={...p}
+  }
   if(u.stock?.[draft.halves.indexOf(c)])c.stock=[clone(u.stock[draft.halves.indexOf(c)]),null];
   const master=u.sideMasters?.[draft.halves.indexOf(c)]??u.masterId;
   if(master!=null)c.masterId=master;
@@ -83,7 +96,7 @@ async function physicalHalves(u){
   c.s={...c.s};
   for(const k of [...graphicsKeys,'keep','flow','protectPhotos','swaps','glue','noDup','applyHead','applyBody',...typeKeys,...plateKeys])if(u.s[k]!=null)c.s[k]=u.s[k]
  }
- if(u.textEdits?.length||u.comps?.length||Object.keys(u.titles||{}).length){
+ if(u.textEdits?.length||u.comps?.length||Object.keys(u.titles||{}).length||Object.keys(u.itemPower||{}).some(k=>k.startsWith(partKey(u.part)+'@text.'))){
   const lines=await docs[u.part.d].pdf.lines(u.part.i);
   if(!lines.length)throw Error('Не удалось получить строки PDF для переноса правок. Исходный лист сохранён.');
   splitTextRows(u,draft.halves,lines)
@@ -249,7 +262,7 @@ function joinUnits(a,b){
  return pair
 }
 function rememberPair(u){
- if(u.prev)pairStorage.set(originKey(u),clone({s:u.s,work11:u.work11,objects:u.objects||[],story:u.story,timeline:u.timeline,stock:u.stock,alt:u.alt,tree:u.tree,smart:u.smart,proType:u.proType,lockBook:u.lockBook,pins:u.pins,locked:u.locked}));
+ if(u.prev)pairStorage.set(originKey(u),clone({s:u.s,work11:u.work11,itemPower:u.itemPower,objects:u.objects||[],story:u.story,timeline:u.timeline,stock:u.stock,alt:u.alt,tree:u.tree,smart:u.smart,proType:u.proType,lockBook:u.lockBook,pins:u.pins,locked:u.locked}));
 }
 function regroup(first,last,mode){
  const old=current(),target=leavesOf(old)[0],leaves=allLeaves();
@@ -335,7 +348,11 @@ function layoutDialog(){
    units=units.map(c=>{
     const prev=cuts.get(c);if(!prev)return c;
     const pair={...c,part:prev[0].part,right:prev[1].part,prev,spread:true};
-    delete pair.stock;delete pair.halves;delete pair.titles;delete pair.comps;delete pair.textEdits;
+    if(pair.itemPower){
+     pair.itemPower=Object.fromEntries(Object.entries(pair.itemPower).filter(([key])=>key.includes('#')));
+     if(!Object.keys(pair.itemPower).length)delete pair.itemPower
+    }
+    delete pair.pageColors;delete pair.stock;delete pair.halves;delete pair.titles;delete pair.comps;delete pair.textEdits;
     return pair
    });
   }

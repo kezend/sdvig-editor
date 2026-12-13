@@ -335,7 +335,7 @@ async function exportIdml(jobs,options={},progress=()=>{}){
    const art=buf.input.artwork;
    const items=art?[{type:'image',x:0,y:0,w:1,h:1,bitmap:art,background:true}]:[];
    if(!u.special)warn(i,'нет извлечённых текстовых блоков или фотографий. Проверь полосу');
-   const manual=liveApplyEdits([],u.objects||[],size);
+   const manual=liveApplyEdits([],u.objects||[],size,u);
    source={...size,items:items.concat(manual),stock:manual};
    if(typeof publicationScene==='function')source=publicationScene(u,buf,source,true)
   }

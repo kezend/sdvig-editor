@@ -225,7 +225,7 @@ function publicationScene(u,buf,scene,clear){
  if(!pubRelevant(u))return scene;
  const size=dimensions(u),parts=pubParts(u);
  if(!scene&&u.special){
-  const list=liveApplyEdits([],u.objects||[],size);
+  const list=liveApplyEdits([],u.objects||[],size,u);
   const bg=clear&&u.s.paper==='vellum'?[]:[{type:'rect',x:0,y:0,w:1,h:1,color:livePaper(u.s),background:true}];
   scene={...size,stock:list,items:bg.concat(list),fold:0}
  }

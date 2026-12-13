@@ -17,7 +17,7 @@ const clone=o=>o===undefined?o:JSON.parse(JSON.stringify(o));
 const mm=n=>Math.round(n*25.4/72*100)/100;
 const pts=n=>n*72/25.4;
 const eff=s=>!!s.stack?.length||!!s.parts12||s.power>0&&(s.variant||readingOn(s)||Object.keys(s.on).some(k=>s.on[k]&&s.v[k])||s.a&&s.mix<100||s.b&&s.mix>0);
-const changed=u=>!!(u.work11?.art||u.work11?.mount?.length||u.prev?.some(c=>c.work11?.mount?.length)||u.alt||u.proType||u.smart||(u.prev||u.halves)?.some(c=>c.smart||c.alt||c.proType)||u.special||u.timeline||u.pins?.length||u.prev?.some(c=>c.special)||u.prev?.some(c=>!!c.s.variant)||hasSourceEdits(u)||eff(u.s)||u.s.size||u.s.ink||u.s.paper!=='white'||u.objects?.length||u.part.cut||spreadParts(u)?.some(c=>sideVisible(u,c)&&changed(c)));
+const changed=u=>!!(hasPersonalDesign(u)||u.work11?.art||u.work11?.mount?.length||u.prev?.some(c=>c.work11?.mount?.length)||u.alt||u.proType||u.smart||(u.prev||u.halves)?.some(c=>c.smart||c.alt||c.proType)||u.special||u.timeline||u.pins?.length||u.prev?.some(c=>c.special)||u.prev?.some(c=>!!c.s.variant)||hasSourceEdits(u)||eff(u.s)||u.s.size||u.s.ink||u.s.paper!=='white'||u.objects?.length||u.part.cut||spreadParts(u)?.some(c=>sideVisible(u,c)&&changed(c)));
 const countOn=s=>Object.keys(s.on).filter(k=>s.on[k]&&PARAMS[k]).length;
 const nextFrame=()=>new Promise(r=>requestAnimationFrame(()=>r()));
 const PAGE_CACHE=new Map();
@@ -143,6 +143,7 @@ function renderMaterial(buf,u,edge,out,original=false,clear=false){
   if(buf.freeze)buf.frozen=sheet;
   }
   if(u.objects?.length)sheet=window.drawObjects(sheet,projectEdits(buf,u).map(o=>{
+   o=personalObject(o,pageStyle(u,itemSide(u,o)).power);
    const ink=o.kind==='text'?(o.size>.024?s.inkHead:s.inkBody):o.kind==='rect'?s.inkArt:'';
    return ink?{...o,color:ink}:o
   }),assets);
@@ -159,10 +160,22 @@ function renderMaterial(buf,u,edge,out,original=false,clear=false){
  if(s.ink&&!s.inkArt&&!s.inkBody&&!s.inkHead){
   const c=canvas(sheet.width,sheet.height);c.getContext('2d').drawImage(sheet,0,0);tint(c,s.ink);sheet=c
  }
- const dark=s.paper==='color'&&Number.parseInt(s.tone.slice(1,3),16)*.3+Number.parseInt(s.tone.slice(3,5),16)*.59+Number.parseInt(s.tone.slice(5,7),16)*.11<102;
- if(dark){g.save();g.filter='invert(1)';g.globalCompositeOperation='screen';g.drawImage(sheet,...pos);g.restore()}
- else{g.globalCompositeOperation='multiply';g.drawImage(sheet,...pos);g.globalCompositeOperation='source-over'}
- if((s.paper==='cream'||s.paper==='color'||s.paper==='vellum')&&buf.input.images?.length&&
+ // Image-only pages and story mode use the canvas rather than live runs.
+ const local=pageColor(u)||u.spread&&pageColor(u,1);
+ const seam=Math.round(pos[0]+pos[2]*gutter(u));
+ for(const j of local&&u.spread?[0,1]:[0]){
+  const color=pageColor(u,j);
+  g.save();
+  if(local&&u.spread){
+   g.beginPath();g.rect(j?seam:0,0,j?W-seam:seam,H);g.clip()
+  }
+  if(color){g.fillStyle=color;g.fillRect(0,0,W,H)}
+  const dark=color?paperLuma(color)<.18:s.paper==='color'&&Number.parseInt(s.tone.slice(1,3),16)*.3+Number.parseInt(s.tone.slice(3,5),16)*.59+Number.parseInt(s.tone.slice(5,7),16)*.11<102;
+  if(dark)g.filter='invert(1)';
+  g.globalCompositeOperation=dark?'screen':'multiply';g.drawImage(sheet,...pos);
+  g.restore()
+ }
+ if((local||s.paper!=='white')&&buf.input.images?.length&&
     !s.ink&&(keepSource(s)||!eff(s)))restoreStockPhotos(buf.input,u,g,sheet,pos);
  placeStories(buf,u,g,W,H);
  if(s.paper==='vellum'&&clear){

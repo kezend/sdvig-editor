@@ -113,6 +113,7 @@ function batchEdits(headings=false){
   }
   if(paper){
    const s=job.side==null?root.s:parts[job.side].s;
+   setPageColor(root,job.side,null);
    s.paper=paper;if(paper==='color')s.tone=tone.value
   }
   const dest=leavesOf(root);

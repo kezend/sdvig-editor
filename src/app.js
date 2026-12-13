@@ -245,6 +245,7 @@ function updateMeta(){
  const u=current(),{w,h}=dimensions(u),f=pubLabel(u);
  $('#layout span').textContent='Развороты';
  $('#paper span').textContent=(u.s.paper==='vellum'?'Калька · ':'Бумага · ')+mm(w).toFixed(1).replace('.0','')+' × '+mm(h).toFixed(1).replace('.0','')+' мм';
+ syncPaperDot(u);
  $('#paper').title='Формат и бумага';$('#name').textContent=(demo&&!u.special?'Демо':f.replace(/\.pdf$/i,''))+' · '+leafLabel(index)+' / '+num(allLeaves().length);$('#name').title=f;
  $('#prev').disabled=stepIndex(-1)===index;$('#next').disabled=stepIndex(1)===index;
  if(typeof pressGuides==='function')pressGuides();if(typeof syncLocks==='function')syncLocks();
@@ -534,8 +535,8 @@ function renderList(){
 function gallery(){
  const isSave=view==='saved';
  $('#gTop h1').textContent=isSave?'Варианты':'Все страницы';
- $('.controls').innerHTML=(!isSave?'<button class="panel" id="bookInks" type="button">'+icon('inks',16)+'Цвета</button><select id="rollBook" aria-label="Режим рандома">'+opts([['book','Композиция'],['blocks','Сдвиг блоков']],rollMode)+'</select><button class="panel" id="shuffleBook" type="button">'+icon('shuffle',16)+'<span>Рандом · вся книга</span></button><button class="panel" id="restoreBookLayout" type="button" hidden>Вернуть</button>'+check('filterEdited','Только изменённые',modifiedOnly):'')+'<button id="smaller" class="icon panel">'+icon('minus')+'</button><button id="bigger" class="icon panel">'+icon('plus')+'</button>'+(isSave?'':'<button id="append" class="panel">'+icon('plus')+'Добавить PDF</button>');
- if(!isSave){click('#append',()=>openPicker(true));$('#filterEdited').onchange=e=>{modifiedOnly=e.target.checked;gallery()}}
+ $('.controls').innerHTML=(!isSave?'<button class="panel" type="button" id="bookBg">Фон</button><button class="panel" id="bookInks" type="button">'+icon('inks',16)+'Цвета</button><select id="rollBook" aria-label="Режим рандома">'+opts([['book','Композиция'],['blocks','Сдвиг блоков']],rollMode)+'</select><button class="panel" id="shuffleBook" type="button">'+icon('shuffle',16)+'<span>Рандом · вся книга</span></button><button class="panel" id="restoreBookLayout" type="button" hidden>Вернуть</button>'+check('filterEdited','Только изменённые',modifiedOnly):'')+'<button id="smaller" class="icon panel">'+icon('minus')+'</button><button id="bigger" class="icon panel">'+icon('plus')+'</button>'+(isSave?'':'<button id="append" class="panel">'+icon('plus')+'Добавить PDF</button>');
+ if(!isSave){click('#bookBg',()=>pageBackgroundDialog(true));click('#append',()=>openPicker(true));$('#filterEdited').onchange=e=>{modifiedOnly=e.target.checked;gallery()}}
  const wall=$('#wall'),setSize=delta=>{wallSize=clamp(wallSize+delta,200,780);wall.style.setProperty('--tile',wallSize+'px')};
  click('#smaller',()=>setSize(-72));click('#bigger',()=>setSize(72));setSize(0);
  wall.innerHTML=(isSave?saved:units).map((a,j)=>{
@@ -601,6 +602,7 @@ click('#paper',()=>{
    record();
    units.forEach((v,i)=>{if(i!==index&&!$('#applyPaper').checked)return;
     if(typeof isUnitLocked==='function'&&isUnitLocked(v))return;
+    if(v.s.paper!==$('#stock').value||$('#stock').value==='color'&&v.s.tone!==$('#paperTone').value)setPageColor(v,null,null);
     Object.assign(v.s,{size:$('#size').value==='source'?null:[a*(v.spread?2:1),b],paper:$('#stock').value,tone:$('#paperTone').value,ink:$('#tinted').checked?$('#inkTone').value:'',fit:$('#fitMode').value,show:+$('#show').value,back:+$('#under').value})
    });modal.close();refresh()
   });
@@ -610,6 +612,9 @@ click('#paper',()=>{
  async function samplePaper(){
   const id=++stamp;if(!paperSample.isConnected)return;
   const su={...u,s:{...u.s,paper:$('#stock').value,tone:$('#paperTone').value,ink:$('#tinted').checked?$('#inkTone').value:'',fit:$('#fitMode').value,show:+$('#show').value,back:+$('#under').value,size:$('#size').value==='source'?null:[Math.max(1,+$('#w').value)*n,Math.max(1,+$('#h').value)]}};
+  if(su.s.paper!==u.s.paper||su.s.paper==='color'&&su.s.tone!==u.s.tone){
+   su.prev=u.prev?.map(c=>({...c}));setPageColor(su,null,null)
+  }
   miniBase??=cachedRaw(u,780);
   const input=await miniBase,under=su.s.paper==='vellum'?await cachedRaw(backing(su,index),700):null;
   if(id!==stamp||!paperSample.isConnected)return;
@@ -798,6 +803,7 @@ async function loadFiles(files,add,isDemo,project){
      if(!Array.isArray(x.prev)||x.prev.length!==2)throw Error('Ожидаются две страницы');
      u.right=part(x.right);u.prev=x.prev.map(el=>unit(el,depth+1))
     }else if(x.halves?.length===2)u.halves=x.halves.map(el=>unit(el,depth+1))
+    readPersonalDesign(u,x);
     if(typeof readLocks==='function')readLocks(u,x);
     if(x.timeline&&typeof readTimeline==='function')u.timeline=readTimeline(x.timeline);
 

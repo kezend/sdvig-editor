@@ -23,6 +23,7 @@ function hit(x,y){
 }
 function markBox(a,hover=false){
  if(!objectMode||!a||a.hide||!buffer){mark.hidden=true;return}
+ if(a.itemPower!=null)a=personalObject(a,pageStyle(current(),itemSide(current(),a)).power);
  const src=buffer.input.canvas;
  let [x,y,w,h]=containBox(src.width,src.height,sheet.width,sheet.height,keepSource(st())&&st().fit==='cover'?'contain':st().fit);
  mark.hidden=false;mark.classList.toggle('ipArt11',!!a.art11);mark.classList.toggle('hover',hover);
