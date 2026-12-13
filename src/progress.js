@@ -347,6 +347,10 @@ function mixBase(buf,s){
  return d
 }
 function layoutSettings(s){
+ // A native draw moves the preset's own forms. Keep its references, ink,
+ // effects and effective exposure intact. The classic pipeline reads a zero
+ // variant; the separate key is transient and never enters a saved project.
+ if(nativeFaultRoll(s))return {...s,faultKey:s.variant,variant:0};
  // Project a clean layout for this draw only. The actual recipe still
  // belongs to the page and is available to Undo and Restore.
  if(bookRoll(s))return {...s,bookPalette:s.bookPalette||[0,1].map(side=>s.palette12?.head||inks12(s,{side,spread:true,folio:side+2}).head),a:0,b:0,mix:0,on:{},v:{},keep:true,flow:'preset',mixLayers:null,channels12:false};

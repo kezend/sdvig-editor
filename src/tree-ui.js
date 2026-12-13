@@ -14,6 +14,9 @@ function openTree(){
  if(!strength.some(n=>n>0))return unavailable('При смелости 0% сохраняется исходная вёрстка. Увеличь смелость на листе и открой варианты ещё раз.');
  const info=unit.spread?'Разворот ':'Страница ';
  const values=strength.map(n=>+n.toFixed(1)+'%').join(' / ');
+ const fault=rollShape(unit.s,'book')==='fault';
+ const hint=fault?'Варианты сохраняют разрезы и масштаб «Разлома». «Графика» меняет положение штрихов пресета.':
+  'Для вёрстки без декора оставь «Графику» выключенной.';
  const tree=readTree(unit.tree)||{batches:[],active:0,stars:[],options:treeMask(),last:1};
  let currentBatch=tree.last,chosen=tree.active,onlyStars=false,large=false,closed=false,job=0,frame=0;
  let pending=null,big=null,observer=null;
@@ -24,7 +27,7 @@ function openTree(){
   '<section id="trRoot"><div id="trSide" class="scroll">'+
    '<div id="trSummary"><b>'+info+leafLabel(idx)+'</b><strong>'+values+'</strong></div>'+
    '<h3>Что менять</h3><div id="trChecks">'+cells+'</div>'+
-   '<p>Галочки действуют на следующую серию. Для вёрстки без декора оставь «Графику» выключенной. Смелость и закреплённые объекты сохраняются.</p>'+
+   '<p>Галочки действуют на следующую серию. '+hint+' Смелость и закреплённые объекты сохраняются.</p>'+
    btn('Branch',icon('plus',15)+'Ещё 12 от выбранного','accent')+
    btn('Fresh','12 от исходника')+
    '<h3>Дерево итераций</h3><div id="trHistory" class="scroll"></div>'+
@@ -52,7 +55,7 @@ function openTree(){
  }
  modal.addEventListener('close',clear,{once:true});
  const initial=()=>{
-  if(!tree.batches.length)treeGrow(tree,0,tree.options);
+  if(!tree.batches.length)treeGrow(tree,0,tree.options,Math.random,fault);
   if(tree.active)currentBatch=Math.ceil(tree.active/12);
   else chosen=(currentBatch-1)*12+1
  };
@@ -177,7 +180,8 @@ function openTree(){
    const ids=onlyStars?tree.stars:Array.from({length:12},(_,j)=>(currentBatch-1)*12+1+j);
    tiles.innerHTML=ids.map(id=>{
     const selected=tree.stars.includes(id),alt=treeNode(tree,id);
-    const label=alt.book?bookPatterns[treePattern(alt.keys[0]||alt.keys[1]||alt.keys[5]||alt.keys[4]||alt.keys[2])]:alt.keys[1]?randomFormNames[treePattern(alt.keys[1])]:'Вариант';
+    const layout=treePattern(treeGrid(alt.keys));
+    const label=alt.fault&&fault?'Разлом · '+num(layout+1):alt.book?bookPatterns[layout]:alt.keys[1]?randomFormNames[treePattern(alt.keys[1])]:'Вариант';
     return '<article><button type="button" data-tr-pick="'+id+'" aria-label="Вариант '+name(id)+'">'+
      '<span><small>···</small><img alt="Вёрстка '+name(id)+'" hidden></span>'+
      '<b>'+name(id)+' &nbsp; '+label+'</b></button>'+
@@ -193,7 +197,7 @@ function openTree(){
   sync()
  }
  function grow(parent){
-  try{const n=treeGrow(tree,parent,flags.map(q=>!!q.checked));cycle(tree.last,n)}
+  try{const n=treeGrow(tree,parent,flags.map(q=>!!q.checked),Math.random,fault);cycle(tree.last,n)}
   catch(e){status.textContent=e.message}
  }
  function commit(apply){

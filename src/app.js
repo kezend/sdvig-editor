@@ -711,7 +711,7 @@ function validatedState(s){
  if(Number.isFinite(s.bodyPt))a.bodyPt=clamp(s.bodyPt,8,30);if(Number.isFinite(s.lead))a.lead=clamp(s.lead,50,175);
  for(const k of ['applyHead','applyBody','keep','noDup'])a[k]=!!s[k];
  if(typeof s.glue==='boolean')a.glue=s.glue;
- if(['form','move','book','blocks'].includes(s.shapeMode))a.shapeMode=s.shapeMode;
+ if(['form','move','book','blocks','fault','faultBlocks'].includes(s.shapeMode))a.shapeMode=s.shapeMode;
  if(Array.isArray(s.swaps))a.swaps=s.swaps.filter(validSwap).map(copySwap);
  if(typeof s.protectPhotos==='boolean')a.protectPhotos=s.protectPhotos;
  readStack(a,s);

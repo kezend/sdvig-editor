@@ -74,12 +74,12 @@ function syncShuffleScope(u){
  $('#restoreLayout').hidden=!u||!hasLayoutVariant(u,focusSide);
  btn.classList.toggle('wideAction',wide);
  btn.querySelector('span').textContent=wide?'Рандом всего листа':'Рандом';
- btn.title=wide?'Одна страница PDF. Для раздельной вёрстки разрежь лист в меню «Развороты».':'Изменить композицию без добавления графики · Shift + R'
+ btn.title=wide?'Одна страница PDF. Для раздельной вёрстки разрежь лист в меню «Развороты».':'Изменить композицию при той же смелости · Shift + R'
 }
 function shuffleCardButton(i,u){
  const target=u.spread?'разворот':'страницу';
  const label='Рандом · '+target+' '+leafLabel(i);
- return '<button class="icon shuffleCard" type="button" data-shuffle-page="'+i+'" aria-label="'+label+'" title="Новая композиция без графики · '+leafLabel(i)+' · сохранить смелость">'+icon('shuffle',15)+'</button>'
+ return '<button class="icon shuffleCard" type="button" data-shuffle-page="'+i+'" aria-label="'+label+'" title="Новая композиция · '+leafLabel(i)+' · сохранить смелость">'+icon('shuffle',15)+'</button>'
 }
 function syncShuffleBook(count){
  const btn=$('#shuffleBook');
@@ -171,7 +171,8 @@ function shuffleLayouts(jobs){
   let key=nextLayoutVariant(old||last);
   if(last&&(key-1)%bookPatterns.length===(last-1)%bookPatterns.length)key=nextLayoutVariant(key);
   last=key;
-  for(const s of targets){s.variant=key;s.shapeMode=rollMode}
+  const mode=rollShape(source,rollMode);
+  for(const s of targets){s.variant=key;s.shapeMode=mode}
  }
  if(view==='edit'){
   // Avoid noteStyle resetting the independent half of a spread.

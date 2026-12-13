@@ -40,28 +40,35 @@ function faultReadingFrames(s,src,env){
 }
 
 function faultMoves(score,ratio,ink,red,paper,s){
- const {at,box}=score;
+ const {at,box}=score||{at:v=>v,box:v=>v};
+ const cut=s.faultKey?faultCut(s,score,ratio):null;
  // The original form, then the five intermediate positions. The original
  // form is used again at 100. No object is cross-faded between layouts.
  const negative=at(0,0,0,0,1,0);
  const gaps=at(0,0,1,0,0,0),burst=at(0,0,0,0,0,1);
  const air=at(0,0,0,1,0,0);
  const left=[.08,0,.26,1],right=[.676,0,.22,1];
- const lFrame=box(left,
+ let lFrame=box(left,
   [.379,.095,.122,.786],[.145,.15,.255,.828],[.132,.03,.136,.94],
   [.191,0,.292,1],[.04,-.05,.33,1.12]);
- const rFrame=box(right,
+ let rFrame=box(right,
   [.751,.285,.133,.667],[.61,.02,.21,.743],[.746,.092,.146,.89],
   [.492,0,.173,1],[.606,-.036,.266,1.076]);
  const stripe=[0,.545,.456,.173];
- const band=box(stripe,
+ let band=box(stripe,
   [0,.526,.363,.168],[.036,s.noDup?.47:.722,.372,.231],[.018,.46,.254,.19],
   [.014,.545,.43,.214],[.047,.342,.416,.262]);
+ if(cut){
+  lFrame=cut.frame(lFrame,0);rFrame=cut.frame(rFrame,1);
+  band=cut.band(band);
+  if(s.noDup)band[1]=clamp(band[1],.30,.52)
+ }
  const invert=negative>.865;
  const shift=(row,side)=>{
   const q=Math.max(0,Math.floor(row/2));
   const tooth=[0,.041,-.087,.02,.113,-.014,.063,-.107,.04,-.005,.148,-.046,.097];
-  return ((side?-1:1)*(.18-row*.015)*gaps+tooth[(q+side*4)%tooth.length]*burst)
+  const bias=cut?cut.sign*cut.step*tooth[(q+side*4+cut.i)%tooth.length]*6:0;
+  return (side?-1:1)*(.18-row*.015)*gaps+tooth[(q+side*4)%tooth.length]*burst+bias
  };
  const track=(q,src,dst,dx=0,dy=0)=>{
   const X=dst[2]/src[2],Y=dst[3]/src[3];
@@ -83,14 +90,15 @@ function faultMoves(score,ratio,ink,red,paper,s){
    [.41,.805,.902,.292,0],[.48,.589,1.204,.337,0]):
    box(base,[.35,.172,.726,.34,0],[.147,.234,.312,.527,0],[.063,.51,.974/ratio,.207,-90],
     [.253,.194,.572,.445,0],[.414,.21,.937,.431,0]);
-  const [cx,cy,len,em,angle]=t,w=len*z,px=em*z,a=angle*Math.PI/180;
+  const [cx,cy,len,em,angle]=cut?cut.display(t,second):t,w=len*z,px=em*z,a=angle*Math.PI/180;
   const x=cx-w*.5*Math.cos(a)-.36*px*Math.sin(a)/ratio;
   const baseline=cy-w*.5*Math.sin(a)*ratio+.36*px*Math.cos(a);
   const v={...q,x,baseline,w,h:px*1.06,px,y:baseline-px*.82,angle:angle+q.angle,
     sx:q.sx*w/q.w*q.px/px};
   if(!second&&invert)v.color=paper;
   if(second){
-   v.clip=box(q.clip,[.195,.664,.805,.336],[.37,.545,.63,.4],[.808,.008,.192,.986],[0,.646,.91,.354],[.144,.402,.814,.378])
+   v.clip=box(q.clip,[.195,.664,.805,.336],[.37,.545,.63,.4],[.808,.008,.192,.986],[0,.646,.91,.354],[.144,.402,.814,.378]);
+   if(cut)v.clip=cut.clip(v.clip,angle)
   }
   return v
  }
@@ -105,7 +113,7 @@ function faultMoves(score,ratio,ink,red,paper,s){
    [[.241,.407,.146,.143,0],[.29,.328,.147,.143,0],[.277,.283,.095,.137,0],
     [.233,.403,.154,.175,0],[.197,.612,.127,.186,-13]];
   const [x,y,w,h,angle]=box(base,...positions);
-  const amount=at(0,1,1,1,1,1);
+  const amount=cut?stageLerp(at(0,1,1,1,1,1),.85,cut.amount):at(0,1,1,1,1,1);
   if(i>=(j?1:2)){
    // Contact strip of secondary images. Fit complete frames, stepping
    // both edges with the cut. Each source image has a distinct cell.
@@ -124,15 +132,17 @@ function faultMoves(score,ratio,ink,red,paper,s){
    q.h=stageLerp(q.h,height,amount);
    q.angle*=1-amount
   }else Object.assign(q,{x,y,w,h,angle});
+  if(cut)cut.photo(q,j,i,j?rFrame:lFrame);
   if(j)q.opacity=stageLerp(q.opacity,.88,amount)
  }
  const lCopy=[.253,.287,.074,.437],rCopy=[.722,.194,.13,.605];
- const lSet=box(lCopy,
+ let lSet=box(lCopy,
   [.371,.318,.11,.549],[.322,.222,.129,.463],[.171,.086,.089,.809],
   [.353,.061,.127,.565],[.262,.093,.123,.677]);
- const rSet=box(rCopy,
+ let rSet=box(rCopy,
   [.773,.355,.168,.332],[.73,.063,.209,.52],[.758,.13,.102,.748],
   [.528,.112,.117,.768],[.668,.263,.17,.643]);
+ if(cut){lSet=cut.column(lSet,0);rSet=cut.column(rSet,1)}
  function column(q,j,n){
   const dx=shift(Math.floor(n*.34)%25,j)*.31;
   const v=track(q,j?rCopy:lCopy,j?rSet:lSet,dx);
@@ -154,13 +164,32 @@ function faultMoves(score,ratio,ink,red,paper,s){
  }
  function forms(press,marks){
   const prose=[.499,.032,.505,.357];
-  const body=box(prose,
+  let body=box(prose,
     [.677,.039,.304,.293],[.455,.054,.526,.511],[.609,.05,.231,.253],
     [.51,.034,.522,.531],[.484,.056,.451,.526]);
+  if(cut)body=cut.prose(body);
   const bottom=[[.02,.821,.39,.064],[.54,.737,.45,.07]];
   const notes=[
    box(bottom[0],[.02,.925,.297,.047],[.042,.604,.199,.06],[.294,.722,.166,.058],[.072,.919,.37,.052],[.077,.866,.364,.096]),
    box(bottom[1],[.55,.63,.36,.048],[.666,.935,.292,.057],[.535,.793,.184,.069],[.667,.852,.304,.054],[.48,.938,.51,.039])];
+  const openings=[];
+  // Cut only the secondary overprint. Actual paragraphs and photos are
+  // placed separately. Keep a clean edge where two red sizes would merge.
+  function knockOut(q,rubric=false){
+   if(!cut||!cut.settle)return q;
+   let l=q.x,r=l+q.w;
+   const blocks=rubric?[...openings,...[body,band].map(([x,y,w,h])=>({x,y,w,h}))]:openings;
+   for(const b of blocks){
+    const y=q.y+q.h/2;
+    if(y<b.y||y>b.y+b.h||r<=b.x||l>=b.x+b.w)continue;
+    if(b.x-l>r-b.x-b.w)r=b.x-.006;
+    else l=b.x+b.w+.006
+   }
+   if(l===q.x&&r===q.x+q.w)return q;
+   if(r-l<q.w*.15)return {...q,opacity:(q.opacity??1)*(1-cut.settle)};
+   const x=stageLerp(q.x,l,cut.settle),w=stageLerp(q.w,r-l,cut.settle);
+   return {...q,x,w,sx:q.sx*w/q.w}
+  }
   for(let i=0;i<press.length;i++){
    const q=press[i],name=q.liveName||'';
    if(i<marks.display){
@@ -168,14 +197,20 @@ function faultMoves(score,ratio,ink,red,paper,s){
     continue
    }
    if(i<marks.towers){
-    if(name.endsWith('-title')||name.endsWith('-sub'))press[i]=title(q,name.endsWith('-sub'));
+    if(name.endsWith('-title')||name.endsWith('-sub')){
+     press[i]=title(q,name.endsWith('-sub'));
+     if(cut){
+      const b=liveCropBox(press[i],ratio);
+      openings.push({...b,y:b.y+.052*b.h,h:b.h*.91})
+     }
+    }
     else if(name.includes('-prose-')){
      const n=Number(name.split('-').at(-1));
      const step=Math.floor(n/3);
-     press[i]=track(q,prose,body,-step*.054*gaps+shift(n*2,1)*burst,.012*step*gaps)
+     press[i]=knockOut(track(q,prose,body,-step*.054*gaps+shift(n*2,1)*burst,.012*step*gaps))
     }else{
      const j=+name.includes('-rubric-1-');
-     press[i]=track(q,bottom[j],notes[j]);
+     press[i]=knockOut(track(q,bottom[j],notes[j]),true);
      if(!j&&invert)press[i].color=paper
     }
     continue
@@ -202,7 +237,7 @@ function faultMoves(score,ratio,ink,red,paper,s){
     box(base,[.009,.018,.472,.286],[.014,.048,.391,.314],[.012,.023,.297,.191],[.012,.036,.476,.277],[.037,.01,.463,.292])
   }else{
    const start=[base[0],base[1]-i*base[3],base[2],count*base[3]];
-   const zone=j?box(start,
+   let zone=j?box(start,
     [.568,.343,.396,.557],[.588,.358,.36,.584],[.683,.322,.288,.576],
     [.574,.49,.386,.441],[.58,.334,.372,.603]):
     group==='black'?box(start,
@@ -211,10 +246,15 @@ function faultMoves(score,ratio,ink,red,paper,s){
      box(start,
       [.029,.746,.397,.179],[.101,.735,.317,.2],[.06,.678,.251,.259],
       [.026,.796,.399,.143],[.044,.65,.369,.249]);
+   if(cut&&!j){
+    const bottom=band[1]+band[3]+.024;
+    zone=group==='black'?[band[0]+.009,band[1]+.009,band[2]-.018,band[3]-.018]:
+     [.022,bottom,.451,.933-bottom]
+   }
    const [x,y,w,h]=zone,step=h/count;
    const drift=group==='black'?0:(j?-1:1)*(.082*gaps*(i/(count||1))+.057*burst*Math.sin(Math.floor(i/2)*1.91));
    const margin=j?.5:0;
-   const limit=at(0,1,1,1,1,1);
+   const limit=cut?1:at(0,1,1,1,1,1);
    const left=stageLerp(base[0],margin+.003,limit),right=stageLerp(base[0]+base[2],margin+.498,limit);
    const pos=Math.max(left,x+drift);
    frame=[pos,y+i*step,Math.min(w,right-pos),step]
@@ -225,11 +265,22 @@ function faultMoves(score,ratio,ink,red,paper,s){
   const to=box([0,0,1,1],[.055,.26,.873,.56],[.077,.107,.849,.85],
    [-.072,-.094,1.169,1.22],[.014,.173,.976,.727],[-.055,.163,1.083,.812]);
   return rows.map((q,i)=>{
-   const v=track(q,[0,0,1,1],to,0,burst*(i%2?.027:-.023));
+   const dy=burst*(i%2?.027:-.023);
+   let v=track(q,[0,0,1,1],to,0,dy);
+   if(cut){
+    // Keep the proofreader's contour attached to the moving edges.
+    // Stroke groups are annotated in faultPen, never inferred by index.
+    const j=q.penSide;
+    if(j!=null){
+     const aligned=track(q,j?right:left,j?rFrame:lFrame);
+     v.points=v.points.map(([x,y],n)=>[stageLerp(x,aligned.points[n][0],cut.settle),stageLerp(y,aligned.points[n][1],cut.settle)])
+    }
+    if(cut.markShift)v.points=v.points.map(([x,y])=>[x,y+cut.markShift])
+   }
    if(invert&&v.points[0][0]<.48&&v.color===ink)v.color=paper;
    if(air&&i<16)v.stroke*=1+.64*air;
    return v
   })
  }
- return {forms,picture,ground,pen,once,column,band,invert,guard:at(0,.84,.88,.76,.85,.87)}
+ return {forms,picture,ground,pen,once,column,band,invert,guard:cut?.82:at(0,.84,.88,.76,.85,.87)}
 }

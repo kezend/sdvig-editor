@@ -137,8 +137,12 @@ function liveStock(u,buf,b,sourceOnly=false){
  const page=baseSize(u),parts=u.prev||[u],s=u.s;
  const state={...layoutSettings(s),folio:typeof pubNumber==='function'?pubNumber(u):u.part.i+1,isSpread:!!u.spread,split:gutter(u)};
  const background=[],art=[],body=[],photos=[],individual=[];
+ // A shared fault plate crosses the fold. Recompose both virtual versions
+ // of that plate, then take only the half that belongs to each setting.
+ // A partial re-roll or restore must leave the facing pixels unchanged.
+ if(!sourceOnly&&u.prev&&hasSplitFaultRoll(u))return splitFaultStock(u,buf);
  const classicCandidate=state.a===12&&state.mix<100||state.b===12&&state.mix>0;
- const localSide=c=>sideVisible(u,c)||c.s.variant!=null&&
+ const localSide=c=>sideVisible(u,c)||c.s.variant!=null&&!state.faultKey&&
   (bookRoll(c.s)!==bookRoll(s)||classicCandidate&&!!c.s.variant!==!!state.variant);
  const onlyLocal=parts.length===2&&parts.some(localSide);
  // A one-sided change must not recompose the opposite page. Rebuild
@@ -171,6 +175,10 @@ function liveStock(u,buf,b,sourceOnly=false){
  }
  function ornaments(input,settings,unit,key,x,w){
   if(sourceOnly||depth===1||bookRoll(settings))return;
+  // Keep the quiet end typographic. Bring back only the native diagonal
+  // as exposure grows, before the final poster takes over at its own pace.
+  const exposure=settings.faultKey?phaseAt(stageAmount(settings),.30,.53):1;
+  if(!exposure)return;
   const id=reflowId(settings);
   if(id>=60&&settings.flow!=='warp'&&!countOn(settings))return;
   if((!id&&!countOn(settings))||id===12&&settings.variant||settings.power<=0||stageAmount(settings)<=0||typeof liveOrnaments!=='function')return;
@@ -180,6 +188,7 @@ function liveStock(u,buf,b,sourceOnly=false){
   for(const v of drawings){
    const q=liveSideClip(livePlace(v,x,0,w,1),x,x+w);
    if(!q)continue;
+   if(exposure<1)q.opacity=(q.opacity??1)*exposure;
    if(q.type==='text'){
     if(settings.noDup)continue;
     q.role='accent';q.uid=key+'#'+(q.liveName||'a'+n++);q.clip??=[x,0,w,1];

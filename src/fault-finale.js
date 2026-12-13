@@ -12,7 +12,7 @@ function faultFinal(u,buf,state,list,k){
  const prefix=originKey(u),s=state,over=clamp(s.power/100-1);
  const photo=[],press=[],copy=[],finish=[],paper=livePaper(s);
  const ink=s.inkArt||'#121212',red=s.inkHead||'#ed0906',rust=s.inkBody||'#b82821';
- const score=faultScore(s),motion=score&&faultMoves(score,ratio,ink,red,paper,s),marks={};
+ const score=faultScore(s),motion=(score||s.faultKey)&&faultMoves(score,ratio,ink,red,paper,s),marks={};
  const serif=s.applyHead||s.headFamily!=='Onest'?s.headFamily:'Literata';
  const roman=s.applyBody?s.bodyFamily:'Literata';
  const bodyFace=s.bodyFamily||'Onest';
@@ -30,7 +30,9 @@ function faultFinal(u,buf,state,list,k){
  const A=pick(0)||story[0],B=pick(1)||story.find(q=>q!==A);
  const first=q=>q?.text.trim().match(/[\p{L}\p{M}\p{N}–-]{2,}/u)?.[0]||q?.text.trim().split(/\s/)[0];
  const cap=t=>s.headCase==='upper'?t.toLocaleUpperCase():s.headCase==='lower'?t.toLocaleLowerCase():t;
- const title=cap(s.headWord||first(A)||''),second=cap(first(B)||A?.text.split(' ')[1]||title);
+ const words=s.faultKey?faultWords(story,half,s.headWord):null;
+ const title=cap(words?.[0]||s.headWord||first(A)||'');
+ const second=cap(words?.[1]??(first(B)||A?.text.split(' ')[1]||title));
  const all=story.map(l=>l.text.trim()).join(' '),keys=section(0).filter(q=>q!==A&&/\p{L}/u.test(q.text)),next=section(1).filter(q=>q!==B&&/\p{L}/u.test(q.text));
  const longest=arr=>arr.slice().sort((a,b)=>b.text.length-a.text.length)[0];
  const bodyRuns=a=>{
@@ -312,6 +314,25 @@ function faultFinal(u,buf,state,list,k){
  }
  const pen=faultPen(k,ink);
  if(s.inkArt)for(const q of pen)q.color=s.inkArt;
+ if(s.faultKey&&!s.noDup&&k===1&&!(mask&2)){
+  // Cut the small type out of the poster in steps, following the
+  // line endings. Keep the large text and the paper as separate objects.
+  const strength=score?score.at(1,0,0,0,0,0):1;
+  if(strength){
+   const rows=copy.filter(q=>q.role!=='folio');
+   for(const j of [0,1]){
+    const column=rows.filter(q=>q.side===j);
+    for(let i=0;i<column.length;i+=7){
+     const lines=column.slice(i,i+7);
+     const x=Math.min(...lines.map(q=>q.x))-.003;
+     const end=Math.max(...lines.map(q=>q.x+q.w))+.003;
+     const y=lines[0].y-.002,nextRow=column[i+7];
+     const bottom=nextRow?nextRow.y-.002:lines.at(-1).y+lines.at(-1).h+.002;
+     finish.push({type:'rect',x,y,w:end-x,h:bottom-y,color:paper,opacity:strength*((j||!joined) ? .84 : .55)})
+    }
+   }
+  }
+ }
  return finish.concat(motion?motion.pen(pen):pen,copy)
 }
 

@@ -11,6 +11,7 @@ function readAlt(a){
  if(!keys.some(Boolean))return null;
  const result={keys,prior:treeCodes(a.prior)};
  if(a.book===true)result.book=true;
+ if(result.book&&a.fault===true)result.fault=true;
  for(const k of ['sameArt','samePhoto']){
   const old=a[k];
   if(Array.isArray(old))result[k]=old.length?[...treeCodes(old),...treeCodes(old.slice(7))]:[]
@@ -45,7 +46,7 @@ function treeAncestors(tree,batch){
  }
  return out
 }
-function treeGrow(tree,parent,mask,random=Math.random){
+function treeGrow(tree,parent,mask,random=Math.random,fault=false){
  if(tree.batches.length>=512)throw Error('В этом дереве 512 серий. Сохрани проект и начни новое дерево.');
  const from=treeNode(tree,parent),flags=treeMask(mask);
  if(!flags.some(Boolean))throw Error('Отметь хотя бы один параметр.');
@@ -65,8 +66,9 @@ function treeGrow(tree,parent,mask,random=Math.random){
   const out={keys,prior};
   // Only an explicit graphics request can start a decorative series.
   // Existing branches retain their original rendering and saved keys.
-  if(!keys[6]&&(!from||from.book)&&keys.some((v,j)=>v&&j!==3)){
+  if((fault||!keys[6]&&(!from||from.book))&&keys.some((v,j)=>v&&j!==3&&j!==6)){
    out.book=true;
+   if(fault)out.fault=true;
    if(!flags[3])out.samePhoto=from?.samePhoto??(from?[...from.keys,...from.prior]:[]);
    return out
   }
@@ -80,6 +82,7 @@ function treeGrow(tree,parent,mask,random=Math.random){
  return 1+treeBatchSize*(tree.last-1)
 }
 const treePattern=n=>n?(n-1)%12:0;
+const treeGrid=keys=>keys[0]||keys[1]||keys[5]||keys[4]||keys[2];
 const treePhase=n=>n?((Math.imul(n,2654435761)>>>0)/4294967296):.5;
 const treeDepth=s=>clamp((s.power||0)/100,0,1.45);
 function treePrepare(u){
@@ -92,7 +95,12 @@ function treePrepare(u){
   if(!grid&&!shape&&!title&&!air&&!order)return s;
   const treeFlow={...recipe,base:s.variant||0,mode:s.shapeMode};
   const next={...s,keep:true,flow:'preset',treeFlow};
-  if(recipe.book)return {...next,variant:grid||shape||order||air||title,shapeMode:'book',mixLayers:null,channels12:false};
+  if(recipe.book){
+   // Resolve the mode once for both inherited leaves. A saved branch
+   // without the fault flag still uses its original plain book grid.
+   const mode=recipe.fault?rollShape(recipe===alt?u.s:s,'book'):'book';
+   return {...next,variant:treeGrid(recipe.keys),shapeMode:mode,mixLayers:null,channels12:false}
+  }
   // The classic 100% tear is normally a separate composition; an explicit
   // branch must instead flow the actual copy through its new pockets.
   const useForm=reflowId(s)===12||!usesFrames(s)||s.mixLayers?.some(r=>reflowId(r.s)===12);
@@ -188,8 +196,8 @@ function treeFrames(src,s,env){
 // geometry or photo scale. Resolve held layers against the current PDF and
 // current text, not a bitmap. Reference recipes are flat, never recursive.
 const treeRetained=new WeakMap();
-function treeReference(u,buf,codes,clear,book=false){
- const alt=codes.length?{keys:codes.slice(0,7),prior:codes.slice(7),book}:null;
+function treeReference(u,buf,codes,clear,book=false,fault=false){
+ const alt=codes.length?{keys:codes.slice(0,7),prior:codes.slice(7),book,fault}:null;
  const target={...u,alt,tree:undefined};
  const cache=treeRetained.get(buf.input)||new Map();
  const key=JSON.stringify([target,clear,typeof publication!=='undefined'?[publication.widows,publication.evolution,pubNumber(u)]:null]);
@@ -209,7 +217,7 @@ function treeScene(u,buf,scene,clear=false){
  const graphic=q=>!q.bookFurniture&&!q.manual&&!q.separateArt&&!q.timelineAnchor&&
    (q.role==='accent'||q.generated||q.type==='line'||q.type==='ellipse');
  const frozenArt=u.alt?.sameArt&&buf?.input&&treeReference(u,buf,u.alt.sameArt,clear);
- const frozenPhotos=u.alt?.samePhoto&&buf?.input&&treeReference(u,buf,u.alt.samePhoto,clear,u.alt.book);
+ const frozenPhotos=u.alt?.samePhoto&&buf?.input&&treeReference(u,buf,u.alt.samePhoto,clear,u.alt.book,u.alt.fault);
  const photos=frozenPhotos&&new Map(frozenPhotos.items.filter(q=>q.type==='image'&&q.uid).map(q=>[q.uid,q]));
  // Keep the source frames of the current alternate. Restore only the held
  // ornaments and the corresponding editable overlays in their original z-order.

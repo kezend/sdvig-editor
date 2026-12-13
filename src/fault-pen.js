@@ -2,6 +2,7 @@
 // polylines, including the partial strokes seen between slider positions.
 function faultPen(k,ink='#111111'){
  const t=Math.min(1,Math.max(0,k)),out=[];
+ let penSide=0;
  if(!t)return out;
  // A stroke consists of a starting point, then straight or cubic segments.
  // Sampling before trimming keeps the nib on its path when the slider moves.
@@ -29,7 +30,7 @@ function faultPen(k,ink='#111111'){
    points.push([(a+(d-a)*z)/1894,(b+(e-b)*z)/1334]);
    if(h>=len)break
   }
-  out.push({type:'line',points,stroke:width/1334,color,opacity:alpha})
+  out.push({type:'line',points,stroke:width/1334,color,opacity:alpha,penSide})
  }
 
  // Broken contour. The breaks correspond to the steps in the grey towers.
@@ -44,6 +45,7 @@ function faultPen(k,ink='#111111'){
  edge([[474,889],[632,784]]);
  edge([[474,1049],[326,1143],[332,1142],[290,1169],[290,1293]]);
  edge([[183,1297],[407,1297]]);
+ penSide=1;
  edge([[1358,62],[1396,74],[1421,89]]);
  edge([[1358,257],[1371,270,1393,306,1399,329]]);
  edge([[1375,331],[1402,408,1368,498,1335,538]]);
@@ -52,6 +54,7 @@ function faultPen(k,ink='#111111'){
  edge([[1178,1297],[1314,1297]]);
 
  // Proofreader's flourish, with extra pressure on downward loops.
+ penSide=0;
  draw([[524,100],[507,88,536,68,529,94],[520,115,490,135,513,132],
   [536,127,559,86,551,111],[545,130,535,142,570,125],[588,115,616,48,595,73],
   [580,114,574,115,560,141],[551,172,605,147,622,112],[639,74,617,53,621,109],
@@ -66,6 +69,7 @@ function faultPen(k,ink='#111111'){
  draw([[680,61],[682,44,688,40,690,59]],2.85,.97,.64,ink,.68);
 
  // The long freehand arrow crosses the open paper just below the fold.
+ penSide=undefined;
  draw([[1330,579],[1310,594,1315,596,1283,593],[1253,594,1214,617,1255,642],
   [1234,636,1201,634,1181,630],[1160,632],[1159,662],[1162,642]],1.94,.95,1.37);
  draw([[1148,664],[1136,681,1141,681,1149,679],[1133,669,1027,683,1037,699],

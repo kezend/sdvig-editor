@@ -61,13 +61,13 @@ const base=async()=>{await run("openDocs([{name:'Монтаж.pdf',data:bookByte
  tap('#shuffleBook');assert(!sel('#restoreBookLayout').hidden);
  const wholeDraw=run('units[0].s.variant');
  assert.equal(sel('#rollBook').value,'book');
- assert(run("units.every(u=>u.s.shapeMode==='book'&&u.s.power===27)"));
+ assert(run("units.every(u=>u.s.shapeMode==='fault'&&u.s.power===27)"));
  assert.notEqual(wholeDraw%12,run('units[1].s.variant%12'));
  pick('1');tap('#restoreBookLayout');assert.equal(run('units[0].prev[0].s.variant'),0);assert.equal(run('units[0].s.variant'),wholeDraw);assert(run('hasLayoutVariant(units[0],1)'));assert(!run('hasLayoutVariant(units[0],0)'));
  assert(sel('#restoreBookLayout').hidden);
  assert.equal(run('validatedState({ ...fresh(),variant:0}).variant'),0);
  tap('#pickNone');tap('[data-shuffle-page="0"]');
- assert(run("units[0].s.shapeMode==='book'&&units[0].prev[0].s.shapeMode==='book'"));
+ assert(run("units[0].s.shapeMode==='fault'&&units[0].prev[0].s.shapeMode==='fault'"));
  assert(run('units[0].prev[0].s.variant>0'));assert(run('units[0].prev[0].s.variant===units[0].s.variant'));
  tap('#restoreBookLayout');if(orig!==snapshot()){let current=JSON.parse(snapshot()),old=JSON.parse(orig);for(const [i,u] of current.entries())for(const k in u)if(JSON.stringify(u[k])!==JSON.stringify(old[i][k]))console.log('unequal',i,k)}assert.equal(orig,snapshot());assert(sel('#restoreBookLayout').hidden);
  run("for(const c of units[0].prev)c.s.variant=0");

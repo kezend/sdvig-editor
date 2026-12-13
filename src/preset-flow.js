@@ -50,6 +50,9 @@ function frameOptions(s,env){
  return varyFrames(src,s,env,id,level)
 }
 function presetPlan(input,blocks,s,env){
+ // Only the source paragraphs use the shuffled grid. Preserve the native
+ // display layer, inks and power curve independently of fitting the copy.
+ if(s.faultKey)s={...s,variant:s.faultKey,shapeMode:s.shapeMode==='faultBlocks'?'blocks':'book'};
  const page=env.page,rawOptions=frameOptions(s,env),opt=!rawOptions.book&&s.treeFlow&&typeof treeFrames==='function'?treeFrames(rawOptions,s,env):rawOptions,frames=opt.frames,marks=[];
  const seq=flowSequence(input,blocks.map(b=>({...b}))).filter(b=>{
   if(b.role==='folio'){marks.push(b);return false}
@@ -78,7 +81,13 @@ function presetPlan(input,blocks,s,env){
  const preferred=Math.max(4,Math.min(page.h*.043,s.read==='on'?s.bodyPt||typical:typical*(1+(opt.book?.32*opt.strength:.17*clamp(opt.level)))));
  if(opt.book&&!opt.explicit){
   const edition=bookPlan({input,datas,s,env,opt,marks,blocksById});
-  if(edition)return edition
+  if(edition){
+   if(s.faultKey){
+    edition.opt.id=12;
+    for(const q of edition.lines)edition.bands.push({x:q.frameX,w:q.frameW,y:q.y,h:q.h,paper:opt.paper})
+   }
+   return edition
+  }
  }
  if(!opt.shared12&&opt.id>=60&&(!s.placement||s.placement==='auto')){
   const book=folioPlan({input,datas,s,env,opt,marks,blocksById,preferred,typical});

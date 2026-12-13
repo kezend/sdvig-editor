@@ -18,7 +18,9 @@ const swatch=(side,hex)=>{tap('[data-bg-side="'+side+'"]');input('#bgHex',hex)};
  tap('#shuffleLayout');await frame();
  const roll=run('st().variant');
  assert(roll&&run('st().power')===100);
- const peak=()=>Math.max(...texts().filter(q=>q.role==='head').map(q=>q.px));
+ // In Разлом the full-size title is the display run. Its source copy
+ // deliberately travels in a narrow text column at the last stop.
+ const peak=()=>Math.max(...texts().filter(q=>q.role==='head'||q.liveName==='orn-12-end-title').map(q=>q.px));
  const measure=peak();
  input('#power',25);assert(measure>peak()*1.45);
  input('#input12',200);await frame();

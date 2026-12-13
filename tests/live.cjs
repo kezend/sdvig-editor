@@ -109,9 +109,11 @@ const ready=()=>until(()=>run('!!buffer&&!opening'));
  globalThis.proofBytes=new Uint8Array(await exported.blob.arrayBuffer());
  const pdf=await run('PDFEngine.open(proofBytes)');
  const out=await pdf.render(0,1200);
- const actual=out.lines.map(q=>q.text).join(' ').replace(/\s+/gu,'');
- assert(actual.includes('Проверкаабзаца'));assert(actual.includes('Третиймаршрут'));
- assert(actual.includes('Сюжетглавы'));assert.equal(out.images.length,2);
+ // PDF extraction sorts the whole sheet by y. A line from the facing
+ // page can sit between the two lines of a single edited phrase.
+ const actual=side=>out.lines.filter(q=>+(q.x>=.5)===side).map(q=>q.text).join(' ').replace(/\s+/gu,'');
+ assert(actual(0).includes('Проверкаабзаца'));assert(actual(1).includes('Третиймаршрут'));
+ assert(actual(1).includes('Сюжетглавы'));assert.equal(out.images.length,2);
  console.log('Повторное открытие проекта, проверка заменённых фраз в PDF и двух снимков пройдены');
  await pdf.close();assert.deepEqual(bad,[]);process.exit(0)
 })().catch(e=>{console.error(String(e.stack).slice(-850));process.exit(1)})

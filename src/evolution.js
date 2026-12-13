@@ -103,7 +103,7 @@ function evolutionOrigin(u,buf,clear){
  return entry.source
 }
 function evolutionScene(u,buf,scene,clear=false){
- if(!scene||!buf?.input||u.alt?.book)return scene;
+ if(!scene||!buf?.input||u.alt?.book&&!u.alt.fault)return scene;
  const book=evolutionRules(u);
  if(!book||!Object.keys(book).length)return scene;
  const main=evolutionLayers(u.s,book);
