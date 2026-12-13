@@ -16,7 +16,7 @@ const fixed=(before,after,points)=>{
   const r=after.items[i],j=+(q.x+q.w*.5>=.5);
   if(q.type!=='text')return;
   assert.equal(q.text,r.text);assert.equal(q.uid,r.uid);assert.equal(q.readForm,r.readForm);
-  if(!points[j]||!['body','note'].includes(q.role)){assert.deepStrictEqual(geometry(r),geometry(q));return}
+  if(!points[j]||q.role!=='body'){assert.deepStrictEqual(geometry(r),geometry(q));return}
   close(r.px*after.h,points[j]);close(q.baseline,r.baseline);assert.equal(q.angle,r.angle);
   if(q.align==='left')close(q.x,r.x);
   touched[j]++
@@ -26,8 +26,7 @@ const fixed=(before,after,points)=>{
 const inspect=id=>run("inspectAt11(0,0,"+JSON.stringify(id)+")");
 (async()=>{
  await ready();
- // The body-only option preserves display lettering and the graphic layers.
- const display=sel('#allType13');display.checked=false;display.onchange({target:display});
+ assert(!sel('#allType13'));
  const keys=[],angles=[],places=[],crops=[];
  for(let i=0;i<12;i++){
   tap('#shuffleLayout');

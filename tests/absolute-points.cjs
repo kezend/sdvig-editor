@@ -5,11 +5,14 @@ const inspect=id=>run('inspectAt11(0,0,'+JSON.stringify(id)+')');
 const near=(a,b,tol=.00001)=>assert(Math.abs(a-b)<tol,a+' vs '+b);
 const actual=id=>{const s=scene();return s.items.find(q=>q.uid===id).px*s.h};
 const printed=q=>q.type==='text'&&q.text?.trim()&&!q.generated&&!q.locked&&!q.pinned&&!q.bookFurniture&&q.role!=='folio';
-function checkAll(s,n){
+function checkAll(s,n,before){
  const rows=s.items.filter(printed);
  assert(rows.some(q=>q.role==='head'));assert(rows.some(q=>q.role==='accent'));
- for(const q of rows)near(q.px*s.h,n);
- return rows
+ const body=rows.filter(q=>['body','manual'].includes(q.role));
+ for(const q of body)near(q.px*s.h,n);
+ const protectedRows=v=>v.items.filter(q=>printed(q)&&!['body','manual'].includes(q.role));
+ assert.deepStrictEqual(protectedRows(s),protectedRows(before));
+ return body
 }
 (async()=>{
  await ready();
@@ -28,9 +31,9 @@ function checkAll(s,n){
   })
  }
  tap('#ipUndo11');near(actual(id),item.px*before.h);tap('#doneObj');
- input('#uniformPt13',11);checkAll(scene(),11);
- input('#uniformPt13',17);const all=checkAll(scene(),17);
- assert(all.length>100);assert.deepEqual(group(scene()).map(text),group(before).map(text));
+ input('#uniformPt13',11);checkAll(scene(),11,before);
+ input('#uniformPt13',17);const all=checkAll(scene(),17,before);
+ assert(all.length>=3);assert.deepEqual(group(scene()).map(text),group(before).map(text));
  inspect(id);near(+sel('#ip11_size').value,17);input('#ip11_size',11);near(actual(id),11);
  tap('#ipLine11');input('#linePt13',18.25);near(actual(id),18.25);
  const other=scene().items.find(q=>q.uid!==id&&q.role==='body'&&!q.uid.startsWith(key));
@@ -39,7 +42,7 @@ function checkAll(s,n){
  run('activateObjects(true)');tap('#textAdd');input('#words','Дополнительная строка');
  input('#linePt13',13.5);const extra=run('selection.lockId');near(actual(extra),13.5);
  tap('#doneObj');
- input('#uniformPt13',17);checkAll(scene(),17);
+ input('#uniformPt13',17);checkAll(scene(),17,before);
  tap('#uniformBody');near(actual(extra),13.5);near(actual(id),18.25);
  run('globalThis.pointFile13=projectData()');
  await run("loadFiles([{name:'Point.sdvig',arrayBuffer:async()=>new Uint8Array(pointFile13).buffer}],false,false,true)");

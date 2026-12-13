@@ -167,7 +167,7 @@ function renderRowPanel12(o,props){
   number('ip11_tracking','Межбуквенное, %',first.tracking*100,-18,130)+
   select('ipAlign11','Выравнивание',[['keep','Как на листе'],['left','Слева'],['center','По центру'],['right','Справа']],'keep')+'</div>';
  const copy=$('#ipCopy11');copy.value=o.text;
- textPanel12(o,props,copy);
+ textPanel12(o,props,copy);textStyles14(o,props);
  let last=null;
  const count=()=>{$('#rowCount12').textContent='Строк в абзаце · '+rows.length};
  function change(input,fn){

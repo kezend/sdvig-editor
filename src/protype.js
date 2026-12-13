@@ -5,9 +5,9 @@ function proStyle(raw={}){
  const num=(k,a,b,f)=>Number.isFinite(raw[k])?clamp(raw[k],a,b):f;
  const font=k=>families.includes(raw[k])?raw[k]:'';
  const axes={};for(const [k,v] of Object.entries(raw.axes||{}))if(/^[ -~]{4}$/.test(k)&&Number.isFinite(v))axes[k]=v;
- return {font:font('font'),sourceFont:font('sourceFont'),axes,weight:num('weight',0,1000,0),pt:num('pt',0,560,0),
+ return {font:font('font'),sourceFont:font('sourceFont'),axes,weight:num('weight',0,1000,0),pt:num('pt',0,640,0),
   ink:/^#[0-9a-f]{6}$/i.test(raw.ink)?raw.ink:'',width:num('width',15,320,100),height:num('height',15,320,100),
-  leading:num('leading',0,300,0),track:num('track',-40,150,0),grid:num('grid',0,120,0),
+  leading:num('leading',0,360,0),track:num('track',-40,150,0),grid:num('grid',0,120,0),
   optical:num('optical',0,160,0),indent:num('indent',-120,120,0),hyphen:!!raw.hyphen,caption:!!raw.caption,
   align:['left','right','center','justify'].includes(raw.align)?raw.align:''}
 }
@@ -32,7 +32,8 @@ function readProType(a){
   const keys=Array.isArray(t.keys)?t.keys.filter(k=>typeof k==='string').map(k=>k.slice(0,200)):null;
   const role=['all','body','head','note','accent','keys'].includes(t.role)?t.role:'keys';
   if(role==='keys'&&!keys?.length)continue;
-  rules.push({role,keys,style:proStyle(t.style),...(validStyleId11(t.styleId)?{styleId:t.styleId}:t.detached?{detached:true}:{}),word:typeof t.word==='string'?t.word.slice(0,140):''})
+  rules.push({role,keys,style:proStyle(t.style),
+   ...(Number.isSafeInteger(t.direct14)&&t.direct14>0&&t.direct14<1e12?{direct14:t.direct14}:{}),...(validStyleId11(t.styleId)?{styleId:t.styleId}:t.detached?{detached:true}:{}),word:typeof t.word==='string'?t.word.slice(0,140):''})
  }
  for(const [k,v] of Object.entries(a.pairs||{})){
   if(!v?.text||typeof v.text!=='string'||k.length>200||!k.includes('@')&&!k.includes('#'))continue;
@@ -75,8 +76,12 @@ function rebaseStyle11(u,master,next){
  for(const node of styleNodes11(u)){
   const p=node.proType;
   if(!p?.rules.some(r=>r.styleId===master.id))continue;
-  node.proType={...p,rules:p.rules.map(t=>t.styleId===master.id?
-   {...t,style:proStyle({...next,...styleDiff11(t.style,master.style)})}:t)}
+  node.proType={...p,rules:p.rules.map(t=>{
+   if(t.styleId!==master.id)return t;
+   const rule={...t,style:proStyle({...next,...styleDiff11(t.style,master.style)})};
+   if(rule.direct14&&!simpleStyle14(rule.style))delete rule.direct14;
+   return rule
+  })}
  }
 }
 // Split a multi-paragraph selector when only part of it is reassigned.
@@ -101,7 +106,7 @@ function proSet(u,rule,remove=false){
  const rows=proWithout11(a.rules,rule);
  if(!remove)rows.push(rule);
  const result=readProType({rules:rows,pairs:a.pairs});
- if(result){u.s.keep=true;u.proType=result}else delete u.proType
+ if(result){if(!rule.direct14)u.s.keep=true;u.proType=result}else delete u.proType
 }
 function proOwn(u,q){
  if(!u.prev)return u.proType;
@@ -137,7 +142,8 @@ function proEffective11(u,q,t){
 }
 function proMatch(u,q){
  if(q.type!=='text'||q.locked||q.bookFurniture||q.timelineAnchor||!q.uid||!q.text||!q.px)return null;
- return proEffective11(u,q,proRule11(u,q))
+ const rule=proRule11(u,q);
+ return rule?.direct14?null:proEffective11(u,q,rule)
 }
 function proHyphens(word){
  // Conservative syllable boundaries. Keep acronyms, digits, URLs and
@@ -185,8 +191,12 @@ function proWrapped(rows,scale){
  }
  return output.length===rows.length&&output.some(q=>q.endsWith('-'))?output:null
 }
+function needsProLayout14(u){
+ return styleNodes11(u).some(node=>node.proType&&(
+  node.proType.rules.some(t=>!t.direct14)||Object.keys(node.proType.pairs).length))
+}
 function proScene(u,buf,scene){
- if(!scene||!(u.proType||u.prev?.some(a=>a.proType)))return scene;
+ if(!scene||!needsProLayout14(u))return scene;
  const updated=new Map(),H=scene.h,W=scene.w;
  const items=scene.items.map(q=>{
   const s=proMatch(u,q);if(!s)return q;
@@ -204,7 +214,7 @@ function proScene(u,buf,scene){
  return {...scene,items}
 }
 function proFinish(u,buf,scene){
- if(!scene||!(u.proType||u.prev?.some(a=>a.proType)))return scene;
+ if(!scene||!needsProLayout14(u))return scene;
  const W=scene.w,H=scene.h,byKey=new Map(),byUID=new Map(),split=scene.fold||.5;
  const objects=scene.items.map(q=>{
   if(q.locked||q.background||q.timelineAnchor||q.bookFurniture||!q.uid||!proOwn(u,q))return q;
@@ -306,3 +316,55 @@ function proFinish(u,buf,scene){
  return {...scene,items,stock,proReport:{links,hyphens}}
 }
 
+
+// Keep paragraph styles on the same shelf as the advanced type editor. An
+// inspector assignment runs after the composition, exactly like a point edit.
+// Thus a later page command only overrides the size, never the rest of a style.
+function simpleStyle14(style){
+ return !style.hyphen&&!style.caption&&!style.optical&&!style.grid&&!style.indent&&style.height===100
+}
+function hasDirect14(u){
+ return styleNodes11(u).some(node=>node.proType?.rules.some(t=>t.direct14))
+}
+function directRows14(u,list){
+ if(!hasDirect14(u))return;
+ const groups=new Map(),result=new Map();
+ for(const q of list){
+  if(q.type!=='text'||!q.uid||q.detached||!pointEligible13(u,q))continue;
+  const t=proRule11(u,q);
+  if(!t?.direct14)continue;
+  const k=[proKey(q),q.frameNo??'',q.side??''].join('/');
+  if(!groups.has(k))groups.set(k,{style:t.style,order:t.direct14,rows:[]});
+  groups.get(k).rows.push(q)
+ }
+ for(const {rows,style,order} of groups.values()){
+  rows.sort((a,b)=>(a.rowNo||0)-(b.rowNo||0));
+  let first,idx=0,previous;
+  for(const [i,q] of rows.entries()){
+   if(!previous||q.angle||previous.angle||q.baseline<previous.baseline||
+     q.baseline===previous.baseline&&q.uid!==previous.uid){first=q;idx=0}
+   else if(q.uid!==previous.uid)idx++;
+   result.set(q,{style,order,first,idx,last:i===rows.length-1});
+   previous=q
+  }
+ }
+ return result
+}
+function styledRun14(q,{style:s,first,idx,last},px,aspect){
+ const font=s.font||q.font,weight=s.weight||q.weight||400,tracking=s.track;
+ const gap=Object.values(q.gaps||{}).reduce((n,v)=>n+v/1000,0);
+ const sx=s.width/100,measure=copyMeasure(font,weight,tracking);
+ const advance=Math.max(.00001,(measure(q.text)+gap)*px*sx/aspect);
+ const align=s.align||q.align||'left',anchor=a=>a==='right'?1:a==='center'?.5:0;
+ const span=q.frameW??q.colW??q.w;
+ const justify=align==='justify'&&!last&&q.text.includes(' ')&&span>advance;
+ const w=justify?span:advance;
+ // Establish the alignment point in the destination, never in the source.
+ const move=align!==(q.align||'left')&&!q.angle;
+ const shift=move?(q.frameX??q.colX??q.x)-q.x+(span-w)*anchor(align):(q.w-w)*anchor(align);
+ const theta=(q.angle||0)*Math.PI/180;
+ const baseline=(s.leading?first.baseline+idx*px*s.leading/100:q.baseline)+shift*Math.sin(theta)*aspect;
+ return {...q,font,weight,bold:weight>=600,tracking,align,justify,color:s.ink||q.color,customInk:!!s.ink||q.customInk,
+  px,fontSize:px,sx,w,h:1.06*px,baseline,y:baseline-.82*px,x:q.x+shift*Math.cos(theta),
+  printLeading:s.leading||q.printLeading,pointSized13:true}
+}

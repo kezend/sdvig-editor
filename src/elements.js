@@ -184,6 +184,7 @@ function renderProps(){
  };
  if(txt){
   textPanel12(o,props,$('#objectLayout'));
+  if(!o.liveId||o.freeLine)textStyles14(o,props);
   const words=$('#words');
   const gapCount=()=>{$('#gapCount').textContent=Object.keys(o.gaps||{}).length||''};
   $('#objectLayout').hidden=o.liveRole==='accent'||!o.source||!!o.freeLine;
@@ -203,7 +204,7 @@ function renderProps(){
    o.text=words.value;fitLoose12(o);propPosition();gapCount();refreshLayers();requestPaint();markBox(o)
   };words.onblur=()=>textEdit=false;
   for(let [id,key] of [['font','font'],['align','align'],['objColor','color'],['autoFit','fit'],['bold','bold']]){
-   $('#'+id).onchange=e=>changeElement(a=>{textMode(a);if(key==='color')a.customInk=true;a[key]=e.target.type==='checkbox'?e.target.checked:e.target.value;if(key==='fit'&&a.fit)resetTypePoint13(current(),a.liveId||a.lockId);fitLoose12(a);propPosition()})
+   $('#'+id).onchange=e=>changeElement(a=>{textMode(a);if(key==='color')a.customInk=true;if(key==='bold')delete a.weight14;a[key]=e.target.type==='checkbox'?e.target.checked:e.target.value;if(key==='fit'&&a.fit)resetTypePoint13(current(),a.liveId||a.lockId);fitLoose12(a);propPosition()})
   }
   click('#asOther',()=>imagePick('replace'))
  }else{

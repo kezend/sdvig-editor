@@ -134,7 +134,7 @@ function joinSelection12(){
 function fitLoose12(o){
  if(!(o?.freeLine||o?.lineSet||o?.paragraph12)||!o.rewrite||o.fit)return;
  const page=baseSize(current()),font=({sans:'Onest',mono:'JetBrains Mono',serif:'Literata'})[o.font]||o.font;
- const measure=copyMeasure(font,o.bold?700:400,o.tracking*100);
+ const measure=copyMeasure(font,o.weight14||(o.bold?700:400),o.tracking*100);
  const gaps=Object.values(o.gaps||{}).reduce((n,v)=>n+v/1000,0);
  o.w=Math.max(.0001,(measure(o.text)+gaps)*o.size*page.h/page.w);
  o.h=o.size*1.06

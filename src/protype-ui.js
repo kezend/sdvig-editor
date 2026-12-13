@@ -74,10 +74,10 @@ async function openProType(focus){
   '<div class="ptCols" id="ptNameRow" hidden><input type="text" id="ptName" placeholder="Название стиля" maxlength="72"><button id="ptStore" class="soft">Сохранить</button></div>'+
   '<hr>'+cols(select('ptFamily','Шрифт',[['','Как в макете'],...families.map(v=>[v,v])],''),select('ptWeight','Вес',[[0,'Как в макете'],...[100,200,300,400,500,600,700,800,900].map(n=>[n,n])],0))+
   fontPickerMarkup('ptUpload','Загрузить шрифт')+'<div id="ptAxes" hidden></div><div id="ptSample">Сдвиг Аа 0123</div>'+
-  cols(n('ptSize','Кегль, пт',0,0,560,.5),n('ptTracking','Трекинг, %',0,-40,150,.1),
+  cols(n('ptSize','Кегль, пт',0,0,640,.5),n('ptTracking','Трекинг, %',0,-40,150,.1),
    field('ptInk','Цвет','<div class="flex"><input type="checkbox" id="ptTint" aria-label="Изменить цвет"><input type="color" id="ptInk" value="#17171a"></div>'))+
   cols(n('ptWidth','Ширина, %',100,15,320,1),n('ptHeight','Высота, %',100,15,320,1))+
-  '<div class="form" id="ptParagraph">'+cols(n('ptLeading','Интерлиньяж, %',0,0,300,1),n('ptIndent','Отступ, мм',0,-120,120,.5))+
+  '<div class="form" id="ptParagraph">'+cols(n('ptLeading','Интерлиньяж, %',0,0,360,1),n('ptIndent','Отступ, мм',0,-120,120,.5))+
   select('ptAlign','Выравнивание',[['','Как в макете'],['left','Слева'],['center','По центру'],['right','Справа'],['justify','По ширине']],'')+
   cols(n('ptGrid','Базовая сетка, пт',0,0,120,.5),n('ptOptical','Вынос знаков, %',0,0,160,1))+
   check('ptHyph','Переносы русских слов')+check('ptAttach','Связать подписи с фото')+'</div>'+
@@ -125,7 +125,10 @@ async function openProType(focus){
   cfg=proStyle({...props,font:family,sourceFont:source?.family||'',axes,align:get('Align').value,
     ink:get('Tint').checked?get('Ink').value:'',hyphen:get('Hyph').checked,caption:get('Attach').checked});
   if(source&&Number.isFinite(axes.wght))cfg.weight=Math.round(axes.wght);
-  return {style:cfg,keys:get('Role').value==='keys'?[...chosen]:null,role:get('Role').value,word:mode==='char'?get('Word').value:''}
+  const keys=get('Role').value==='keys'?[...chosen]:null;
+  const direct=mode==='para'&&keys?.length===1&&proRule11(u,{uid:keys[0]})?.direct14;
+  return {style:cfg,keys,role:get('Role').value,word:mode==='char'?get('Word').value:'',
+   ...(direct&&simpleStyle14(cfg)?{direct14:nextPointOrder13(u)}:{})}
  }
  function fontOptions(){
   const v=get('Family').value;

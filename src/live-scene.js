@@ -111,7 +111,7 @@ function liveApplyEdits(input,objects,page,u){
    add.push({...moved,manual:true,angle:(source.angle||0)+(o.angle||0),opacity});
    continue
   }
-  const font=families.includes(o.font)?o.font:'Onest',weight=o.bold?700:400;
+  const font=families.includes(o.font)?o.font:'Onest',weight=o.weight14||(o.bold?700:400);
   const txt=String(o.directText&&source?.glueMoved?source.text:o.text||''),lines=txt.replace(/\r/g,'').split('\n'),tracking=(o.tracking||0)*100;
   const measure=copyMeasure(font,weight,tracking);
   const widths=lines.map(t=>measure(t)),lead=o.leading||1.12;
@@ -489,8 +489,7 @@ function baseLiveScene(u,buf,clear=false){
  const seam=fold||(u.spread?(left+W*.5)/size.w:0);
  return {...size,items:inkScene(surface.concat(fitted),u,seam,size.w/size.h),stock,fold,spine13:seam}
 }
-function liveTargets(u,buf){
- const scene=liveScene(u,buf);
+function liveTargets(u,buf,scene=liveScene(u,buf)){
  if(!scene)return null;
  const a=baseSize(u);
  return scene.stock.filter(o=>o.uid&&['image','text'].includes(o.type)).map(o=>liveTarget(o,a.w/a.h))

@@ -298,12 +298,14 @@ function placeStories(buf,u,g,W,H){
   const level=typeof stageAmount==='function'?stageAmount(s):clamp((s.power??100)/100,0,2);
   const style=typeof stageReadState==='function'?stageReadState(s):s;
   const spec=bodyArea(style,override?null:side),width=w*ptW;
-  const plan=(!keepSource(s)||story.custom)&&story.paragraphs.length&&level>0&&readingOn(s)?flowLayout(story.paragraphs,{...s,bodyPt:pagePoint(u,i)??s.bodyPt,explicitPoint13:!!pagePoint(u,i),lockedLines:u.lockBook?.widows},spec,width,ptH):null;
+  const bodyOnly=story.custom&&story.paragraphs.every(p=>!p.heading&&!p.note);
+  const explicit=bodyOnly?pagePoint(u,i):null;
+  const plan=(!keepSource(s)||story.custom)&&story.paragraphs.length&&level>0&&readingOn(s)?flowLayout(story.paragraphs,{...s,bodyPt:explicit??s.bodyPt,explicitPoint13:!!explicit,lockedLines:u.lockBook?.widows},spec,width,ptH):null;
   const cut=side==null?1:gutter(u);
   const sourceBox=[ox+(i?cut*sw:0)-x*ptW,oy,sw*(i?1-cut:cut),sh];
-  return {spec,plan,w,x,override,side,s,level,sourceBox}
+  return {spec,plan,w,x,override,side,s,level,sourceBox,explicit}
  });
- const sync=!pagePoint(u,0)&&!pagePoint(u,1)&&u.s.syncSize!==false&&layouts.length===2&&layouts.every(l=>l.plan&&!l.override&&l.plan.pt>=8);
+ const sync=!layouts.some(l=>l.explicit)&&u.s.syncSize!==false&&layouts.length===2&&layouts.every(l=>l.plan&&!l.override&&l.plan.pt>=8);
  if(sync){
   const common=Math.min(...layouts.map(l=>l.plan.pt));
   for(let i=0;i<2;i++){

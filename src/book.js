@@ -287,8 +287,8 @@ click('#allstyles',async()=>{
  });
  $$('[data-tab]').forEach(b=>b.onclick=()=>show(+b.dataset.tab));show(5)
 });
-function spreadTargets(){
- if(typeof liveTargets==='function'){const actual=liveTargets(current(),buffer);if(actual)return actual}
+function spreadTargets(scene){
+ if(typeof liveTargets==='function'){const actual=liveTargets(current(),buffer,scene);if(actual)return actual}
  const u=current(),sides=spreadParts(u);
  const src=sourceEdition(u,buffer);
  const trace=(input,s,item)=>keepSource(s)?warpRegions(input,s,item):traceObjects(input,{...s,size:null,fit:'contain'});

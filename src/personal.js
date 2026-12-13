@@ -16,7 +16,7 @@ function pageStyle(u,j){
  return sideVisible(u,leaf)?leaf.s:u.s
 }
 function hasPersonalDesign(u){
- return !!(uniformOn(u)||hasTypePoints13(u)||u.itemPower||u.pageColors||u.prev?.some(c=>c.itemPower||c.pageColors))
+ return !!(uniformOn(u)||hasTypePoints13(u)||hasDirect14(u)||u.itemPower||u.pageColors||u.prev?.some(c=>c.itemPower||c.pageColors))
 }
 function readPersonalDesign(u,x){
  const order=n=>Number.isSafeInteger(n)&&n>=0&&n<1e12?n:1;
@@ -26,7 +26,7 @@ function readPersonalDesign(u,x){
  }
  if(Array.isArray(x.pointRules))for(const j of u.spread?[0,1]:[0]){
   const r=x.pointRules[j];
-  if(r)setPointRule13(u,j,{all:r.all===true,order:order(r.order)})
+  if(r)setPointRule13(u,j,{order:order(r.order)})
  }
  if(Array.isArray(x.pagePoints))for(const j of u.spread?[0,1]:[0]){
   if(Number.isFinite(x.pagePoints[j])){setPagePoint(u,j,x.pagePoints[j]);setUniform(u,j,'page')}
@@ -290,6 +290,7 @@ function setPointRule13(u,j,rule){
 function nextPointOrder13(u){
  let n=0;
  for(const leaf of [u,...(u.prev||[])]){
+  for(const rule of leaf.proType?.rules||[])if(rule.direct14)n=Math.max(n,rule.direct14);
   for(const entry of leaf.pointRules||[])if(entry)n=Math.max(n,entry.order);
   for(const entry of Object.values(leaf.typePoints||{}))n=Math.max(n,entry.order)
  }
@@ -357,22 +358,25 @@ function pointEligible13(u,q){
  if(q.role==='folio'||q.sourceRole==='folio'||q.sourceFolio&&/^[0-9IVX.\s–-]{1,8}$/u.test(q.text.trim()))return false;
  return !(q.uid&&isPinnedUid(u,q.uid))
 }
+// A converted or detached line retains its source role. Only new free text
+// without a source role is treated as regular body copy by default.
+function isBody14(q){
+ const plain=role=>role==='body'||role==='text'||role==='manual';
+ return plain(q.role)&&(!q.sourceRole||plain(q.sourceRole))
+}
 function nativePoints13(u,scene){
  const report=[{},{}],fold=scene.fold||gutter(u);
- for(const q of scene.items)if(pointEligible13(u,q)){
+ for(const q of scene.items)if(isBody14(q)&&pointEligible13(u,q)){
   const info=report[pointLeaf13(u,q,fold,scene.w/scene.h)];
-  const role=q.role==='manual'?q.sourceRole:q.role;
-  info.any=Math.min(info.any??Infinity,q.px*scene.h);
-  if(role==='body'||role==='note')info[role]=Math.min(info[role]??Infinity,q.px*scene.h)
+  info.min=Math.min(info.min??Infinity,q.px*scene.h)
  }
- for(const info of report)info.min=info.body??info.note;
  return report
 }
 function resolvePoints13(u,report){
  const shared=uniformMode(u,0)==='spread'&&uniformMode(u,1)==='spread'&&u.spread;
  const common=Math.min(...report.map(r=>r.min??Infinity));
  for(const [j,r] of report.entries()){
-  if(!uniformMode(u,j)||!r.min&&!(r.any&&pagePoint(u,j)&&pointRule13(u,j)?.all))continue;
+  if(!uniformMode(u,j)||!r.min)continue;
   r.pt=pagePoint(u,j)||(shared?common:r.min)
  }
 }
@@ -403,7 +407,7 @@ function sizePlate13(q,pairs,aspect){
  return {...q,x,y,w:Math.max(.00001,w),h:Math.max(.00001,h)}
 }
 function uniformScene(u,scene){
- if(!scene||!uniformOn(u)&&!hasTypePoints13(u))return scene;
+ if(!scene||!uniformOn(u)&&!hasTypePoints13(u)&&!hasDirect14(u))return scene;
  const report=nativePoints13(u,scene);
  resolvePoints13(u,report);
  const page=baseSize(u),[,,fw,fh]=containBox(page.w,page.h,scene.w,scene.h,u.s.fit==='cover'?'contain':u.s.fit);
@@ -411,18 +415,19 @@ function uniformScene(u,scene){
  function adjust(list,fold,W,H,screen){
   if(!list)return list;
   const pairs=new Map(),previous=new Map(),aspect=W/H;
+  const styles=directRows14(u,list);
   const sized=list.map(q=>{
    if(q.type!=='text')return q;
    let r=q;
    if(pointEligible13(u,q)){
     const j=pointLeaf13(u,q,fold,aspect),info=report[j];
-    const role=q.role==='manual'?q.sourceRole:q.role;
-    const rule=pointRule13(u,j),local=typePoint13(u,q.uid);
-    const basic=role==='body'||role==='note'&&(!info.body||pagePoint(u,j));
-    const pagePt=rule?.all||basic?info.pt:null;
-    const pt=local&&(!pagePt||local.order>(rule?.order||0))?local.pt:pagePt;
-    if(pt){
-     r=sizeRun13(q,pt/H,aspect);
+    const rule=pointRule13(u,j),local=typePoint13(u,q.uid),run=styles?.get(q);
+    const pagePt=isBody14(q)?info.pt:null;
+    let pt=pagePt,order=pt?rule?.order||0:-1;
+    if(local&&local.order>order){pt=local.pt;order=local.order}
+    if(run?.style.pt&&run.order>order)pt=run.style.pt;
+    if(pt||run){
+     r=run?styledRun14(q,run,pt?pt/H:q.px,aspect):sizeRun13(q,pt/H,aspect);
      if(screen){
       const b=liveBox(r,aspect),[l,t,w,h]=q.clip||[0,0,1,1];
       if(b.x<l-.0001||b.x+b.w>l+w+.0001||b.y<t-.0001||b.y+b.h>t+h+.0001||
@@ -455,7 +460,7 @@ function uniformStories(u,stories,layouts){
   if(!l.plan)continue;
   for(const f of l.plan.frames)for(const r of f.rows){
    const p=stories[j].paragraphs[r.q];
-   if(!p||!r.size||p.heading&&!pointRule13(u,j)?.all||p.note&&!pagePoint(u,j))continue;
+   if(!p||!r.size||p.heading||p.note)continue;
    report[j].min=Math.min(report[j].min??Infinity,r.size);
    rows.push({j,r,f,plan:l.plan})
   }

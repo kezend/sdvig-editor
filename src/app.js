@@ -809,6 +809,7 @@ async function loadFiles(files,add,isDemo,project){
     if(!state.editableType&&!x.story?.some(t=>typeof t==='string'))u.s.keep=true;
     if(Array.isArray(x.objects))u.objects=x.objects.map(o=>{
      if(!o||!['text','image'].includes(o.kind)||![o.x,o.y,o.w,o.h,o.alpha,o.angle,o.size,o.leading,o.gray,o.contrast,o.grain,o.panX,o.panY,o.crop,o.tracking].every(Number.isFinite)||Math.max(o.w,o.h)>10||o.w<=0||o.h<=0)throw Error('Ошибка элемента');
+     if(!Number.isFinite(o.weight14)||o.weight14<1||o.weight14>1000)delete o.weight14;
      if(o.asset&&!newAssets[o.asset])throw Error('Нет фото');
      if(!/^#[a-f0-9]{6}$/i.test(o.color))o.color='#19191a';
      if(!/^#[a-f0-9]{6}$/i.test(o.erase)&&!['auto','none'].includes(o.erase))o.erase='auto';

@@ -87,15 +87,17 @@ function moveParagraph11(o,dx,dy,base=paragraphSnapshot11(o),resize=false){
 }
 function refreshParagraph11(o){
  if(!o?.para11||o!==selection||!objectMode||!buffer)return;
- targets=spreadTargets().filter(a=>a.w>0&&a.h>0).sort((a,b)=>Number(a.role==='accent')-Number(b.role==='accent')||a.w*a.h-b.w*b.h);
+ const scene=liveScene(current(),buffer);
+ targets=spreadTargets(scene).filter(a=>a.w>0&&a.h>0).sort((a,b)=>Number(a.role==='accent')-Number(b.role==='accent')||a.w*a.h-b.w*b.h);
  const bounds=targets.filter(t=>t.liveId&&pinKey(t.liveId)===pinKey(o.liveId));
  if(bounds.length){
   Object.assign(o,blockEnvelope(bounds));markBox(o);
   const info=$('#ipSummary11');
   if(info){
    const over=o.x<-.0001||o.y<-.0001||o.x+o.w>1.0001||o.y+o.h>1.0001;
-   info.classList.toggle('ipWarn11',over);
-   info.textContent=over?'Часть текста выходит за обрез':bounds.length+' стр. · '+mm(baseSize(current()).w*o.w)+' × '+mm(baseSize(current()).h*o.h)+' мм'
+   const warning=over?'Часть текста выходит за обрез':paragraphWarning14(scene,o);
+   info.classList.toggle('ipWarn11',!!warning);
+   info.textContent=warning||bounds.length+' стр. · '+mm(baseSize(current()).w*o.w)+' × '+mm(baseSize(current()).h*o.h)+' мм'
   }
  }
 }
@@ -142,7 +144,7 @@ function renderParagraph11(o){
  const copy=hasLines?edit.lineCopy??joinBlockText(lines):edit?.text??joinBlockText(lines);
  const spec={...textMetrics(lines,block.role,baseSize(entry.leaf),entry.leaf.s),...edit};
  const group=pinKey(o.liveId);
- spec.size=displayedPoint13(unit,buffer,o.liveId,spec.size);
+ const direct=inspectStyle14(unit,o,spec,edit);
  const parts=[['size','Кегль, пт',1,640,.5],['leading','Интерлиньяж, %',50,360,1],['tracking','Межбуквенное, %',-18,130,.5],['width','Ширина, %',1,100,.5,100]];
  const ws=f=>typeFiles.filter(t=>t.family===f).map(t=>[t.weight,String(t.weight)]);
  const name=f=>families.includes(f)?f:'Onest';
@@ -156,9 +158,9 @@ function renderParagraph11(o){
   field('ipColor11','Цвет текста','<input id="ipColor11" type="color" value="'+(/^#[0-9a-f]{6}$/i.test(spec.color)?spec.color:'#171719')+'">')+'</div>'+
   '<button class="soft" id="ipLayout11">'+icon('grid',16)+'Композиции абзаца</button>'+
   '<button class="link" id="ipUndo11">Сбросить правки абзаца</button>';
- textPanel12(o,props,$('#ipCopy11'));
+ textPanel12(o,props,$('#ipCopy11'));textStyles14(o,props);
  const input=$('#ipCopy11');input.value=copy;
- const reset=$('#ipUndo11');reset.disabled=!edit&&!typePoint13(unit,o.liveId);
+ const reset=$('#ipUndo11');reset.disabled=!edit&&!direct&&!typePoint13(unit,o.liveId);
  let last=null;
  function repaint(keepFlow=false){
   if(!objectMode||selection!==o)return;
@@ -172,6 +174,9 @@ function renderParagraph11(o){
  function patch(el,changes){
   if(selection!==o||current()!==unit||lockedObject(o))return;
   if(last!==el){record();last=el;el.onblur=()=>last=null}
+  if(direct&&editStyle14(unit,direct,changes)){
+   reset.disabled=false;markEdit11(o);repaint(true);return
+  }
   if('size' in changes){
    setTypePoint13(unit,group,changes.size);
    reset.disabled=false;markEdit11(o);repaint(true);return
@@ -206,6 +211,7 @@ function renderParagraph11(o){
  reset.onclick=()=>{
   if(lockedObject(o)||reset.disabled)return;
   record();inspectorState11.pending=null;resetTypePoint13(unit,group,true);
+  if(direct)proSet(unit,direct,true);
   if(state.edit){
    entry.leaf.textEdits=entry.leaf.textEdits.filter(v=>v!==state.edit);
    if(!entry.leaf.textEdits.length)delete entry.leaf.textEdits

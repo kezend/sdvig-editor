@@ -19,7 +19,7 @@ function compare(base,after,pt){
    continue
   }
   const j=+(a.x+a.w/2>=(base.fold||.5));
-  if(!pt[j]||!['note','body'].includes(a.role)||a.pinned||a.locked||a.generated||a.sourceFolio){
+  if(!pt[j]||a.role!=='body'||a.pinned||a.locked||a.generated||a.sourceFolio){
    assert.deepStrictEqual(a,b);continue
   }
   counts[j]++;
@@ -31,8 +31,7 @@ function compare(base,after,pt){
 }
 (async()=>{
  await ready();
- // The body-only option preserves display lettering and the graphic layers.
- const display=sel('#allType13');display.checked=false;display.onchange({target:display});
+ assert(!sel('#allType13'));
  const orig=live();const settings=state();
  tap('#uniformBody');input('#uniformPt13','10,25');await frame();
  assert.deepEqual(values(),[10.25,10.25]);assert.equal(settings,state());
@@ -50,8 +49,13 @@ function compare(base,after,pt){
   check(0,true);assert(values()[0]>0);compare(base,live(),values());
   input('#sizePt0','8.5');const left=live();compare(base,left,[8.5,null]);
   check(1,true);input('#sizePt1','11,75');const both=live();
-  assert(compare(base,both,[8.5,11.75]).every(Boolean));assert.equal(before,state());
-  assert.deepEqual(both.readReport.map(x=>x.pt),[8.5,11.75]);
+  const changed=compare(base,both,[8.5,11.75]);
+  assert(changed.some(Boolean));assert.equal(before,state());
+  // The left side of the demo often contains only headings and notes.
+  for(const [j,n] of changed.entries()){
+   assert.equal(both.readReport[j].pt,n?[8.5,11.75][j]:base.readReport[j].pt);
+   assert.equal(!!both.pointReport13[j].min,!!n)
+  }
   input('#uniformPt13','12.5');assert.deepEqual(values(),[12.5,12.5]);
   assert.equal(sel('#uniformBody').getAttribute('aria-pressed'),'true');
   compare(base,live(),values());tap('#uniformBody');
