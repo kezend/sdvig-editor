@@ -1,0 +1,23 @@
+#stage.withMount11{padding-left:calc(var(--mount-width) + 10px);clip-path:inset(0 0 0 var(--mount-width))}
+#toolMount11[data-parked]::after{content:attr(data-parked);border-radius:8px;padding:1px 5px;color:white;background:var(--p);font-size:10px;font-variant-numeric:tabular-nums}
+#mount11{position:absolute;z-index:6;display:flex;flex-direction:column;min-width:0;gap:8px;padding:10px 8px;user-select:none;border-radius:16px;background:#ffffffdb;border:1px solid #fff;box-shadow:0 2px 8px #1e104205}
+#mount11 .row{gap:1px;padding-left:3px;font-size:13px}
+#mount11 strong{font-weight:550}
+#mount11 p{font-size:11px;line-height:1.3;text-align:center}
+#mount11 .icon{color:var(--muted)}
+#mount11 .soft{font-size:12px;min-height:30px;border-radius:9px}
+#mountList11{display:flex;flex:1;flex-direction:column;gap:9px;min-height:0;scrollbar-width:thin}
+.mountEmpty11{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;border:1px dashed #ceced7;flex:1;border-radius:10px;padding:9px;color:var(--muted);background-image:radial-gradient(#9b9caa26 .7px, transparent .75px);background-size:10px 10px}
+#mount11.canDrop11,#holder.canDrop11{outline:2px solid var(--p);outline-offset:1px}
+#mount11.canDrop11 .mountEmpty11{background-color:var(--pale);color:var(--p)}
+#mount11.canDrop11 p{color:var(--p)}
+.mountCard11{flex:none;overflow:hidden;border-radius:10px;border:1px solid var(--line);background:#fff}
+.mountCard11:hover{border-color:#baaefe}
+.mountMove11,.mountBack11{width:100%;font-size:11px;border-radius:0}
+.mountMove11{display:flex;cursor:grab;white-space:normal;text-align:left;padding:8px;touch-action:none;min-height:40px}
+.mountMove11 span{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;line-height:1.25}
+.mountMove11 img{display:block;max-width:100%;max-height:109px;object-fit:contain}
+.mountBack11{min-height:26px;color:var(--p);background:var(--soft);gap:3px}
+.mountMove11:hover,.mountBack11:hover{background:var(--pale)}
+#mountGhost11{position:fixed;pointer-events:none;z-index:110;left:0;top:0;display:flex;align-items:center;gap:7px;background:var(--p);padding:8px 12px;color:#fff;border-radius:10px;font-size:12px;box-shadow:0 5px 20px #2118452e}
+#mountGhost11 span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:175px}

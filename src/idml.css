@@ -1,0 +1,11 @@
+dialog.idmlDialog{width:min(490px,94vw)}
+#idmlPanel{display:grid;gap:14px;min-width:0}
+.ixLead{display:flex;gap:13px;align-items:center;background:var(--pale);color:var(--p);border-radius:15px;padding:14px 15px}
+.ixLead small{display:block;color:#58546f;font-size:12px;margin-top:3px}
+.ixLead strong{margin-left:auto;flex:none;font-size:12px;font-weight:500}
+#ixOptions{margin:0;border:none;padding:0;gap:11px;min-width:0;grid-template-columns:minmax(0,1fr)}
+#ixImageOptions{display:grid;gap:11px;background:var(--soft);border-radius:12px;padding:11px 14px}
+#ixImageOptions select{background:#fff}#ixStatus{color:var(--p)}
+#ixStatus:empty{display:none}#ixProgress{width:100%;accent-color:var(--p)}
+#ixBuild{min-height:41px;flex:1}#ixClose{min-height:41px}
+@media(max-width:420px){.ixLead svg{display:none}.ixLead{padding:11px}.ixLead small{max-width:156px}#ixBuild{font-size:12px}}

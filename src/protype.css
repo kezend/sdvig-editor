@@ -1,0 +1,46 @@
+dialog.ptModal{width:min(1240px,96vw);max-height:95dvh}
+#proType{display:grid;grid-template-columns:minmax(0,1fr) minmax(354px,33%);gap:19px;height:min(78dvh,865px)}
+#ptRight,#ptPreview{display:flex;flex-direction:column;min-height:0;min-width:0;gap:12px}
+#ptPreview{border-radius:17px;background:var(--bg);padding:15px}
+#ptPreview .row{flex:none;gap:9px}
+#ptInfo{font-size:13px}
+#ptScroll{flex:1;overflow:auto;display:flex;min-height:0;overscroll-behavior:contain;scrollbar-width:thin}
+#ptCanvas{margin:auto;position:relative;flex:none;box-shadow:0 3px 12px #1b183116;background:white}
+#ptCanvas img{display:block;width:100%}
+#ptCanvas #ptHit,#ptCanvas #ptGuide{position:absolute;inset:0;overflow:hidden}
+#ptHit button{min-height:0;min-width:0;padding:0;border-radius:1px;position:absolute;border:0}
+#ptHit button:is(:hover,.picked){background:#6046ee22;box-shadow:inset 0 0 0 1px #6046ee99}
+#ptHit button.picked{background:#6046ee30}
+#ptPreview p,#ptStatus,#ptBody p{font-size:12px}
+#ptModes button{flex:1}
+#ptBody{overflow:auto;min-height:0;grid-template-columns:minmax(0,1fr);align-content:start;gap:12px;padding-right:9px;padding-bottom:4px;overscroll-behavior:contain}
+#ptBody .field,#ptBody select,#ptBody input:not([type=checkbox]){min-width:0;width:100%}
+#ptRight .ptCols{display:flex;align-items:flex-end;gap:9px}
+#ptRight .ptCols>*{flex:1;min-width:0}
+#ptRight .ptCols button{height:39px}
+#ptRight .field span{font-size:12px}
+#ptRight input[type=color]{height:38px}
+#ptSample{background:var(--soft);padding:13px;border-radius:13px;line-height:1.3;overflow:hidden;white-space:nowrap}
+#ptAxes label{display:grid;grid-template-columns:1fr auto;gap:5px;margin-bottom:8px}
+#ptAxes input{grid-column:span 2}
+#ptAxes output{font-variant-numeric:tabular-nums;color:var(--p)}
+#ptAxes small{color:var(--muted)}
+#ptStatus:empty{display:none}
+#ptStatus{color:#995126}
+#pairBubble{position:fixed;pointer-events:none;border-radius:8px;background:#19191d;color:white;z-index:99;padding:7px 12px;font-variant-numeric:tabular-nums}
+#ptRight>#ptModes,#ptRight>.ptCols{flex:none}
+#ptBody>.ptCols>#ptSave,#ptNameRow>#ptStore{flex:none}
+#indesignLink{color:var(--p)}
+#proShortcut{color:var(--p);background:var(--pale);margin-right:12px}
+@media(max-width:800px){#proType{display:flex;flex-direction:column;height:auto}#ptPreview{min-height:245px;height:45dvh}#ptBody{overflow:visible;padding:0}#ptPreview{position:sticky;top:0;z-index:4}#ptPreview p{display:none}#ptScroll{min-height:145px}#proShortcut{font-size:12px;margin:0}}
+@media(max-width:460px){#ptRight .ptCols button{padding-inline:6px;font-size:12px}#ptRight .field span{font-size:11px}}
+
+#ptLinkCard{background:var(--pale);color:var(--p);padding:10px 12px;border-radius:12px;font-size:12px;display:grid;gap:5px}
+#ptLinkedCount{font-weight:500}
+#ptLinkCard small{color:#504978;font-size:11.5px;line-height:1.32}
+.ptLinkRow{display:flex;align-items:center;flex-wrap:wrap;gap:4px 9px}
+.ptLinkRow .link{color:var(--p);padding:1px 0;font-size:12px;font-weight:500;min-height:20px}
+.ptLinkRow .link:hover{text-decoration:underline}
+.ptInspect11{width:100%;color:var(--p);background:var(--pale);text-align:left}
+.ptInspect11 span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ptLinkCard[hidden]{display:none}

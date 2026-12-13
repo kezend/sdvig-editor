@@ -1,0 +1,60 @@
+'use strict';
+// Render a complete outside cover, then open the PDF in PDF.js. This tests
+// both the physical geometry and searchable spine/cover lettering.
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const {PDFEngine,createCanvas}=require('./runtime.cjs');
+vm.runInThisContext(fs.readFileSync('vendor/pdf-lib.js','utf8'));
+globalThis.fflate=require('../vendor/zip.js');
+const html=fs.readFileSync('Sdvig.html','utf8');
+const js=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
+vm.runInThisContext(js.slice(0,js.indexOf('const $=s=>document.querySelector(')));
+const near=(actual,expected)=>assert(Math.abs(actual-expected)<.00001,'Expected '+expected+', found '+actual);
+const unit={part:{w:pts(296),h:pts(210),i:0,d:0},s:fresh(),spread:true};
+(async()=>{
+ const s=jacketDefaults(unit,'Montage.pdf',pressSettings());
+ assert.deepEqual(jacketBookSize(unit),[148,210]);
+ assert.deepEqual(jacketBookSize({...unit,spread:false}),[296,210]);
+ assert.deepEqual(jacketBookSize({...unit,s:{...unit.s,size:[350,230]}}),[175,230]);
+ assert.equal(jacketSettings(null),null);
+ const safe=jacketSettings({...s,width:-5,height:NaN,tint:'red',photos:{front:{asset:'__proto__'}}});
+ assert.equal(safe.width,20);assert.equal(safe.height,210);assert.equal(safe.tint,s.tint);assert.deepEqual(safe.photos,{});
+ const photo=createCanvas(520,760),ctx=photo.getContext('2d');
+ ctx.fillStyle='#12b682';ctx.fillRect(0,0,520,760);
+ Object.assign(s,{left:60,right:65,spine:13.5,marks:true,folds:true});
+ s.photos.back={asset:'img123',x:20,y:40,fit:'cover',zoom:105};
+ s.text.back.text='Оборот книги';s.text.spine.text='Сдвиг';s.text.right.text='Правый клапан';
+ const job=jacketScene(s,{img123:photo},pressSettings());
+ assert.deepEqual(job.errors,[]);
+ assert(job.warnings.some(m=>m.includes('ppi')));
+ assert.equal(job.plan.folds.length,4);assert.equal(job.plan.box.marks.length,16);
+ assert.equal(job.scene.items.find(q=>q.jacketKey==='spine').angle,90);
+ assert.equal(job.scene.items.find(q=>q.type==='image').bitmap,photo);
+ assert.equal(job.scene.items.find(q=>q.type==='image').bitmap.width,520);
+ const blob=await jacketPDF(s,{img123:photo},pressSettings());
+ const result=await blob.arrayBuffer(),pdf=await PDFLib.PDFDocument.load(result),engine=await PDFEngine.open(new Uint8Array(result));
+ assert.equal(pdf.getPageCount(),1);assert.equal(engine.count,1);
+ const page=pdf.getPage(0),width=148*2+60+65+13.5;
+ const trim=page.getTrimBox(),media=page.getMediaBox(),bleed=page.getBleedBox();
+ near(trim.width,pts(width));near(trim.height,pts(210));
+ near(bleed.width,pts(width+6));near(bleed.height,pts(216));
+ near(media.width,pts(width+22));near(media.height,pts(232));
+ near(trim.x,pts(11));near(trim.y,pts(11));
+ const text=(await engine.lines(0)).map(q=>q.text).join('').replace(/\s+/g,'');
+ for(const word of ['Обороткниги','Правыйклапан','Сдвиг','Генеративныйдизайн'])assert(text.includes(word),text);
+ const out=await engine.render(0,1690,{previewOnly:true});
+ const pixel=out.canvas.getContext('2d').getImageData(Math.round(out.canvas.width*(60+55+11)/(width+22)),Math.round(out.canvas.height*.25),1,1).data;
+ assert(Math.abs(pixel[1]-182)<=3,'Uploaded photo was not present on back');
+ await engine.close();
+ const off=jacketScene({...s,left:0,right:0,spine:0,marks:false,folds:false,photos:{},motif:'off'});
+ assert.equal(off.plan.parts.length,2);assert.equal(off.plan.box.marks.length,0);assert.equal(off.plan.folds.length,1);
+ assert(!off.scene.items.some(q=>q.jacketKey==='spine'||q.jacketKey==='right'||q.type==='line'));
+ assert.equal(jacketScene({...s,reverse:true},{img123:photo}).scene.items.find(q=>q.jacketKey==='spine').angle,-90);
+ const fold=jacketScene({...s,marks:false,folds:true,photos:{}});
+ assert.equal(fold.plan.box.marks.length,8);
+ const bad=jacketScene({...s,margin:86});
+ assert(bad.errors.length>=2);await assert.rejects(()=>jacketPDF({...s,margin:86},{}));
+ const fit=jacketSettings(s);fit.text.front.size=500;
+ assert(jacketScene(fit,{img123:photo}).sizeMap.front<500);
+ assert.equal(job.scene.items.filter(q=>q.type==='line').length,32);
+ console.log('Jacket geometry, flaps, spine direction, live PDF type, source photo, fold marks, validation and fitting verified')
+})().catch(e=>{console.error(e.stack?.slice(-1300));process.exitCode=1})

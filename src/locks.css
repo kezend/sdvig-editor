@@ -1,0 +1,18 @@
+.lockMuted{opacity:.48}
+#lockPage[aria-pressed="true"],.cardFoot .cardLock[aria-pressed="true"],#layerChoices [data-pin-layer][aria-pressed="true"]{color:var(--p);background:var(--pale)}
+.card:has(.cardLock){position:relative}
+.cardFoot .cardLock{position:absolute;top:14px;right:14px;min-width:30px;min-height:30px;background:white;border-radius:9px;box-shadow:0 1px 7px #19162612;border:1px solid #1916260b}
+.cardFoot .cardLock:not([aria-pressed="true"]){opacity:0}
+.card:hover .cardFoot .cardLock,.cardFoot .cardLock:focus-visible{opacity:1}
+@media(hover:none){.cardFoot .cardLock:not([aria-pressed="true"]){opacity:1}}
+.pinRow{display:flex;gap:4px;align-items:center}
+#layerChoices .pinRow button[data-layer-row]{flex:1;min-width:0}
+#layerChoices button[data-pin-layer]{flex:none;justify-content:center;min-height:36px;width:36px;padding:0;border:none;border-radius:10px}
+#layerChoices button[data-pin-layer] svg{color:inherit}
+#lockTools{display:grid;gap:10px}
+#lockTools h3{margin:12px 0 0}
+#lockTools p{margin:0;line-height:1.45}
+#lockTools .lockLine{display:flex;gap:6px;align-items:center}
+.lockLine span{flex:1;min-width:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.lockLine small{display:block;color:var(--muted)}
+.lockedList{max-height:165px;display:grid;gap:6px}

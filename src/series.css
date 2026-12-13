@@ -1,0 +1,66 @@
+dialog.seriesDialog{width:706px;padding:22px 24px 24px;overscroll-behavior:contain}
+#seriesForm{gap:15px;min-width:0;grid-template-columns:minmax(0,1fr)}
+#seriesPreview{display:flex;gap:10px;justify-content:center}
+#seriesPreview:empty{display:none}
+.seriesCard{flex:1;min-width:0;max-width:300px}
+.seriesSample{height:clamp(110px,20vh,184px);padding:10px;background:var(--soft);border-radius:14px;display:grid;place-items:center;grid-template:100% / 100%;font-size:12px;color:var(--muted);text-align:center}
+.seriesSample img{display:block;max-width:100%;max-height:100%;box-shadow:0 2px 6px #1a182517;object-fit:contain}
+.seriesCaption{font-size:12px;display:flex;align-items:center;justify-content:space-between;margin:7px 3px 0;gap:4px;font-variant-numeric:tabular-nums}
+.seriesCaption b{font-weight:550;color:var(--p);background:var(--pale);padding:2px 7px;border-radius:8px}
+#seriesInfo{font-size:12px;color:var(--muted);margin-top:-4px}
+.seriesColumns{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:12px;min-width:0}
+.seriesColumns .field{min-width:0}.seriesColumns input,.seriesColumns select{width:100%}
+.seriesChecks{display:flex;flex-wrap:wrap;gap:11px 23px}
+.seriesActions{border-top:1px solid var(--line);padding-top:16px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+.seriesActions p{font-size:12px;max-width:360px}.seriesActions button{padding:0 21px}
+@media(max-width:550px){
+ dialog.seriesDialog{padding:16px}
+ #seriesForm{gap:12px}
+ #seriesPreview{gap:6px}
+ .seriesSample{height:105px;padding:5px;border-radius:10px}
+ .seriesCaption{font-size:11px;flex-direction:column}
+ .seriesColumns{gap:9px}
+ #seriesForm .seriesColumns:has(select){grid-auto-flow:row}
+ .seriesActions{flex-direction:column;gap:10px;align-items:stretch}
+ .seriesActions p{max-width:none}
+}
+
+.seriesStatus,.curveTop,.curveActions,.curveScale{display:flex;align-items:center;gap:10px}
+.seriesStatus{justify-content:space-between;margin-top:-4px}
+.seriesStatus #seriesInfo{margin:0}
+#curveSwitch,#curveAdd,#curveCycle{color:var(--p);background:var(--pale);border-radius:10px;font-size:13px;min-height:32px;padding:0 11px}
+#curveSwitch:hover,#curveAdd:hover,#curveCycle:hover{background:#e0dbff}
+#curveSwitch[aria-pressed=true]{color:white;background:var(--p)}
+#seriesForm.withIntervals{gap:13px}
+.withIntervals .seriesSample{height:clamp(82px,14vh,130px);padding:6px}
+.withIntervals .seriesActions{position:sticky;bottom:-24px;padding:10px 0 15px;margin-bottom:-10px;background:white;box-shadow:0 -8px 12px #ffffffd9}
+#intervalPanel{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;background:#f6f6f9;border:1px solid #eeeef3;padding:14px;border-radius:17px}
+.curveTop h3{margin-right:auto}
+#curveCycle{background:white}
+#curveGraph{background:#eae9f1;height:54px;position:relative;border-radius:8px;overflow:hidden;cursor:crosshair}
+#curveGraph svg{display:block;width:100%;height:100%;fill:#7d68f8}
+#curveGraph:hover:not(:empty):after{content:"";position:absolute;left:var(--where);top:0;bottom:0;width:1px;background:var(--ink);pointer-events:none}
+.curveScale{font-size:11px;color:#676771;justify-content:space-between;margin-top:-4px}
+#curvePoint{color:var(--p);font-weight:550;font-variant-numeric:tabular-nums}
+.curveRow{display:grid;align-items:center;grid-template-columns:repeat(4,minmax(0,1fr)) 26px;gap:8px}
+.curveLabels{font-size:12px;color:#61616b;text-align:center;margin-top:2px}
+#curveList{display:grid;gap:6px;max-height:215px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:3px;margin:-3px}
+#curveList input{background:white;min-height:34px;width:100%;text-align:center;padding:4px;border-radius:9px;font-variant-numeric:tabular-nums}
+#curveList input:disabled{background:transparent;color:var(--muted)}
+#curveList button{font-size:19px;color:#61616b;padding:0;min-width:24px}
+#curveError{font-size:12px;color:#b52820}
+.curveActions{justify-content:space-between;flex-wrap:wrap;margin-top:2px}
+#curveHint{font-size:12px}
+#curveHint+.checks{border-top:1px solid #e3e3eb;padding-top:9px}
+@media(max-width:550px){
+ #intervalPanel{padding:10px}
+ .curveTop,.curveActions{gap:5px;flex-wrap:wrap}
+ .curveRow{gap:4px;grid-template-columns:repeat(4,minmax(0,1fr)) 23px}
+ .curveLabels{font-size:10px}
+ #curveList input{padding:3px 0;font-size:13px;appearance:textfield}
+ #curveList input::-webkit-inner-spin-button{appearance:none}
+ #curveSwitch,#curveAdd,#curveCycle{padding:0 7px;font-size:12px}
+ .withIntervals .seriesActions{bottom:-16px}
+ .withIntervals .seriesActions p{display:none}
+}
+

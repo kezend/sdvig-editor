@@ -1,0 +1,23 @@
+#objectPanel.ipDirect11 .addrow{display:none}
+#objectPanel.ipDirect11 #objTools{display:none}
+#objectPanel .ipOptions11{flex:none;flex-wrap:wrap;gap:6px;padding:0 0 10px;border-bottom:1px solid var(--line)}
+#objectPanel .ipOptions11 .checks{font-size:12px;gap:6px}
+.ipGrid11{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ipGrid11 select,.ipGrid11 input{width:100%;min-width:0!important;max-width:100%;font-size:13px!important;padding:7px!important;border:0;background:var(--soft);border-radius:10px;height:37px}
+.ipGrid11 input[type=color]{padding:3px!important;cursor:pointer}
+.ipGrid11 .field{min-width:0}
+.ipMode11 button{flex:1}
+#ipCopy11{width:100%;border:1px solid transparent;resize:vertical;background:var(--soft);border-radius:12px;padding:12px;font:14px/1.4 Onest,Arial,sans-serif;min-height:85px;height:clamp(105px,17vh,235px);color:inherit;letter-spacing:-.01em}
+#ipCopy11:focus{background:white;border-color:var(--p);outline:none}
+#ipSummary11{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+#ipSummary11.ipWarn11{color:#b34515}
+#ipPin11{min-height:27px}
+#ipGuides11{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5}
+#ipGuides11>*{position:absolute;display:block;pointer-events:none}
+#ipGuides11 i{background:#e73892;box-shadow:0 0 0 .25px #fff8}
+#ipGuides11 .ipGuidex{top:0;bottom:0;width:1px}
+#ipGuides11 .ipGuidey{left:0;right:0;height:1px}
+#ipGuides11 b{min-width:1px;min-height:1px;background:var(--p)}
+#ipGuides11 span{border-radius:7px;color:white;background:var(--p);padding:4px 7px;white-space:nowrap;transform:translate(-50%,5px);font:12px Onest,Arial,sans-serif;z-index:1;font-variant-numeric:tabular-nums}
+#objectPanel #ipArtColor11{width:100%;height:40px}
+#mark.ipArt11 #handle{display:none}

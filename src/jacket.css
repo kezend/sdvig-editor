@@ -1,0 +1,50 @@
+dialog.jkDialog[open]{width:min(1130px,95vw);height:min(830px,92dvh);display:flex;flex-direction:column;overflow:hidden;padding:22px 24px 24px}
+#jkLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(350px,35%);gap:21px;min-height:0;flex:1}
+#jkReview,#jkRight{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
+#jkReview{border-radius:18px;padding:16px;background:#f1f1f4}
+#jkReview strong{font-weight:500}
+#jkSpace{min-height:0;flex:1;display:flex;align-items:center;justify-content:center}
+#jkWrap{cursor:pointer;position:relative;box-shadow:0 4px 17px #16142716,0 0 1px #15132144;background:white}
+#jkSheet,#jkOverlay{position:absolute;pointer-events:none}
+#jkOverlay{inset:0;width:100%;height:100%}
+#jkParts,.jkKeys,#jkMeasures{display:flex;align-items:center;justify-content:center}
+#jkParts,.jkKeys{flex-wrap:wrap;gap:5px;font-size:12px;color:#5e5e68}
+#jkParts .link{font-size:12px}
+.jkKeys{gap:16px}
+.jkKeys span::before{display:inline-block;content:'';width:14px;vertical-align:middle;border-bottom:2px solid #da524d;margin-right:5px}
+.jkKeys span:nth-child(2)::before{border-color:#624dff}
+.jkKeys span:nth-child(3)::before{border-bottom:2px dashed #00977b}
+#jkMeasures{border-radius:13px;background:white;padding:13px 7px}
+#jkMeasures>div{display:grid;flex:1;gap:4px;padding:0 4px;text-align:center;color:var(--muted);font-size:12px}
+#jkMeasures>div+div{border-left:1px solid var(--line)}
+#jkMeasures b{font-size:13px;color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+#jkTabs button{flex:1;padding-inline:5px}
+#jkScroll{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;padding:0 4px 0 1px}
+#jkForm{border:0;margin:0;padding:0;grid-template-columns:minmax(0,1fr);min-width:0}
+#jkForm .field{min-width:0;font-size:12px}
+#jkForm button.link{padding-inline:8px}
+#jkForm textarea{font:14px Onest,Arial,sans-serif;border:1px solid var(--line);background:var(--soft);color:var(--ink);min-width:0;min-height:66px;resize:vertical;padding:10px 12px;border-radius:12px}
+#jkForm input:not([type=checkbox]):not([type=color]),#jkForm select{font-size:13px;padding-inline:8px;min-width:0;width:100%}
+#jkRight p{font-size:12px;line-height:1.44}
+#jkIssues{background:#fff1d7;padding:12px;border-radius:12px;margin-top:13px;white-space:pre-line;color:#72541b}
+#jkRight #jkIssues.jkError{background:#ffefed;color:#953c26}
+#jkRight #jkActual{color:var(--p)}
+#jkInfo{padding-top:11px;border-top:1px solid var(--line);color:#484854;overflow-wrap:anywhere}
+.jkRow{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;gap:8px}
+#jkRight>.jkRow button{min-height:42px}
+@media(max-width:880px){
+ dialog.jkDialog[open]{padding:14px}
+ #jkLayout{gap:12px;grid-template-columns:minmax(0,1fr) 340px}
+ #jkMeasures b{font-size:12px}
+}
+@media(max-width:755px),(max-height:520px){
+ dialog.jkDialog[open]{display:block;overflow:auto}
+ #jkLayout{display:flex;flex-direction:column;gap:14px}
+ #jkReview{height:max(315px,49dvh);gap:5px;padding:9px}
+ #jkScroll{overflow:visible}#jkRight>.jkRow{position:sticky;bottom:-14px;padding:8px 0 14px;background:white}
+ #jkMeasures{padding:8px 3px}
+ #jkMeasures>div{font-size:11px}
+ #jkParts .link{font-size:11px;padding-inline:3px;min-height:22px}
+ #jkTabs button{font-size:12px;padding-inline:4px}
+ #jkRight>.jkRow button{font-size:13px}
+}

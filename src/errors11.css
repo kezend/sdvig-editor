@@ -1,0 +1,55 @@
+dialog.qa11Dialog[open]{
+ width:min(1070px,94vw);height:min(765px,92dvh);
+ display:flex;flex-direction:column;overflow:hidden
+}
+#qa11,.qa11Pane{display:flex;flex-direction:column;min-height:0;min-width:0;gap:12px;flex:1}
+#qa11 select,#qa11 button{font-size:13px}
+#qa11 select{background:var(--soft);border:0;padding:9px 14px;min-height:36px;min-width:0;border-radius:11px}
+#qa11 p{font-size:12px;line-height:1.4}
+.qa11Run{display:grid;grid-template-columns:minmax(130px,200px) auto 1fr auto;gap:12px;align-items:center}
+#qaProgress11{height:4px;accent-color:var(--p);width:100%;flex:none}
+#qaStatus11,#qaIndex11,#qaWait11,#qaBack11>span{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+#qaStatus11{text-align:right}
+#qaPrint11{color:var(--p);gap:6px}
+.qa11Grid{display:grid;grid-template-columns: minmax(330px,35%) 1fr;gap:20px;min-height:0;flex:1}
+#qaTabs11 button{min-height:30px;flex:1;font-size:12px;padding:0 5px}
+#qaRows11{min-height:0;flex:1;scroll-padding:6px}
+#qaRows11>p{padding:30px 14px;text-align:center}
+#qaRows11 .qa11Item{
+ color:var(--ink);padding:12px 14px;margin-bottom:3px;
+ min-height:0;text-align:left;display:block;width:100%;white-space:normal
+}
+.qa11Item span,.qa11Item strong{display:block}
+.qa11Item span{font-size:12px;color:var(--muted);margin-bottom:5px}
+.qa11Item strong{font-weight:400;line-height:1.4;overflow-wrap:anywhere}
+.qa11Item[aria-current="true"]{background:var(--pale)}
+.qa11Item[aria-current="true"] span,.qa11Item[aria-current="true"] strong{color:var(--p)}
+.qa11Item:hover:not([aria-current="true"]){background:var(--soft)}
+.qa11Item span::before{content:"";display:inline-block;background:#9999a4;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.qa11-warn span::before{background:#d28a20}
+.qa11-error span::before{background:#d3353f}
+#qaFrame11{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;background:var(--bg);border-radius:16px;padding:16px;overflow:hidden;container-type:size}
+#qaShot11{position:relative;display:inline-block;line-height:0;max-width:100%;box-shadow:0 3px 14px #18152512}
+#qaImg11{display:block;max-width:100%;max-height:42dvh;max-height:100cqh;height:auto;width:auto}
+.qa11Flag{position:absolute;pointer-events:none;outline:2px solid #e43041;outline-offset:2px;box-shadow:0 0 0 2px #ffffffa8;border-radius:2px;background:#f2385418;z-index:6}
+#qaFlag11{animation:qaFlash11 1.1s ease-in-out 3}
+@keyframes qaFlash11{50%{background:#f2385438}}
+@media(prefers-reduced-motion:reduce){#qaFlag11{animation:none}}
+#qaInfo11{min-height:0;max-height:24%;overflow-wrap:anywhere}
+#qaInfo11 h3{font-size:14px;font-weight:500;line-height:1.32;margin:4px 0}
+#qaInfo11 b{font-size:12px}
+.qa11Actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+#qaBack11{
+ display:flex;align-items:center;position:absolute;z-index:15;bottom:62px;left:50%;transform:translateX(-50%);box-shadow:0 4px 22px #13141720;padding:7px 9px 7px 16px;gap:9px;border-radius:16px;width:max-content;max-width:96%
+}
+#qaBack11 button{font-size:12px;min-height:30px}
+@media(max-width:780px){
+ dialog.qa11Dialog[open]{padding:15px;overflow:auto}
+ .qa11Run{grid-template-columns:minmax(0,1fr) auto;gap:7px}
+ #qaStatus11{text-align:left}
+ .qa11Grid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(200px,40%) minmax(280px,60%);gap:8px}
+ #qa11{min-height:655px}
+ .qa11Pane{gap:6px}
+ .qa11Actions button{flex:1}
+ #qaTabs11 button{padding:0 3px}
+}

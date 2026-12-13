@@ -1,0 +1,6 @@
+#ppIccPanel{display:grid;gap:10px;background:#f5f3ff;border-radius:13px;padding:12px}
+#ppIccName{font-size:13px;font-weight:500;color:var(--p);overflow-wrap:anywhere}
+#ppIccPanel #ppIccOpen{background:white;font-size:13px}
+#ppIccPanel #ppIccRemove{flex:0 0 auto}
+#ppIccPanel #ppIccError{color:#bf3028}
+#ppIccPanel p{line-height:1.42}

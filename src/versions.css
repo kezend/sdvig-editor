@@ -1,0 +1,32 @@
+#vrResume{position:fixed;right:22px;bottom:23px;z-index:91;color:white;display:flex;align-items:center;background:var(--ink);border-radius:15px;padding:7px;box-shadow:0 8px 24px #24203929}
+#vrResume button:hover{background:#ffffff18}#vrResume svg{flex:none}
+#vrRecover span{text-overflow:ellipsis;max-width:min(350px,65vw);text-align:left;overflow:hidden;font-size:13px}
+#vrRecover small{display:block;color:#cbcbd4;font-size:11px;margin-top:2px}
+dialog.vrDialog[open]{width:min(1080px,95vw);padding:20px 24px;overflow:auto}
+#vrRoot{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.vrTop,.vrCompare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.vrTop>div{display:flex;align-items:flex-end;gap:7px}
+.vrTop>div label{flex:1;min-width:0}
+.vrTop>div button{height:39px}
+#vrRoot select{width:100%;min-width:0;text-overflow:ellipsis}
+.vrHalf{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:8px}
+.vrHalf .field{min-width:0}
+.vrHalf>span{text-align:center;color:var(--muted);font-size:12px}
+.vrArt{display:flex;justify-content:center;align-items:center;background:var(--soft);border-radius:15px;height:clamp(165px,34dvh,390px);padding:14px;overflow:hidden}
+.vrArt img{display:block;max-height:100%;max-width:100%;background:white;box-shadow:0 2px 8px #14122910}
+#vrDiff,.vrSteps,.vrBottom,#vrActions,#vrConfirm{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap}
+#vrDiff{max-height:75px;overflow-y:auto;justify-content:flex-start;font-size:12px;gap:5px;color:var(--muted)}
+#vrDiff button{min-height:24px;font-variant-numeric:tabular-nums}
+#vrDiff span{margin-right:6px}
+#vrRoot .vrSteps{font-variant-numeric:tabular-nums;background:var(--soft);border-radius:13px;justify-self:center;padding:2px;font-size:13px}
+#vrRoot .vrSteps input{background:white;min-height:28px;padding:2px 4px;width:59px;border-radius:8px;text-align:center}
+#vrActions,#vrConfirm{justify-content:flex-start;background:var(--soft);border-radius:14px;padding:9px 12px}
+#vrActions b{font-size:13px;font-weight:500;margin-right:4px}
+#vrActions .soft{background:white}#vrActions .soft:hover{background:var(--pale)}
+#vrDelete{margin-left:auto;color:#b24444}
+#vrConfirm{background:var(--pale)}
+#vrConfirm p{flex:1;color:var(--ink)}
+#vrRoot p{font-size:12px}
+.vrBottom{justify-content:space-between}
+#vrState{color:var(--p)}
+@media(max-width:680px){.vrTop{grid-template-columns:minmax(0,1fr);gap:10px}dialog.vrDialog[open]{padding:15px}.vrCompare{gap:8px}.vrHalf select{font-size:12px}.vrArt{height:clamp(135px,20dvh,260px);padding:6px}.vrHalf .field span{font-size:11px}#vrActions button{font-size:12px;padding-inline:7px}#vrActions b{width:100%}.vrTop>div button{font-size:12px}}

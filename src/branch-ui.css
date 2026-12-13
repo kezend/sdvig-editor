@@ -1,0 +1,48 @@
+.safeRow{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:4px 0 1px;min-height:30px;font-size:12px}
+.safeRow .checks{gap:6px;white-space:nowrap}.safeRow input:disabled{opacity:.68}
+#mapSetup{padding:0 2px;font-size:12px;color:var(--p);line-height:1.1;min-height:25px}
+#editionTabs{flex-wrap:wrap;gap:2px}
+#editionTabs button{white-space:nowrap}
+
+.library [data-family]:after{content:attr(data-family);display:block;font-size:11px;color:var(--muted);margin-top:-4px}
+dialog.branchModal,dialog.paraModal{width:min(1120px,95vw)}
+.branchPane,.paraColumns{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,27%);gap:22px;min-height:0}
+#mapBoard,#paraMain,#mapSliders,#paraShelf{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
+#mapBoard>div:first-child,#paragraphImage{background:var(--soft);border-radius:16px;display:flex;justify-content:center;align-items:center;min-height:0;flex:1;padding:12px}
+#mapLive{display:block;max-width:100%;max-height:56vh;cursor:crosshair;box-shadow:0 3px 14px #16163012}
+#mapSliders{gap:10px;font-size:13px}#mapSliders input[type=range],#paraAmt{width:100%;display:block;margin:2px 0}
+#mapSliders output,#paraVal{color:var(--p);font-variant-numeric:tabular-nums}
+.inks label{display:flex;gap:7px;align-items:center}.inks input{height:30px;width:40px;cursor:pointer}
+#mapNote{min-height:38px}#mapBoard>.row{justify-content:end;gap:7px}#mapReset{margin-right:auto}
+#mapKind,#paraWhich,#paraWhere{width:100%;max-width:100%;min-width:0;text-overflow:ellipsis}
+#mapSliders .field,#paraMain .field{display:flex;align-items:stretch;flex-direction:column;gap:6px}
+#mapSliders select,#paraMain select,#paraFind{border:0;background:var(--soft);padding:10px 12px;border-radius:11px;min-height:39px}
+.paraColumns{grid-template-columns:minmax(250px,37%) minmax(0,1fr);height:min(71dvh,740px)}
+#paraShelf{overflow:hidden}
+#paraMain{overflow:auto;padding-right:6px}
+#paraGrid{grid-template-columns:repeat(3,minmax(0,1fr));overflow:auto;overscroll-behavior:contain;gap:16px 10px;padding:5px;scrollbar-width:thin;grid-auto-rows:max-content;align-content:start}
+#paraGrid .mi{min-width:0;white-space:normal;line-height:1.15}
+#paraGrid small{font-size:11px;color:var(--muted);margin-top:-4px}#paraGrid .samp{box-shadow:0 0 0 1px var(--line);border-radius:10px}
+#paraGrid img{width:100%;height:100%;object-fit:contain}#paragraphImage{min-height:128px}#paragraphImage img{max-width:100%;max-height:100%;object-fit:contain}
+#paraMain .row{gap:9px}#paraApply,#paraBack{flex:1}
+#paraName{line-height:1.1;font-size:13px;font-weight:500}
+@media(max-height:840px){#mapSliders{gap:6px}.safeRow{margin:0;min-height:24px}.safeRow .checks{font-size:12px}#settings{overflow-y:auto}}
+@media(max-height:735px){#settings{display:block;overflow-y:auto}#params{min-height:135px;overflow:visible}#commit{position:sticky;bottom:-12px;background:white}}
+@media(max-width:1310px){#name{max-width:12vw}.modes button{font-size:12px;padding:0 8px}.bar button{padding:0 7px}}
+@media(max-width:1160px){#name{display:none}.bar button span{display:none}}
+@media(max-width:770px){#multiEdit span{display:inline}.branchPane,.paraColumns{display:flex;flex-direction:column;gap:13px}.paraColumns{height:auto;overflow:auto}#paraMain{overflow:visible;min-height:auto}#paraShelf{overflow:visible}#paraGrid{grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}#paragraphImage{height:20vh;flex:auto}#mapBoard>.row>button{padding:0 8px;font-size:12px}#mapLive{max-height:33vh}#mapSliders{gap:10px}#mapBoard>div:first-child{flex:auto}.branchPane>*{flex:none}.branchPane{overflow-y:auto}.safeRow .checks{font-size:13px}}
+
+
+/* Put all eight studies in view on a laptop and keep the captions legible. */
+.library .editions .mi{justify-content:flex-start}
+.library .editionNote{display:block;width:100%;font-size:12px;line-height:1.32;color:#61616c;white-space:normal;text-align:left;padding:0 5px;margin-top:-3px;text-wrap:pretty}
+.library .recentEditions{grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 16px}
+.library .recentEditions .caption{font-weight:500}
+@media(max-width:900px){.library .recentEditions{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:730px){.library .recentEditions{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 10px}.library .editions .caption{white-space:normal;text-align:left;font-size:13px;gap:6px}}
+@media(max-width:380px){.library .recentEditions{grid-template-columns:minmax(0,1fr)}}
+#carriageModes:not([hidden]){display:flex;align-items:stretch;padding:3px;gap:2px;background:var(--soft);border-radius:11px}
+#carriageModes button{border-radius:8px;flex:1 0 auto;min-height:30px;font-size:12px;padding:3px 5px}
+#carriageModes button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #14151f12;color:var(--p)}
+#mapSliders{overflow-y:auto;scrollbar-width:thin;padding:0 3px 3px}
+#mapSliders>*{flex-shrink:0}

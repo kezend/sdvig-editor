@@ -1,0 +1,6 @@
+#liveSheet{position:absolute;display:block;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
+#liveSheet text{white-space:pre;cursor:text;pointer-events:visiblePainted;-webkit-user-select:text;user-select:text;font-variant:normal;font-style:normal}
+#liveSheet image{pointer-events:visiblePainted;cursor:pointer}
+#liveSheet text::selection{background:#6746eb42}
+#holder.tool-active #liveSheet *{pointer-events:none}
+

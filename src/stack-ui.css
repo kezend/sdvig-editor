@@ -1,0 +1,59 @@
+#stackActions{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:6px;margin:0 0 12px}
+#stackActions button{min-height:34px;padding:0 6px;font-size:13px;letter-spacing:-.025em;gap:5px;border-radius:11px}
+#stackActions #addPreset{color:var(--p);background:var(--pale)}
+#stackActions #addPreset:hover{background:#ddd6ff}
+#artControls{background:var(--soft);display:flex;min-width:0;align-items:center;border-radius:11px}
+#showGraphics{min-width:0;flex:auto}
+#showGraphics[aria-pressed="false"]{color:var(--muted)}
+#showGraphics[aria-pressed="true"] svg{color:var(--p)}
+#stackActions #graphicSettings{min-width:26px;position:relative}
+#graphicSettings:before{content:'';position:absolute;width:1px;height:16px;background:#dbdbe1;left:0}
+#graphicSettings[aria-expanded=true] svg,#baseRefs[aria-expanded=true] svg{transform:rotate(180deg)}
+#graphicPanel{display:grid;grid-template-columns:auto auto;gap:8px 5px;font-size:12px;background:#f8f8fa;border-radius:12px;padding:10px 8px;margin:-5px 0 9px}
+#graphicPanel label{display:flex;align-items:center;gap:5px;min-width:0;cursor:pointer}
+#graphicPanel label:has(:disabled){color:var(--muted)}
+#graphicPanel input{width:15px;min-width:15px;height:15px}
+#stackHeader{margin:-6px 0 4px;font-size:12px;line-height:1.12}
+#stackHeader strong{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stackHeader button{font-size:11.5px}
+#stackCards{display:grid;gap:7px;align-content:start;max-height:clamp(212px,31vh,400px);overflow-y:auto;scrollbar-color:#d3d3dd transparent;scrollbar-width:thin;padding:1px}
+#stackCards .layerCard{border:1px solid #e8e8ed;border-radius:14px;padding:6px 10px 8px;min-width:0;display:grid;gap:4px;background:#fff}
+#stackCards .layerCard.inLead{border-color:#cec6ff;background:#faf9ff}
+.layerBar{display:flex;gap:2px;align-items:center;min-width:0}
+.layerCard .layerName{min-width:0;margin-right:auto;min-height:25px;padding:0 2px;gap:4px;font-size:13px;letter-spacing:-.025em}
+.layerName span{overflow:hidden;text-overflow:ellipsis}
+.layerCard .layerLabel{font-size:10px;line-height:1.05;color:var(--muted);white-space:nowrap}
+.inLead .layerName{color:var(--p)}
+.layerBar .icon{min-width:24px;min-height:24px;height:24px;width:24px;padding:0;border-radius:8px;color:var(--muted)}
+.layerBar .icon[aria-pressed=true]{color:var(--p);background:var(--pale)}
+.layerBar .icon[aria-pressed=false]{color:#94949e}
+.layerCard.off .mixParam{opacity:.4}
+.mixParam{display:grid;grid-template-columns:60px minmax(44px,1fr) 55px;gap:9px;align-items:center;font-size:12px;color:#5d5d65}
+.mixValue{display:flex;justify-content:flex-end;align-items:center;font-variant-numeric:tabular-nums;border-radius:7px;background:var(--soft);color:var(--ink);height:23px;padding:0 4px}
+.mixValue input[type=number]{background:transparent;color:inherit;min-width:0;width:100%;border:none;padding:0;text-align:right;min-height:21px;height:21px;font-size:12px;appearance:textfield;-moz-appearance:textfield}
+.mixValue input::-webkit-inner-spin-button,.mixValue input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.mixParam:last-child .mixValue{background:var(--pale);color:var(--p)}
+#baseRefs{display:flex;font-size:12px;gap:6px;margin:4px auto -6px}
+#presets.stacked #refControls{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+#presets.stacked #refControls h2{font-size:15px}
+#inspector{overflow-y:auto;scrollbar-width:thin}
+#mixTabs{align-self:flex-start;flex:none;flex-wrap:wrap;margin-bottom:14px}
+#mixFind{flex:1;min-width:0;border:0;background:none;outline:none;font-size:14px;color:var(--ink)}
+#mixCount{font-size:12px;font-variant-numeric:tabular-nums}
+.mixPicker .mixPick{min-width:0;position:relative}
+.mixPicker .mixPick>.mi{width:100%}
+.mixPicker .mixPick[data-done] .mi img{visibility:visible}
+.mixPicker .mixPick.used .mi{opacity:.52}
+.mixPicker .mixPick.used:before{content:'В смеси';position:absolute;left:9px;top:9px;background:var(--p);color:white;z-index:1;border-radius:11px;padding:4px 10px;font-size:11px}
+.mixPicker .pickStar{position:absolute;top:8px;right:8px;border-radius:50%;width:30px;min-height:30px;height:30px;padding:0;background:white;box-shadow:0 1px 6px #17152620;color:var(--ink);font-size:20px}
+.mixPicker .pickStar[aria-pressed=true]{color:var(--p);background:var(--pale)}
+#mixEmpty{grid-column:1/-1;text-align:center;padding:22px 4px;color:var(--muted)}
+.cardFoot .addOnCard{background:var(--pale);color:var(--p);border-radius:9px;min-width:26px;min-height:26px;height:26px;width:26px;padding:0}
+@container(max-width:405px){.cardFoot:has(.addOnCard) b{display:none}.cardFoot .addOnCard{margin-left:auto}.cardFoot:has(.addOnCard) .shuffleCard{margin-left:0}}
+@container(max-width:286px){.cardFoot:has(.addOnCard){gap:3px}.cardFoot:has(.addOnCard) .icon{margin-left:0;min-width:22px;width:22px;padding:0}.cardFoot:has(.addOnCard) .amount{margin-right:auto;max-width:52px;font-size:10px;white-space:normal}}
+@container(max-width:232px){.cardFoot:has(.addOnCard) .amount{display:none}.cardFoot:has(.addOnCard) .leafChecks{margin-right:auto}}
+@media(min-width:756px){#inspector:has(.stacked) #settings,#inspector:has(#graphicPanel:not([hidden])) #settings{min-height:480px}}
+@media(max-width:1230px){#stackActions button{font-size:12px;gap:3px;padding:0 4px}#graphicPanel{font-size:11px}.layerCard .layerLabel{font-size:9px}}
+@media(max-height:840px){#stackCards{max-height:207px}.layerCard .mixParam{font-size:11.5px}#stackActions{margin-bottom:9px}#stackCards .layerCard{padding-block:5px;gap:3px}}
+@media(max-width:755px){#stackCards{max-height:295px}#mixTabs{margin-bottom:7px}#mixTabs button{min-height:29px;font-size:12px;padding-inline:8px}#presets{overflow:visible}}
+

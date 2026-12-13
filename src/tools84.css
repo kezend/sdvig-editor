@@ -1,0 +1,78 @@
+/* Keep the font importer in reach while the heading list scrolls. */
+#headingUpload{flex:none;min-width:0}
+#headingUpload #bulkUploadHead{display:flex;align-items:center;width:100%;min-height:44px;gap:9px;padding:0 14px;border-radius:13px;color:white;background:var(--p);font-size:14px;font-weight:500}
+#headingUpload #bulkUploadHead:hover{filter:brightness(.95)}
+#headingUpload #bulkUploadHead small{font-size:11px;font-weight:400;opacity:.9}
+#headingUpload p{max-height:48px;overflow:auto}
+#headingUpload p:not(.warning){color:var(--p)}
+#squeeze{padding:0 13px;min-height:39px}
+#squeeze svg{flex:none}
+.rollChoice{display:flex;align-items:center;flex:none;margin:0 0 8px;gap:7px;font-size:12px;color:var(--muted)}
+.rollChoice label{padding-inline:2px}
+#rollMode,#rollBook{min-width:0;border-radius:10px;min-height:29px;padding:4px 6px;cursor:pointer;background:var(--soft);font-size:12px}
+#rollMode{flex:auto;color:var(--ink)}
+#rollName{max-width:34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--p)}
+#rollBook{min-height:36px;background:white;max-width:160px}
+#bookInks{border-radius:12px}
+#inkShortcuts{display:grid;grid-template-columns:1.55fr 1fr;gap:6px;flex:none;margin-bottom:7px}
+#inkShortcuts button,#quickInk button{gap:5px;min-width:0;min-height:33px;padding:0 6px;font-size:12px;letter-spacing:-.025em;border-radius:11px}
+#inkShortcuts button.hasInk,#redToBlack[aria-pressed=true]{background:var(--pale);color:var(--p)}
+.dot{border-radius:50%;width:11px;height:11px;display:inline-block;box-shadow:0 0 0 1px #0001 inset;flex:none}
+.dot.red{background:#e51912}.dot.black{background:#000}
+.inkPair,#quickInk{display:grid;align-items:end;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px}
+.inkPair>svg{margin-bottom:13px}
+#quickInk{grid-template-columns:1fr 1fr;align-items:stretch}
+#quickInk #makeBlack{background:var(--pale);color:var(--p)}
+.inkPicker{font-size:13px;color:var(--muted);min-width:0}
+.inkPicker>div{display:flex;align-items:center;gap:4px;margin-top:5px}
+.inkPicker input[type=color]{width:44px;height:40px;flex:none;border-radius:10px;cursor:pointer;padding:3px}
+.inkPicker input[type=text]{min-width:0;padding-inline:7px;text-transform:uppercase;font-variant-numeric:tabular-nums}
+#inkSamples,#inkRules{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+#inkSamples:empty,#inkRules:empty{display:none}
+#inkSamples button{padding:0;width:24px;height:24px;min-height:0;border-radius:50%;box-shadow:inset 0 0 0 1px #0002}
+#inkSamples button:hover{outline:2px solid var(--p);outline-offset:2px}
+#inkRules button{font-size:12px;padding:6px 10px;gap:5px}
+.inkFuzz{font-size:13px;cursor:pointer}
+.inkFuzz output{float:right;color:var(--p)}
+.inkFuzz input{width:100%;margin-top:6px}
+#pdfOptions{display:grid;gap:10px;padding:13px;border-radius:14px;background:var(--soft)}
+#pdfOptions p{line-height:1.4;font-size:12px}
+#gTop,#gTop .controls{flex-wrap:wrap;row-gap:7px}
+#settings{overflow-y:auto;scrollbar-width:thin}
+#params{min-height:135px}
+#commit{flex:none}
+#presets{flex-shrink:0}
+.bar #liveLayers{gap:5px}
+@media(max-width:1380px){
+ #squeeze span{display:none}#squeeze{width:36px;padding:0}
+ .bar #region span,.bar #textLayouts span{display:none}
+}
+@media(max-width:1160px){.bar #region span,.bar #compare span{display:none}}
+@media(max-width:930px) and (min-width:756px){header .actions{gap:5px!important}header #squeeze{width:30px;min-height:34px}}
+@media(max-height:980px) and (min-width:756px){
+ #inspector{overflow-y:auto;scrollbar-width:thin}#settings{min-height:490px}
+ #settings #commit{position:sticky;bottom:-12px;background:white;z-index:2}
+ #headShortcut{margin-bottom:5px}#inkShortcuts{margin-bottom:5px}
+ .rollChoice{margin-bottom:6px}
+}
+@media(max-width:755px){
+ #headingUpload #bulkUploadHead{min-height:36px;font-size:13px}
+ .headingWindow #bulkPreview{flex-basis:37%}
+ #bulkForm{min-height:520px}
+ #settings{overflow:visible}
+ #params{min-height:110px}
+ #rollBook{max-width:137px}
+ #gTop .controls{gap:5px}
+}
+@media(max-width:490px){
+ #headingUpload small,.bar #elements span{display:none}
+ #squeeze{width:26px;background:transparent}header .actions{gap:4px}
+ .bar{max-width:100%;justify-content:flex-start;overflow-x:auto}
+ .bar button{flex:none}
+ #quickInk{grid-template-columns:1fr} .inkPicker input[type=color]{width:30px}
+}
+
+@media(min-width:490px){.bar #liveLayers span{display:inline}}
+
+.brand .buildID{color:var(--p);background:var(--pale);font-size:11px;letter-spacing:0;border-radius:7px;line-height:1.2;padding:3px 6px}
+@media(max-width:1180px){.brand .buildID{display:none}}

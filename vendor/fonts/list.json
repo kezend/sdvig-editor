@@ -1,0 +1,219 @@
+[
+  {
+    "id": "Onest-100",
+    "family": "Onest",
+    "weight": 100,
+    "file": "Onest-100.ttf",
+    "group": "sans"
+  },
+  {
+    "id": "Onest-200",
+    "family": "Onest",
+    "weight": 200,
+    "file": "Onest-200.ttf",
+    "group": "sans"
+  },
+  {
+    "id": "Onest-300",
+    "family": "Onest",
+    "weight": 300,
+    "file": "Onest-300.ttf",
+    "group": "sans"
+  },
+  {
+    "id": "Onest-600",
+    "family": "Onest",
+    "weight": 600,
+    "file": "Onest-600.ttf",
+    "group": "sans"
+  },
+  {
+    "id": "Onest-700",
+    "family": "Onest",
+    "weight": 700,
+    "file": "Onest-700.ttf",
+    "group": "sans"
+  },
+  {
+    "id": "Onest-800",
+    "family": "Onest",
+    "weight": 800,
+    "file": "Onest-800.ttf",
+    "group": "sans"
+  },
+  {
+    "id": "Onest-900",
+    "family": "Onest",
+    "weight": 900,
+    "file": "Onest-900.ttf",
+    "group": "sans"
+  },
+  {
+    "id": "Unbounded-400",
+    "family": "Unbounded",
+    "weight": 400,
+    "file": "Unbounded-400.ttf",
+    "group": "display"
+  },
+  {
+    "id": "Unbounded-800",
+    "family": "Unbounded",
+    "weight": 800,
+    "file": "Unbounded-800.ttf",
+    "group": "display"
+  },
+  {
+    "id": "Golos-400",
+    "family": "Golos Text",
+    "weight": 400,
+    "file": "Golos-400.ttf",
+    "group": "sans"
+  },
+  {
+    "id": "Golos-800",
+    "family": "Golos Text",
+    "weight": 800,
+    "file": "Golos-800.ttf",
+    "group": "sans"
+  },
+  {
+    "id": "Manrope-400",
+    "family": "Manrope",
+    "weight": 400,
+    "file": "Manrope-400.ttf",
+    "group": "sans"
+  },
+  {
+    "id": "Manrope-800",
+    "family": "Manrope",
+    "weight": 800,
+    "file": "Manrope-800.ttf",
+    "group": "sans"
+  },
+  {
+    "id": "Montserrat-400",
+    "family": "Montserrat",
+    "weight": 400,
+    "file": "Montserrat-400.ttf",
+    "group": "sans"
+  },
+  {
+    "id": "Montserrat-900",
+    "family": "Montserrat",
+    "weight": 900,
+    "file": "Montserrat-900.ttf",
+    "group": "sans"
+  },
+  {
+    "id": "JetBrainsMono-400",
+    "family": "JetBrains Mono",
+    "weight": 400,
+    "file": "JetBrainsMono-400.ttf",
+    "group": "mono"
+  },
+  {
+    "id": "JetBrainsMono-800",
+    "family": "JetBrains Mono",
+    "weight": 800,
+    "file": "JetBrainsMono-800.ttf",
+    "group": "mono"
+  },
+  {
+    "id": "Literata-400",
+    "family": "Literata",
+    "weight": 400,
+    "file": "Literata-400.ttf",
+    "group": "serif"
+  },
+  {
+    "id": "Literata-600",
+    "family": "Literata",
+    "weight": 600,
+    "file": "Literata-600.ttf",
+    "group": "serif"
+  },
+  {
+    "id": "Geologica-400",
+    "family": "Geologica Auto",
+    "weight": 400,
+    "file": "Geologica-400.ttf",
+    "group": "sans"
+  },
+  {
+    "id": "Geologica-900",
+    "family": "Geologica Auto",
+    "weight": 900,
+    "file": "Geologica-900.ttf",
+    "group": "sans"
+  },
+  {
+    "id": "Forum-400",
+    "family": "Forum",
+    "weight": 400,
+    "file": "Forum-400.ttf",
+    "group": "serif"
+  },
+  {
+    "id": "Alice-400",
+    "family": "Alice",
+    "weight": 400,
+    "file": "Alice-400.ttf",
+    "group": "serif"
+  },
+  {
+    "id": "PoiretOne-400",
+    "family": "Poiret One",
+    "weight": 400,
+    "file": "PoiretOne-400.ttf",
+    "group": "display"
+  },
+  {
+    "id": "AnonymousPro-400",
+    "family": "Anonymous Pro",
+    "weight": 400,
+    "file": "AnonymousPro-400.ttf",
+    "group": "mono"
+  },
+  {
+    "id": "AnonymousPro-700",
+    "family": "Anonymous Pro",
+    "weight": 700,
+    "file": "AnonymousPro-700.ttf",
+    "group": "mono"
+  },
+  {
+    "id": "YsabeauSC-800",
+    "family": "Ysabeau SC",
+    "weight": 800,
+    "file": "YsabeauSC-800.ttf",
+    "group": "display"
+  },
+  {
+    "id": "SdvigScript-400",
+    "family": "Sdvig Script",
+    "weight": 400,
+    "file": "SdvigScript-400.ttf",
+    "group": "display"
+  },
+  {
+    "id": "NotoSerifItalic-400",
+    "family": "Noto Serif Italic",
+    "weight": 400,
+    "file": "NotoSerifItalic-400.ttf",
+    "group": "serif"
+  },
+  {
+    "id": "SdvigRibbon-400",
+    "family": "Sdvig Ribbon",
+    "weight": 400,
+    "file": "SdvigRibbon-400.ttf",
+    "group": "mono"
+  },
+  {
+    "id": "SdvigRibbon-700",
+    "family": "Sdvig Ribbon",
+    "weight": 700,
+    "file": "SdvigRibbon-700.ttf",
+    "group": "mono"
+  }
+]

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сдвиг 12.2 — генератор книжных разворотов</title>
+<style>
+@font-face{font-family:Onest;src:url(data:font/ttf;base64,{{REG}});font-weight:400}
+@font-face{font-family:Onest;src:url(data:font/ttf;base64,{{MED}});font-weight:500}
+{{FACES}}
+{{CSS}}
+</style>
+</head>
+<body>
+<header class="panel">
+ <div class="flex">
+ <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor"><path d="M10 2h21v5H10zM7 8h21v5H7zM3 14h21v5H3zM0 20h21v5H0zM9 26h14v4H9z"/></svg>Сдвиг<button class="buildID" type="button" id="help11" title="Как работать в Сдвиге · ?" aria-label="Как работать в Сдвиге">12.2  ?</button></div>
+ <i class="sep"></i>
+ <button id="open" class="soft" title="Открыть один или несколько PDF либо проект"><i data-i="open"></i><span>Открыть PDF</span></button>
+ <button type="button" title="Книга и новые инструменты" id="pubOpen" class="soft"><i data-i="library"></i><span>Книга</span><i data-i="chev"></i></button>
+ <input id="files" type="file" accept=".pdf,.sdvig,application/pdf" multiple hidden>
+ </div>
+ <nav class="switch" id="views">
+  <button data-view="edit" class="chosen"><i data-i="edit"></i>Редактор</button>
+  <button data-view="grid"><i data-i="grid"></i>Все страницы <b id="qty">0</b></button>
+  <button data-view="saved"><i data-i="stack"></i>Варианты <b id="nSaved">0</b></button>
+ </nav>
+ <div class="flex actions">
+ <button class="icon" id="undo" title="Отменить ⌘Z" disabled><i data-i="undo"></i></button>
+ <button class="icon" id="redo" title="Вернуть ⇧⌘Z" disabled><i data-i="redo"></i></button>
+ <i class="sep"></i>
+ <button class="icon" id="saveFile" title="Сохранить проект с исходными PDF и настройками ⌘S"><i data-i="save"></i></button>
+ <button type="button" class="soft" id="squeeze" title="Сжать PDF"><i data-i="compress"></i><span>Сжать PDF</span></button>
+ <button id="pressOpen" class="soft" title="Подготовка к печати" aria-label="Подготовка к печати"><i data-i="printer"></i><span>В печать</span></button>
+ <button id="export" class="dark"><i data-i="down"></i><span>Экспорт</span></button>
+ </div>
+</header>
+<main>
+ <aside class="panel" id="film">
+  <div class="row sideTitle"><h3>Страницы</h3><button class="icon sm" id="add" title="Добавить PDF"><i data-i="plus"></i></button></div>
+  <section id="chapter11"><button type="button" id="manage11" class="soft" title="Главы и разделы книги"><i data-i="book"></i>Главы<span>＋</span></button><div id="progress11"></div><select id="filter11" aria-label="Фильтр статусов"></select></section>
+  <button id="pickedFilm"  class="soft" hidden></button>
+  <div id="list" class="scroll"></div>
+ </aside>
+ <section id="workspace">
+  <div id="meta">
+   <div class="flex modes"><button id="layout"><i data-i="book"></i><span>Разворот</span><i data-i="chev"></i></button>
+   <button id="multiEdit" title="Заголовки, шрифты и фон на нескольких страницах"><i data-i="layers"></i><span>Правки</span></button>
+   <button id="paper"><i data-i="paper"></i><span>Формат и бумага</span><i data-i="chev"></i></button></div>
+   <div class="flex pages">
+   <button class="icon" id="prev" title="Предыдущая страница ←"><i data-i="left"></i></button>
+   <div id="name"></div>
+   <button class="icon" id="next" title="Следующая страница →"><i data-i="right"></i></button>
+  </div></div>
+  <div id="scopeRow" hidden><div id="sideSwitch" class="switch">
+   <button data-side="0">Левая</button><button data-side="both">Весь разворот</button><button data-side="1">Правая</button></div>
+   <button class="link panel" id="inherit" hidden>Вернуть общий эффект</button></div>
+  <div id="workbar11"></div>
+  <div id="stageWrap11"><div id="neighbors11" hidden></div>
+  <div id="stage">
+   <div id="holder">
+    <canvas id="sheet"></canvas><canvas id="before" hidden></canvas>
+    <div id="pressGuides" hidden></div><div id="fold" hidden></div><div id="sideBorder" hidden></div><div id="mark" hidden><div id="handle"></div></div><div id="mask" hidden></div><div id="splitter" hidden><button class="icon"><i data-i="compare"></i></button></div>
+   </div>
+  </div>
+  </div>
+  <div id="tools">
+   <div class="panel bar">
+   <button id="minus" class="icon" title="Уменьшить"><i data-i="minus"></i></button>
+   <button id="fit" title="Вписать в окно">100%</button>
+   <button id="plus" class="icon" title="Увеличить"><i data-i="plus"></i></button>
+   <button id="expand" class="icon" title="Скрыть панели · F"><i data-i="expand"></i></button>
+   <i class="sep"></i>
+   <button type="button" id="liveLayers" title="Список абзацев, акцентов и изображений"><i data-i="stack"></i><span>Слои</span></button>
+   <button id="textLayouts" title="Редактировать абзац или одну строку, выбрать композицию"><i data-i="type"></i><span>Текст</span></button>
+   <button id="elements" title="Изменить текст или фото · E"><i data-i="edit"></i><span>Элементы</span></button>
+   <button id="region" title="Выделить область или защитить якорь"><i data-i="mask"></i><span>Область</span></button>
+   <button id="compare" title="Сравнить с оригиналом · C"><i data-i="compare"></i><span>До / после</span></button>
+   </div>
+  </div>
+  <div id="hint" class="panel" hidden></div>
+ </section>
+ <aside id="noteBox11" class="panel" hidden></aside>
+ <section id="inspector" class="panel" data-pane="mix">
+  <div id="top12">
+   <div class="row" id="bookPresets"><button id="allstyles" class="soft"><i data-i="grid"></i><span>Пресеты</span><i data-i="chev"></i></button><button id="earlier" class="icon" title="Предыдущий пресет"><i data-i="left"></i></button><button id="later" class="icon" title="Следующий пресет"><i data-i="right"></i></button></div>
+   <div id="tabs12" class="switch" role="group" aria-label="Панель разворота">
+    <button type="button" data-pane12="mix" class="chosen" aria-pressed="true">Микшер <b id="mixN12">1</b></button>
+    <button type="button" data-pane12="text">Текст и цвет</button>
+    <button type="button" data-pane12="fx">Эффекты <b id="fxN12"></b></button>
+   </div>
+  </div>
+  <div id="scroll12" class="scroll">
+   <div class="master" id="master12">
+    <div class="row"><label for="power">Смелость</label><button id="stages" type="button">Этапы</button><output id="powerVal" hidden>100%</output>
+     <label class="num12" title="Ввести смелость от 0 до 200%"><input type="number" id="input12" aria-label="Общая смелость в процентах" value="100" step=".1" min="0" max="200">%</label>
+    </div>
+    <input type="range" min="0" max="200" id="power" step="0.1" value="100" title="Общая сила выбранных эффектов">
+    <div id="ticks12"><button data-at12="0">0</button><button data-at12="100">100</button><button data-at12="200">200</button></div>
+    <div class="rollChoice"><button id="shuffleLayout" type="button" title="Изменить вёрстку при той же смелости · Shift + R" aria-keyshortcuts="Shift+R"><i data-i="shuffle"></i><span>Рандом</span></button><select id="rollMode" aria-label="Что менять при нажатии на Рандом"><option value="form">Форма и вёрстка</option><option value="move">Расположение</option></select></div>
+    <div class="rollRestore12"><span id="rollName" hidden></span><button type="button" id="restoreLayout" hidden title="Вернуть вёрстку пресета и сохранить смелость и правки">Вернуть</button></div>
+   </div>
+   <div id="presets">
+    <div class="row" id="stackHeader"><strong id="stackTitle"></strong><button id="equal12" type="button" class="link">Поровну</button></div>
+    <div id="balance12" aria-label="Доли пресетов"></div>
+    <div id="stackActions">
+     <button id="addPreset" type="button"><i data-i="plus"></i>Добавить пресеты</button>
+     <div id="artControls"><button id="showGraphics" type="button" aria-pressed="true"><i data-i="eye"></i>Графика</button><button id="graphicSettings" aria-label="Состав графики" title="Состав графики"><i data-i="chev"></i></button></div></div>
+    <div id="graphicPanel" hidden></div>
+    <section id="stackSection">
+     <div id="stackCards"></div>
+     <div id="afterCards12"><button type="button" id="baseRefs" class="link" aria-expanded="false">Референсы A / B <i data-i="chev"></i></button><button type="button" class="link" id="alone">Оставить основу</button></div>
+    </section>
+       <div id="refControls"><div class="row"><h2>Референсы A / B</h2><select id="mixMode" aria-label="Метод смешивания референсов"><option value="move">Перестройка</option><option value="cut">Монтаж</option><option value="fade">Наложение</option><option value="seam">По корешку</option></select></div>
+   <div id="strip"></div></div>
+
+    <div class="row" id="extras12"><button class="link" id="mapSetup">Карта</button><button class="icon" id="reset" title="Сбросить страницу"><i data-i="reset"></i></button></div>
+   </div>
+   <div id="settings">
+    <div class="row fxTitle12"><h2>Эффекты основы</h2><div class="flex"><button class="link" id="oldstyles" title="Наборы эффектов">Наборы</button><button class="icon" id="random" title="Перемешать отмеченные эффекты · R" aria-label="Перемешать отмеченные эффекты"><i data-i="dice"></i></button></div></div>
+    <div class="textTitle12">Типографика</div>
+       <div id="headShortcut"><button class="soft" id="allHeadings" title="Сразу во всей книге изменить заголовки, шрифт и интервал"><b>Аа</b> Все заголовки <i data-i="chev"></i></button>
+   <button id="typeButton" class="row soft"><strong>Аа</strong>Типографика<span id="typeLabel">Onest</span><i data-i="chev"></i></button>
+   </div>
+   <div class="textTitle12">Палитра</div>
+   <div id="inkShortcuts"><button type="button" id="redToBlack" class="soft" aria-pressed="false" title="Заменить красные оттенки текста и графики на чёрный"><i class="dot red"></i>Красный → <i class="dot black"></i>чёрный</button><button id="pageInks" type="button" class="soft" title="Заменить цвет в макете"><i data-i="inks"></i>Цвета</button></div>
+   <div class="textTitle12">Поток текста</div>
+   <div id="flowChoice" class="switch" hidden><button data-flow="preset">Вёрстка пресета</button><button data-flow="warp">Искажение листа</button></div>
+   <div id="readingBar"><label class="checks" title="Упростить ритм строк и настроить размер текста"><input type="checkbox" id="readToggle">Читаемый текст</label><button class="link" id="openRead" title="Текст, кегль и колонки"><span id="readLabel">Настроить</span><i data-i="chev"></i></button></div>
+   <div id="copySwitches" role="group" aria-label="Набор на текущем развороте">
+    <label title="Переносить короткий предлог вместе со следующим словом"><input type="checkbox" id="glueToggle">Связать предлоги</label>
+    <label title="Убрать повторы текста, созданные пресетом на этом развороте"><input type="checkbox" id="noDupToggle">Без дублей</label>
+   </div>
+   <div class="safeRow"><label class="checks" title="Текст и фото можно выделять на листе. При отключении доступен режим свободного коллажа."><input type="checkbox" id="keepPage">Все элементы PDF</label></div>
+   <div class="row filterrow">
+    <div class="switch" id="filters"><button data-filter="all">Все</button><button data-filter="on" class="chosen">Включены <b id="nOn"></b></button></div>
+    <input type="search" id="query" hidden placeholder="Найти эффект">
+    <button id="search" class="icon soft" title="Поиск эффектов"><i data-i="search"></i></button>
+   </div>
+   <div id="params" class="scroll"></div>
+
+   </div>
+  </div>
+  <div id="commit"><button id="variant" class="accent"><i data-i="plus"></i>Сохранить вариант</button><button id="batch" class="soft"><i data-i="layers"></i>Серия страниц</button></div>
+ </section>
+ <section class="panel" id="objectPanel" hidden></section>
+</main>
+<input id="photoFile" type="file" accept="image/jpeg,image/png,image/webp,image/avif" hidden>
+<section id="gallery" hidden>
+ <div id="gTop" class="row"><h1></h1><div class="flex controls"></div></div>
+ <div class="panel" id="pickbar" hidden></div>
+ <div id="wall" class="scroll"></div>
+</section>
+<div id="toast" role="status" hidden></div>
+<div id="drop" hidden>Отпусти PDF, чтобы добавить страницы</div>
+<dialog id="modal"></dialog>
+<script>{{PDFJS}}</script><script>{{PDFLIB}}</script><script>{{ZIP}}</script>
+<script id="example" type="application/octet-stream">{{DEMO}}</script>
+<script>
+'use strict';
+window.fontManifest={{FONTLIST}};
+{{TYPE}}
+{{EFFECTS}}
+{{APP}}
+</script>
+<!-- {{LICENSES}} -->
+</body></html>

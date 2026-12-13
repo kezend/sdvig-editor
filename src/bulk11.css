@@ -1,0 +1,78 @@
+#bulkReview11{width:min(1420px,95vw);height:min(876px,91dvh);padding:22px 24px;overflow:hidden;max-width:95vw}
+#bulkReview11[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:16px}
+#bulkReview11::backdrop{background:#17132366;backdrop-filter:blur(5px)}
+#bulkReview11>div:first-child{margin:0}
+.brWorkspace{min-height:0;display:grid;grid-template-columns:228px minmax(0,1fr);gap:20px}
+.brSide,#brView11{min-width:0;min-height:0;display:flex;flex-direction:column;gap:11px}
+.brSide{border-right:1px solid var(--line);padding-right:13px}
+.brSide>.row:first-child{min-height:34px;padding:0 5px}
+.brSide strong,#brView11 strong{font-weight:550}
+#brProgress11,#brPage11,.brEntry button span{font-variant-numeric:tabular-nums}
+.brFilters{gap:4px}
+.brFilters .link,.brFilters .checks{font-size:12px;letter-spacing:-.03em}
+.brFilters .link{color:var(--p)}
+.brFilters .checks{cursor:pointer;gap:4px}
+.brFilters input,.brEntry input{margin:0;flex:none;cursor:pointer}
+#brList11{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;padding-right:3px}
+.brEntry{display:flex;align-items:center;border-radius:13px;padding:0 0 0 10px;margin-bottom:4px;gap:1px}
+.brEntry button{align-items:start;flex-direction:column;gap:3px;white-space:normal;text-align:left;padding:10px;min-width:0;flex:1;font-size:13px}
+.brEntry button:hover{background:none}
+.brEntry small{font-size:11px;color:var(--muted);font-weight:400}
+.brEntry.issue small{color:#975526}
+.brEntry:hover{background:var(--soft)}
+.brEntry.chosen{background:var(--pale);color:var(--p)}
+.brEntry:has(input:not(:checked)) span{color:var(--muted)}
+#brEmpty11,#brSkipped11{font-size:12px;padding:8px 5px}
+.brPair{display:flex;flex:1;min-width:0;min-height:0;gap:8px;position:relative}
+.brPair figure{margin:0;flex:1;min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--soft);border-radius:17px;padding:12px;gap:10px}
+.brPair figcaption{font-size:13px;font-weight:500;line-height:20px;padding:0 3px;color:var(--muted)}
+.brPair figure+figure figcaption{color:var(--p)}
+.brPair img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 1px 4px #25263015)}
+.brPair[data-view=after] figure:first-child,.brPair[data-view=before] figure+figure{display:none}
+#brWait11{position:absolute;inset:0;display:grid;place-items:center}
+#brDetail11{min-height:36px;line-height:18px;font-size:13px;color:#4c4b55;padding:0 4px}
+.brFoot{border-top:1px solid var(--line);padding-top:14px}
+.brFoot p{margin-right:auto}
+.brFoot button{min-height:41px;padding-inline:18px}
+#bulkFooter #bulkReview,#tpBottom #tpReview,#seriesReview{color:var(--p);background:var(--pale);font-size:13px;padding:0 10px}
+#bulkFooter #bulkReview:hover,#tpBottom #tpReview:hover,#seriesReview:hover{background:#e2dcff}
+#bulkFooter #bulkReview{flex:1.4}
+#bulkFooter #bulkApply{flex:1.25}
+#tpBottom #tpReview{flex:0 1 112px}
+#tpBottom #tpSubmit{flex:0 1 126px}
+@media(max-width:880px){
+ .brWorkspace{grid-template-columns:170px minmax(0,1fr);gap:12px}
+ .brFilters{flex-wrap:wrap}
+ #bulkReview11{padding:15px;gap:10px}
+ #brSwitch11 button{padding-inline:9px}
+ #brView11>.row,.brFoot{flex-wrap:wrap}
+ .brFoot p{font-size:12px}
+ #tpBottom{flex-wrap:wrap;gap:6px}
+ #tpBottom .field{flex-basis:100%}
+ #tpBottom #tpSubmit,#tpBottom #tpReview{flex:1 0 40%}
+}
+@media(max-width:670px){
+ .brWorkspace{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ .brSide{border:0;padding:0;display:grid;grid-template-columns:auto 1fr;gap:6px}
+ .brSide>.row:first-child{min-height:26px}
+ .brSide>.row{justify-content:flex-start;gap:7px}
+ .brSide>.brFilters{justify-content:flex-end}
+ #brList11{grid-column:1/-1;display:flex;gap:6px}
+ .brEntry{flex:none;width:146px;margin:0}
+ .brEntry button{padding:7px}
+ #brSkipped11{grid-column:1/-1;padding:0 4px}
+ #brView11{gap:6px}
+ #brView11>.row{font-size:12px;gap:4px}
+ #brView11 .flex{gap:1px}
+ #brView11 .icon{min-width:23px}
+ #brSwitch11 button{padding-inline:7px;font-size:12px;min-height:29px}
+ .brPair figure{padding:7px;gap:4px}
+ #brDetail11{font-size:11px;line-height:14px}
+ .brFoot{padding-top:9px;justify-content:flex-end}
+ .brFoot p{width:100%}
+ .brFoot button{flex:1}
+}
+@media(max-width:400px){
+ #bulkFooter .row{gap:4px}
+ #bulkFooter button{font-size:12px;padding-inline:4px}
+}

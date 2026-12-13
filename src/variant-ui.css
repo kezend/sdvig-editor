@@ -1,0 +1,61 @@
+.master>.row{gap:5px}
+.master #stages{margin-left:0;padding-inline:8px}
+#shuffleLayout,#shuffleBook{background:var(--pale);color:#5238d8;gap:5px}
+#shuffleLayout{margin-left:4px;min-height:25px;border-radius:8px;padding:0 9px;font-size:12px}
+#shuffleLayout svg{width:14px;height:14px}
+#shuffleBook{background:white;margin-right:6px;border-radius:12px}
+#shuffleLayout:hover,#shuffleBook:hover,.cardFoot .shuffleCard:hover{background:#e2ddff;color:#472ccf}
+#powerVal{white-space:nowrap}
+.cardFoot .shuffleCard{color:var(--p);border-radius:9px}
+.cardFoot [data-pencil]{margin-left:0}
+.cardFoot .amount{flex:none}
+@container(max-width:325px){
+ .cardFoot:has(.shuffleCard) b{display:none}
+ .cardFoot .shuffleCard{margin-left:auto}
+}
+@container(max-width:245px){
+ .cardFoot:has(.shuffleCard){gap:2px}
+ .cardFoot:has(.shuffleCard) .leafChecks button{padding:0 3px;font-size:11px;gap:3px}
+ .cardFoot:has(.shuffleCard) .leafChecks i{width:14px;height:14px}
+ .cardFoot:has(.shuffleCard) .amount{font-size:10px}
+ .cardFoot:has(.shuffleCard) .icon{min-width:24px}
+}
+@container(max-width:211px){
+ .cardFoot:has(.shuffleCard) .amount{white-space:normal;text-align:center;line-height:1.08;flex:0 1 auto}
+}
+@media(max-width:1080px){
+ #gTop{flex-wrap:wrap}
+ #gTop .controls{flex-wrap:wrap}
+ #gTop .controls #shuffleBook{margin-right:1px}
+ #pickbar .pickActions{flex-wrap:wrap}
+}
+@media(max-width:755px){
+ #gTop .controls{width:100%}
+ #gTop .controls #shuffleBook{margin-right:auto}
+ #gTop .controls #append{padding-inline:8px}
+ #gTop .controls{row-gap:6px}
+ #gTop .controls .checks{font-size:12px;margin:0 6px}
+}
+@media(max-width:550px){
+ #gTop .controls .checks{flex-basis:100%;order:2;margin:0}
+}
+@media(max-width:360px){
+ #shuffleLayout{padding-inline:6px;margin-left:0}
+ .master #stages{padding-inline:6px}
+ #shuffleLayout svg{display:none}
+}
+
+#shuffleLayout.wideAction{margin-left:0;padding-inline:6px;font-size:11px}
+#shuffleLayout.wideAction svg{display:none}
+@media(max-width:400px){.master .row:has(.wideAction){flex-wrap:wrap}}
+#restoreLayout{border-radius:8px;min-height:25px;font-size:12px;padding:0 6px;color:var(--p);background:var(--soft)}
+#restoreLayout:hover,#restoreBookLayout:hover{color:#492cc7;background:var(--pale)}
+#restoreBookLayout{color:var(--p);border-radius:12px;margin-left:-6px;margin-right:5px}
+.master>.row:has(#restoreLayout:not([hidden])){gap:3px;flex-wrap:wrap}
+.master>.row:has(#restoreLayout:not([hidden])) #shuffleLayout{margin-left:0;padding-inline:6px}
+.master>.row:has(#restoreLayout:not([hidden])) #shuffleLayout svg{display:none}
+.master>.row:has(#restoreLayout:not([hidden])) #stages{padding-inline:5px}
+@media(max-width:755px){
+ #gTop .controls:has(#restoreBookLayout:not([hidden])) #shuffleBook{margin-right:3px}
+ #restoreBookLayout{margin-left:0;margin-right:auto}
+}

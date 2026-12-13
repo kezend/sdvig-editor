@@ -1,0 +1,27 @@
+#compactBox{min-width:0;grid-template-columns:minmax(0,1fr)}
+#compactPick{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+#compactPick label,#compactStats span{font-size:13px;color:#666670}
+#compactPick select{width:100%;text-overflow:ellipsis}
+#compactPick #compactBrowse{min-height:38px;color:var(--p);background:var(--pale)}
+#compactPick #compactBrowse:hover{background:#e4defd}
+#compactStats{display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);gap:9px;align-items:center;padding:14px 12px;border:1px solid var(--line);border-radius:15px}
+#compactStats div{display:grid;gap:5px;justify-items:center}
+#compactStats b{font-size:clamp(15px,4.4vw,19px);letter-spacing:-.045em;font-weight:500;font-variant-numeric:tabular-nums}
+#compactStats svg{color:var(--muted)}
+#compactAfter,#compactBox #compactInfo{color:var(--p)}
+#compactBox #compactProgress{display:block;height:8px}
+#compactExport{display:inline;padding:0;min-height:0;color:var(--p);font:inherit;border-radius:4px}
+#compactHint{font-size:12px;text-wrap:pretty}
+
+#compactBox [hidden]{display:none!important}
+#compactTabs{display:flex;gap:2px;padding:4px;background:#f4f4f6;border-radius:14px}
+#compactTabs button{min-width:0;flex:1;padding:7px 3px;background:transparent;color:#626269;min-height:33px;font-size:clamp(12px,3vw,14px);border-radius:11px}
+#compactTabs button[aria-pressed=true]{background:white;color:var(--p);box-shadow:0 1px 5px #1112}
+#compactModeInfo{font-size:13px;color:#606069;line-height:1.42}
+#compactPhoto{display:grid;gap:8px 14px;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-bottom:1px solid var(--line);padding:2px 0 12px}
+#compactPhoto label{display:flex;justify-content:space-between;align-items:center;font-size:13px}
+#compactPhoto label:first-child,#compactQuality{grid-column:1/-1}
+#compactQuality{width:100%;min-height:14px;accent-color:var(--p);margin:0}
+#compactQualityText{font-weight:550;color:var(--p)}
+#compactPhoto select{min-height:33px;padding-block:5px}
+#compactBox #compactInfo{font-size:13px;line-height:1.35}

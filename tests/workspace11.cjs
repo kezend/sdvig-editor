@@ -1,0 +1,81 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const {parseHTML}=require('linkedom');
+const {createCanvas,GlobalFonts}=require('./runtime.cjs');
+GlobalFonts.registerFromPath('vendor/Onest-Regular.ttf','Onest');
+const html=fs.readFileSync('Sdvig.html','utf8'), doc=parseHTML(html).document,native=globalThis.document.createElement.bind(globalThis.document);
+const win=doc.defaultView;
+globalThis.document=doc;
+globalThis.addEventListener=()=>{};
+globalThis.ResizeObserver=class{observe(){}};
+globalThis.IntersectionObserver=class{constructor(f){this.f=f}observe(e){this.f([{target:e,isIntersecting:true}])}unobserve(){}disconnect(){}};
+doc.fonts={load:()=>Promise.resolve()};
+win.HTMLElement.prototype.scrollIntoView=()=>{};
+win.HTMLElement.prototype.showModal=function(){this.open=true};
+win.HTMLElement.prototype.close=function(){this.open=false};
+Object.defineProperty(win.HTMLSelectElement.prototype,'value',{get(){return this.querySelector('[selected]')?.value??this.querySelector('option').value},set(v){for(let opt of this.querySelectorAll('option'))opt.toggleAttribute('selected',opt.value==v)}});
+for(let attr of ['max','min'])Object.defineProperty(win.HTMLInputElement.prototype,attr,{get(){return this.getAttribute(attr)}});
+for(let [key,val] of [['clientWidth',840],['clientHeight',620]])Object.defineProperty(doc.querySelector('#stage'),key,{value:val});
+let old=doc.createElement.bind(doc);doc.createElement=(tag,...a)=>tag==='canvas'?native('canvas'):old(tag,...a);
+for(let el of doc.querySelectorAll('canvas')){
+ const c=createCanvas(300,150);
+ for(let attr of ['width','height'])Object.defineProperty(el,attr,{get(){return c[attr]},set(v){c[attr]=v}});
+ el.getContext=(...a)=>c.getContext(...a);el.toBuffer=(...a)=>c.toBuffer(...a);el.realCanvas=c
+}
+globalThis.fflate=require('../vendor/zip.js');globalThis.PDFLib=require('pdf-lib');
+const js=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
+const run=(s)=>vm.runInThisContext(s);
+const bad=[];let err=console.error;console.error=(...a)=>{bad.push(String(a[0]));err(...a.map(i=>String(i).slice(0,200)))};
+run(js.replaceAll('jpegThumb(sheet)','jpegThumb(sheet.realCanvas)'));
+const until=async f=>{for(let i=0;i<180&&!f();i++)await new Promise(r=>setTimeout(r,30));assert(f(),'timeout '+f)};
+const frame=async()=>await new Promise(r=>setTimeout(r,170));
+const ready=async()=>{await until(()=>run('!!buffer&&!opening'));await frame()};
+const sel=s=>doc.querySelector(s),tap=s=>{assert(sel(s),'missing '+s);sel(s).click()};
+const input=(s,n)=>{let e=sel(s);e.value=String(n);e.oninput?.({target:e});e.onchange?.({target:e})};
+const submit=async()=>await sel('#modal form').onsubmit({preventDefault(){}});
+
+(async()=>{
+ await ready();await run('goto11(0)');await ready();
+ tap('#help11');assert.equal(doc.querySelectorAll('[data-tip11]').length,10);
+ tap('#pubBack');tap('#bookGuide11');tap('[data-tip11="2"]');assert(sel('#chapterForm11'));tap('#dismiss');
+ input('#workStatus11',3);
+ assert.equal(run('status11(current())'),3);
+ tap('#manage11');sel('#chapterName11').value='Первая <глава>';await submit();assert(run('current().work11.section.title==="Первая <глава>"'));
+ await run("goto11(2)");await ready();tap('#manage11');sel('#chapterName11').value='Раздел 2';input('#chapterLevel11',2);await submit();
+ await run("goto11(4)");await ready();tap('#manage11');sel('#chapterName11').value='Итоги';await submit();
+ tap('[data-choose11="0"]');await ready();assert(run('pickedCount()===4&&index===0'));
+ tap('#chapterbtn11-0 button');assert(sel('[data-pos="2"]').hidden);tap('#chapterbtn11-0 button');
+ tap('#toolNote11');run("noteEdit11(-1,{x:.25,y:.6})");sel('#noteText11').value='Сверить размеры «А». <b> Не HTML';tap('#saveNote11');
+ assert.equal(run('unresolved11(current())'),1);assert.equal(run('status11(current())'),3);
+ assert.equal(doc.querySelectorAll('[data-pin11]').length,1);
+ run("noteEdit11(0)");tap('#resolve11');assert.equal(run('unresolved11(current())'),0);
+ run("noteEdit11(0)");tap('#resolve11');
+ input('#filter11','notes');assert(sel('[data-pos="1"]').hidden);
+ input('#filter11','all');
+ tap('#toolNear11');await until(()=>sel('#neighbors11 img')?.src);
+ assert.equal(run('near11'),true);tap('#neighbors11 .next11');await ready();assert.equal(run('index'),1);
+ await until(()=>sel('#neighbors11 .prev11 img')?.src&&sel('#neighbors11 .next11 img')?.src);tap('#toolNear11');
+ tap('#toolRead11');await until(()=>sel('#rStage11 img')?.src);assert.equal(run('index'),1);
+ tap('#rNext11');await until(()=>sel('#rStage11').getAttribute('aria-busy')==='false');
+ assert.equal(sel('#rSeek11').value,2);tap('#rAuto11');tap('#rAuto11');tap('#rGo11');await ready();assert.equal(run('index'),2);
+ console.log('Chapter bounds, statuses, escaped comments, neighbours, rendered page turns OK');
+ await run('goto11(1)');await ready();
+ run("current().s={...recipe(65),power:83};const testBlock11=textLeaves(current(),buffer)[0].blocks.find(b=>b.role==='body');if(testBlock11)current().textEdits=[{rows:testBlock11.rows,dx:.003,role:testBlock11.role}]");
+ tap('#toolCopy11');tap('#saveCopy11');
+ await run('goto11(0)');await ready();tap('#toolCopy11');
+ assert.equal(sel('#copySource11').value,'1');
+ for(const v of doc.querySelectorAll('#copyForm11 input[type=checkbox]'))v.checked=true;
+ tap('#copyRun11');
+ await until(()=>sel('#brAfter11')&&!sel('#brAfter11').hidden);
+ assert.equal(run('status11(units[0])'),3);
+ tap('#brApply11');await ready();assert.equal(run('current().s.edition'),65);
+ assert.equal(run('status11(units[0])'),2);
+ assert(run('!collateInspect(current(),buffer,liveScene(current(),buffer)).issues.some(q=>q.severity==="error")'));
+ assert.equal(run('unresolved11(current())'),1);
+ run('globalThis.demoLoads11=[];download=(blob,name)=>demoLoads11.push({name,arrayBuffer:()=>blob.arrayBuffer()});saveProject()');
+ await run('openDocs(demoLoads11)');await ready();
+ assert(run('current().work11.section.title==="Первая <глава>"&&units[2].work11.section.level===2'));
+ assert.equal(run('unresolved11(current())'),1);assert.equal(run('current().work11.notes[0].y'),.6);
+ assert.equal(run('status11(units[0])'),2);
+ console.log('Adaptive copy, source preservation, approved to review, metadata reload OK');
+ assert.deepEqual(bad,[]);process.exit(0)
+})().catch(e=>{err(e.stack?.slice(-600),sel('#copyInfo11')?.textContent);process.exit(1)})

@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.pdf binary
+*.ttf binary
+*.otf binary
+/index.html -text -diff linguist-generated=true
+/vendor/*.js -text -diff linguist-vendored=true
