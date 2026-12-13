@@ -313,16 +313,16 @@ let drag=null;
 holder.onpointerdown=e=>{
  if(!buffer||e.button!==0)return;
  if(typeof proDrag==='function'&&proDrag(e))return;
- if(objectMode||selMode||compare||zoom>1||e.target?.localName!=='text')e.preventDefault();
+ if(objectMode||selMode||compare||zoom>1||e.target?.localName!=='text'||e.target?.getAttribute?.('data-unit')?.includes('@text.'))e.preventDefault();
  holder.setPointerCapture(e.pointerId);
- if(e.shiftKey&&!selMode&&!compare&&e.target.id!=='handle'&&(!objectMode||['pick','text','para'].includes(objectTool))){
+ if(e.shiftKey&&!selection?.scope15&&!selMode&&!compare&&e.target.id!=='handle'&&(!objectMode||['pick','text','para'].includes(objectTool))){
   e.preventDefault();rowTap12=e;return
  }
  startSheetPointer12(e)
 };
 function startSheetPointer12(e){
  if(objectMode)return objectDown(e);
- drag={uid:e.target?.getAttribute?.('data-unit'),band:e.target?.getAttribute?.('data-band'),word:e.target?.getAttribute?.('data-band-word'),start:pointerPos(e),x:e.clientX,y:e.clientY,sx:stage.scrollLeft,sy:stage.scrollTop};
+ drag={event:{target:e.target,clientX:e.clientX,clientY:e.clientY},uid:e.target?.getAttribute?.('data-unit'),band:e.target?.getAttribute?.('data-band'),word:e.target?.getAttribute?.('data-band-word'),start:pointerPos(e),x:e.clientX,y:e.clientY,sx:stage.scrollLeft,sy:stage.scrollTop};
  if(compare)holder.onpointermove(e)
 };
 holder.onpointermove=e=>{
@@ -332,6 +332,12 @@ holder.onpointermove=e=>{
  }
  if(objectMode)return objectMove(e);
  if(!drag)return;
+ // Starting a drag on a PDF paragraph should not require a prior click.
+ if(!selMode&&!compare&&!drag.band&&drag.uid?.includes('@text.')&&
+    Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>=4&&!isUnitLocked(current())){
+  const start=drag.event;drag=null;
+  activateObjects(true,true);objectDown(start);if(grab)objectMove(e);return
+ }
  if(compare){let r=holder.getBoundingClientRect();splitAt((e.clientX-r.x)/r.width)}
  else if(selMode){let [x,y]=drag.start,[a,b]=pointerPos(e);drag.rect={mode:selMode,x:Math.min(x,a),y:Math.min(y,b),w:Math.abs(x-a),h:Math.abs(y-b)};maskPos(drag.rect)}
  else if(zoom>1){stage.scrollLeft=drag.sx-e.clientX+drag.x;stage.scrollTop=drag.sy-e.clientY+drag.y}
@@ -809,6 +815,7 @@ async function loadFiles(files,add,isDemo,project){
     if(!state.editableType&&!x.story?.some(t=>typeof t==='string'))u.s.keep=true;
     if(Array.isArray(x.objects))u.objects=x.objects.map(o=>{
      if(!o||!['text','image'].includes(o.kind)||![o.x,o.y,o.w,o.h,o.alpha,o.angle,o.size,o.leading,o.gray,o.contrast,o.grain,o.panX,o.panY,o.crop,o.tracking].every(Number.isFinite)||Math.max(o.w,o.h)>10||o.w<=0||o.h<=0)throw Error('Ошибка элемента');
+     if(o.home15!==0&&o.home15!==1)delete o.home15;
      if(!Number.isFinite(o.weight14)||o.weight14<1||o.weight14>1000)delete o.weight14;
      if(o.asset&&!newAssets[o.asset])throw Error('Нет фото');
      if(!/^#[a-f0-9]{6}$/i.test(o.color))o.color='#19191a';
@@ -877,6 +884,9 @@ document.addEventListener('keydown',e=>{
  }
  if(modal.open||!units.length||e.target.matches('input:not([type=range]),textarea,select'))return;
  const mac=e.metaKey||e.ctrlKey;
+ if(mac&&e.code==='KeyA'&&objectMode&&selection?.kind==='text'&&!isUnitLocked(current())){
+  e.preventDefault();selectMove15(current().spread?'both':'left',selection);return
+ }
  if(mac&&e.code==='KeyZ'){e.preventDefault();$(e.shiftKey?'#redo':'#undo').click();return}
  if(mac&&e.code==='KeyS'){e.preventDefault();saveProject();return}
  if(mac||e.altKey||view!=='edit')return;

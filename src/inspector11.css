@@ -150,3 +150,22 @@
 .stylesList14 b{font-size:13px;font-weight:550}
 .stylesList14 small{font-size:11px;font-weight:400;color:var(--muted)}
 .stylesList14 i{font-style:normal;font-size:15px}
+
+#mark.movingGroup15 #handle{display:none}
+#moveAll15{width:100%;gap:8px;flex:none;font-size:13px}
+#moveCopy15{width:100%;min-width:0;max-width:100%;height:36px;border-radius:10px;border:none;padding:0 9px;background:var(--soft);font-size:13px}
+#moveAll15 span{font-size:19px;color:var(--p)}
+.move15{display:grid;min-width:0;gap:8px;font-size:13px}
+.move15 .row{justify-content:space-between}
+.move15 #moveReset15{min-height:23px;padding:0;gap:4px}
+.move15 .moveScopes15{display:flex;width:100%;min-width:0;padding:3px;gap:1px}
+.move15 .moveScopes15 button{min-height:29px;font-size:12px;min-width:0;letter-spacing:-.035em;padding:0 3px;flex:1}
+.move15 .moveScopes15 button:last-child{flex:1.22}
+.movePad15{display:grid;grid-template-columns:28px minmax(46px,1fr) 28px 28px minmax(46px,1fr) 28px;gap:4px}
+.movePad15 button{min-height:32px;padding:0;border-radius:8px;font-size:18px}
+.movePad15 label{display:flex;align-items:center;background:var(--soft);padding:0 4px 0 7px;gap:3px;border-radius:8px;min-width:0;color:var(--muted);font-size:11px}
+.movePad15 label:focus-within{outline:1px solid var(--p)}
+.movePad15 input{width:100%;min-width:0!important;background:transparent;border:none;padding:0!important;font-size:13px!important;outline:none!important;font-variant-numeric:tabular-nums;color:var(--ink)}
+.movePad15 button:hover{color:var(--p);background:var(--pale)}
+.move15 small{color:var(--muted);line-height:1.45;font-size:12px}
+.move15 p:first-of-type{margin-top:5px;border-top:1px solid var(--line);padding-top:13px}

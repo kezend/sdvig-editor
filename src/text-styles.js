@@ -1,7 +1,7 @@
 function paragraphWarning14(scene,o){
  if(!scene)return '';
  const key=proKey({uid:o.liveId});
- const runs=scene.items.filter(q=>q.type==='text'&&proKey(q)===key&&q.pointSized13);
+ const runs=scene.items.filter(q=>q.type==='text'&&proKey(q)===key&&(q.pointSized13||q.shifted15));
  if(!runs.length)return '';
  for(const q of runs){
   const b=liveBox(q,scene.w/scene.h),[x,y,w,h]=q.clip||[0,0,1,1];

@@ -16,9 +16,10 @@ function pageStyle(u,j){
  return sideVisible(u,leaf)?leaf.s:u.s
 }
 function hasPersonalDesign(u){
- return !!(uniformOn(u)||hasTypePoints13(u)||hasDirect14(u)||u.itemPower||u.pageColors||u.prev?.some(c=>c.itemPower||c.pageColors))
+ return !!(uniformOn(u)||hasTypePoints13(u)||hasDirect14(u)||hasMoves15(u)||u.itemPower||u.pageColors||u.prev?.some(c=>c.itemPower||c.pageColors))
 }
 function readPersonalDesign(u,x){
+ readMoves15(u,x);
  const order=n=>Number.isSafeInteger(n)&&n>=0&&n<1e12?n:1;
  for(const [key,p] of Object.entries(x.typePoints||{}).slice(0,10000)){
   if(key.length>360||!/(?:@text\.\d+\.\d*$|#.+|^manual@.+)/.test(key)||!Number.isFinite(p?.pt))continue;

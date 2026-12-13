@@ -68,7 +68,7 @@ function livePhoto(img,o,aspect){
 }
 function liveTarget(q,a){
  const box=liveCropBox(q,a);
- return {...box,type:q.type,liveId:q.uid,gray:q.photoGray,role:q.role,blockId:q.blockId,rowNo:q.rowNo,side:q.side,text:q.text,
+ return {...box,type:q.type,liveId:q.uid,shifted15:q.shifted15,gray:q.photoGray,role:q.role,blockId:q.blockId,rowNo:q.rowNo,side:q.side,text:q.text,
   font:q.font,fontSize:q.px,tracking:q.tracking||0,weight:q.weight,bold:q.weight>=600,color:q.color,angle:q.angle||0}
 }
 function liveFollowObject(o,src,aspect){
@@ -424,6 +424,9 @@ function pagePresetScene13(u,buf,clear,parts){
  return {...first,items,stock,readReport,pointReport13}
 }
 function liveScene(u,buf,clear=false){
+ return movedScene15(u,composeBeforeMoves15(u,buf,clear))
+}
+function composeBeforeMoves15(u,buf,clear){
  const parts=spreadParts(u);
  if(buf&&parts?.some(c=>c.local&&c.pagePreset13)){
   // A wide, untouched scan uses the canvas overlay on both selections.
@@ -454,7 +457,7 @@ function baseLiveScene(u,buf,clear=false){
  if(typeof treePrepare==='function')u=treePrepare(u);
  const s=u.s;
  if(!buf||buf.printReady)return null;
- const active=u.renderSide13!=null||hasTypePoints13(u)||hasLineTools(u)||layeredRead(s.read)||s.readSides?.some(a=>layeredRead(a?.read))||uniformOn(u)&&!readingOn(s)||pubPartsActive(u)||u.itemPower||u.prev?.some(c=>c.itemPower)||(u.work11?.mount?.length||u.prev?.some(p=>p.work11?.mount?.length))&&nativeMount11(u).length||u.smart||u.alt||u.proType||(u.prev||u.halves)?.some(c=>c.smart||c.alt||c.proType)||graphicMask(s)||s.hideAccents||hasSourceEdits(u)||s.keep||s.noDup||s.variant||s.power&&(reflowId(s)===12||s.flow!=='warp'&&!readingOn(s)&&reflowId(s))||usesFrames(s)||u.prev?.some(c=>c.s.keep||c.s.noDup||c.s.variant||usesFrames(c.s));
+ const active=u.renderSide13!=null||hasMoves15(u)||hasTypePoints13(u)||hasLineTools(u)||layeredRead(s.read)||s.readSides?.some(a=>layeredRead(a?.read))||uniformOn(u)&&!readingOn(s)||pubPartsActive(u)||u.itemPower||u.prev?.some(c=>c.itemPower)||(u.work11?.mount?.length||u.prev?.some(p=>p.work11?.mount?.length))&&nativeMount11(u).length||u.smart||u.alt||u.proType||(u.prev||u.halves)?.some(c=>c.smart||c.alt||c.proType)||graphicMask(s)||s.hideAccents||hasSourceEdits(u)||s.keep||s.noDup||s.variant||s.power&&(reflowId(s)===12||s.flow!=='warp'&&!readingOn(s)&&reflowId(s))||usesFrames(s)||u.prev?.some(c=>c.s.keep||c.s.noDup||c.s.variant||usesFrames(c.s));
  if(!active||!buf.input?.lines?.length&&!buf.input?.images?.some(p=>p.bitmap))return null;
  if(u.story?.some(t=>typeof t==='string')||u.prev?.some(l=>l.story?.some(t=>typeof t==='string')))return null;
  const page=baseSize(u),size=dimensions(u);

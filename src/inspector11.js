@@ -76,13 +76,12 @@ function paragraphSnapshot11(o){
  const info=paragraphInfo11(o);
  if(!info)return;
  const {entry,block,lines,edit}=info;
- return {entry,block,edit,dx:edit?.dx||0,dy:edit?.dy||0,width:edit?.width||textMetrics(lines,block.role,baseSize(entry.leaf),entry.leaf.s).width,w:o.w}
+ return {entry,block,edit,move15:moveSnapshot15(current(),o),width:edit?.width||textMetrics(lines,block.role,baseSize(entry.leaf),entry.leaf.s).width,w:o.w}
 }
 function moveParagraph11(o,dx,dy,base=paragraphSnapshot11(o),resize=false){
  if(!base||lockedObject(o))return;
- const edit=paragraphEdit11(base);
- edit.dx=clamp(base.dx+dx/base.entry.scale,-1,1);edit.dy=clamp(base.dy+dy,-1,1);
- if(resize)edit.width=clamp(base.width*o.w/Math.max(.0001,base.w),.01,1);
+ if(resize)paragraphEdit11(base).width=clamp(base.width*o.w/Math.max(.0001,base.w),.01,1);
+ else dragMove15(o,base.move15,dx,dy);
  if(o===selection)markEdit11(o)
 }
 function refreshParagraph11(o){
@@ -158,9 +157,9 @@ function renderParagraph11(o){
   field('ipColor11','Цвет текста','<input id="ipColor11" type="color" value="'+(/^#[0-9a-f]{6}$/i.test(spec.color)?spec.color:'#171719')+'">')+'</div>'+
   '<button class="soft" id="ipLayout11">'+icon('grid',16)+'Композиции абзаца</button>'+
   '<button class="link" id="ipUndo11">Сбросить правки абзаца</button>';
- textPanel12(o,props,$('#ipCopy11'));textStyles14(o,props);
+ textPanel12(o,props,$('#ipCopy11'));textStyles14(o,props);movePanel15(o,props);
  const input=$('#ipCopy11');input.value=copy;
- const reset=$('#ipUndo11');reset.disabled=!edit&&!direct&&!typePoint13(unit,o.liveId);
+ const reset=$('#ipUndo11');reset.disabled=!edit&&!direct&&!typePoint13(unit,o.liveId)&&!moveValue15(unit,o).some(Boolean);
  let last=null;
  function repaint(keepFlow=false){
   if(!objectMode||selection!==o)return;
@@ -211,6 +210,7 @@ function renderParagraph11(o){
  reset.onclick=()=>{
   if(lockedObject(o)||reset.disabled)return;
   record();inspectorState11.pending=null;resetTypePoint13(unit,group,true);
+  setMove15(o,moveSnapshot15(unit,o),[0,0]);
   if(direct)proSet(unit,direct,true);
   if(state.edit){
    entry.leaf.textEdits=entry.leaf.textEdits.filter(v=>v!==state.edit);
@@ -276,7 +276,7 @@ function snap11(e,g,o){
  const guides=[];
  for(const [axis,key,scale,offset,total,roots] of [['x','w',w,l,W,xs],['y','h',h,t,H,ys]]){
   const vertical=axis==='x',cross=vertical?'y':'x',dim=vertical?'h':'w';
-  if(g.resize&&!vertical&&(o.para11||e.shiftKey)||e.shiftKey&&!g.resize&&g.orig[axis]===o[axis])continue;
+  if(g.resize&&!vertical&&(o.para11||e.shiftKey)||!g.resize&&g.orig[axis]===o[axis])continue;
   const ref=g.resize?[o[axis]+o[key]]:[o[axis],o[axis]+o[key],o[axis]+o[key]/2];
   let best=5.35,delta=0,pos;
   function test(v,penalty=0){

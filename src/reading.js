@@ -328,6 +328,13 @@ function placeStories(buf,u,g,W,H){
   }
  }
  buf.pointReport13=uniformStories(u,stories,layouts);
+ if(hasMoves15(u))for(const [j,layout] of layouts.entries()){
+  for(const f of layout.plan?.frames||[])for(const row of f.rows){
+   const p=stories[j].paragraphs[row.q],role=p?.heading?'head':p?.note?'note':'body';
+   const [x,y]=groupDelta15(u,j,{role});
+   row.x+=pts(x);row.y+=pts(y)
+  }
+ }
  // Sample the actual artwork to catch intrusions caused by an extreme type
  // setting, a photo, a mix or a custom page ratio without whitening clean grain.
  const z=Math.min(1,1080/Math.max(W,H)),test=canvas(W*z,H*z),probe=test.getContext('2d');

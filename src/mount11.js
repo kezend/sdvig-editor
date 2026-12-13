@@ -146,7 +146,7 @@ function mountRollback11(){
  const u=current(),old=JSON.parse(grab.before).units[index];
  if(!old)return;
  const restore=(a,b)=>{
-  for(const key of ['objects','textEdits','comps','titles']){
+  for(const key of ['objects','textEdits','textMoves15','comps','titles']){
    if(key in b)a[key]=b[key];else delete a[key]
   }
  };

@@ -405,7 +405,7 @@ function projectEdits(buf,u,available){
  const centre=(a,key,sz)=>a[key]+a[sz]*.5;
  return u.objects.map(o=>{
   if(o.liveId){
-   stock??=liveScene(u,buf)?.stock||[];
+   stock??=composeBeforeMoves15(u,buf)?.stock||[];
    const page=baseSize(u),src=stock.find(q=>q.uid===o.liveId);
    return {...liveFollowObject(o,src,page.w/page.h),anchor:head}
   }
