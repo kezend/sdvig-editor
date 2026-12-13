@@ -3,7 +3,7 @@
 const randomFormNames=['Арка','Ступени','Песочные часы','Клин','Веер','Колоннада',
  'Волна','Орбита','Разрез','Раструб','Складки','Спираль'];
 function randomFormName(s){
- if(nativeFaultRoll(s))return 'Разлом · '+String(1+(s.variant-1)%12).padStart(2,'0');
+ if(nativeFaultRoll(s))return 'Разлом · '+String((secondFaultDeck(s)?13:1)+(s.variant-1)%12).padStart(2,'0');
  if(bookRoll(s)){
   const i=(s.variant-1)%bookPatterns.length;
   if(s.shapeMode==='blocks'&&(i===2||i===9))return i===2?'Широкая полоса':'Правый край';

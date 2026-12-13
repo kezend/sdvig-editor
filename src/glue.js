@@ -1,12 +1,16 @@
 // Do not insert NBSP characters into the user's copy. A bound expression
 // is one line-breaking unit, so editing, search and PDF copy keep spaces.
+const glueDash=w=>/^[—–―]$/u.test(w);
 const glueLead=(()=>{
  const small=new Set(('в во на по с со у к ко от ото за над надо под подо перед передо пред до без безо из изо из-за из-под об о обо при для '+
   'про по-за по-над сквозь через чрез между меж вдоль кроме близ ради среди вне мимо после около вокруг против '+
   'а и но не ни или да как the to of a an').split(' '));
  return raw=>{
   const word=raw.replace(/^[«„“"‘‹([{]+/u,'').replace(/[‐‑]/gu,'-');
-  return small.has(word.toLowerCase())||/^(?:[A-ZА-ЯЁ]\.){1,3}$/u.test(word)
+  // Pronouns, conjunctions and other one- or two-letter words share
+  // their following word. Preserve initials and normal punctuation.
+  return small.has(word.toLowerCase())||/^(?:[A-ZА-ЯЁ]\.){1,3}$/u.test(word)||
+   /^[\p{L}]{1,2}[,:;]?$/u.test(word.normalize('NFC'))||glueDash(word)
  }
 })();
 function glueWords(words,enabled){
@@ -14,11 +18,18 @@ function glueWords(words,enabled){
  const result=[];
  let before='';
  for(const word of words){
+  // Bind a spaced dash on both sides; an opening dialogue dash only
+  // belongs to the sentence following it. Ranges and URLs are untouched.
+  if(glueDash(word)&&!before&&result.length)before=result.pop()+' ';
   if(glueLead(word)){before+=word+' ';continue}
   result.push(before+word);before=''
  }
  // A lone preposition at paragraph end has no next word. Preserve it.
- if(before)result.push(before.slice(0,-1));
+ if(before){
+  const tail=before.slice(0,-1);
+  if(result.length)result[result.length-1]+=' '+tail;
+  else result.push(tail)
+ }
  return result
 }
 
@@ -31,8 +42,18 @@ function glueRowText(values){
   const text=out[i],next=out[i+1];
   if(!text||!next||!next.trim())continue;
   const words=Array.from(text.trimEnd().matchAll(/[^\t \u2002\u2003\u2009]+/gu));
+  if(!words.length)continue;
   let n=words.length;
   while(n&&glueLead(words[n-1][0]))n--;
+  const dashNext=/^[—–―](?:\s|$)/u.test(next.trimStart());
+  if(n===words.length&&!dashNext)continue;
+  if(n>0&&(dashNext||glueDash(words[n]?.[0]))){
+   // A whole-line transfer would erase an existing short row. Leave
+   // that explicit break in place for the preflight warning instead.
+   let at=n-1;
+   while(at&&glueLead(words[at-1][0]))at--;
+   if(at>0)n=at
+  }
   if(n===words.length)continue;
   const start=words[n].index;
   out[i]=text.slice(0,start).trimEnd();

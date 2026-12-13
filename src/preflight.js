@@ -52,6 +52,16 @@ const pressInspect=(()=>{
    hits.set(code,{code,description,severity,count,score,uid:q.uid,
     example:q.type==='text'?label(q.text):''})
   }
+  // Read the logical order, not an x/y sort across independent columns.
+  const nextRow=new Map(),previous=new Map();
+  for(const q of scene.items){
+   if(q?.type!=='text'||q.role==='accent'||q.generated||q.opacity===0||!q.text?.trim())continue;
+   if(q.blockId==null||q.rowNo==null)continue;
+   const block=q.uid?.includes('@text.')?q.uid.slice(0,q.uid.lastIndexOf('.')):String(q.side)+'/'+q.blockId;
+   const prev=previous.get(block);
+   if(prev&&prev.rowNo<q.rowNo)nextRow.set(prev,q);
+   previous.set(block,q)
+  }
   for(const q of scene.items){
    if(!q||q.opacity===0||q.background||q.generated)continue;
    const type=q.type==='text';
@@ -94,6 +104,18 @@ const pressInspect=(()=>{
     }
    }
    if(size+eps<minPt)hit('small',q,-size,'Кегль '+format(size)+' пт при минимуме '+format(minPt)+' пт');
+   const next=nextRow.get(q);
+   if(next&&typeof glueLead==='function'){
+    const last=q.text.trim().split(/\s+/u).at(-1);
+    if(glueLead(last)||/^[—–―](?:\s|$)/u.test(next.text.trim())){
+     hit('hanging',q,0,'Короткое слово или тире на разрыве строки. Включи «Без висячих» и проверь ширину колонки')
+    }
+   }
+   if(q.variableContrast)hit('contrast',q,0,'Под текстом есть светлые и тёмные участки. Проверь цвет букв или верни подложку');
+   if(q.readForm&&q.sx>0&&q.sx<.84)hit('squeeze',q,-q.sx,'Строка сжата до '+format(100*q.sx)+'%. Расширь колонку или снизь кегль');
+   if(next&&q.readForm&&next.readForm&&q.frameNo===next.frameNo&&next.y>=q.y&&
+    next.y+.1/H<q.y+q.h&&q.x+q.w>next.x&&q.x<next.x+next.w)
+    hit('overprint',q,q.y+q.h-next.y,'Наложение строк. Увеличь интерлиньяж','error');
    const fallback=missing(q);
    if(fallback)hit('glyph',q,0,'В '+fallback.family+' нет знаков «'+fallback.signs+'». Проверь замену в PDF')
   }

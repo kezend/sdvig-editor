@@ -211,7 +211,7 @@ function openSeries(sourceSettings){
   select('pathGroup','Направление',[[0,'Все направления'],...branchGroups.slice(1).map((v,i)=>[i+1,v]).filter(([g])=>pathIds(g).length)],catalogPaths.includes(mainPath(basis))?pathGroup(mainPath(basis)):0)+
   '<div id="grad" class="seriesColumns">'+number('weak','В начале, %',0,0,200)+number('increment','Прибавка, п. п.',1,-200,200)+number('strong','В конце, %',100,0,200)+number('constant','Смелость на всех выбранных страницах, %',hasBase?basis.power:100,0,200)+'</div>'+
   select('flowSeries','Как менять весь текст PDF',[['preset','Вёрстка пресета · новые колонки и переносы'],['warp','Искажение исходного листа']],basis.flow||'preset')+
-  select('readSeries','Основной текст',[['auto','Как в пресете'],['on','Всегда читабельный'],['off','Искажать вместе с макетом']],basis.read||'auto')+
+  select('readSeries','Основной текст',[['auto','Как в пресете'],...readingForms.map(([k,n])=>[k,'Читаемый текст · '+n]),['on','Простой набор'],['off','Искажать вместе с макетом']],basis.read||'auto')+
   '<div class="seriesChecks">'+check('mapJourney','Вести точку справа налево',true)+check('seriesKeep','Все элементы PDF',!!basis.keep||!hasBase)+check('vary','Менять случайную раскладку')+check('useStock','Копировать формат и бумагу')+
     (basis.headWord?check('sameWord','Повторить акцентное слово на всех страницах'):'')+
     (basis.mask?check('slide','Сдвигать выделение справа налево'):'')+'</div>'+
@@ -265,7 +265,7 @@ function openSeries(sourceSettings){
    const unit=units[step.i],dest=step.side<0?unit:spreadParts(unit)[step.side],s=clone(base);
    const active=step.side<0||sideVisible(unit,dest)?dest.s:unit.s;
    if(mode==='intervals'&&selectedCurve.only)return {...step,only:true,s:{...active,power:step.power}};
-   s.noDup=!!dest.s.noDup;s.glue=dest.s.glue;s.swaps=clone(dest.s.swaps);s.protectPhotos=dest.s.protectPhotos;
+   s.noDup=!!dest.s.noDup;s.noPaperBands=!!dest.s.noPaperBands;s.glue=dest.s.glue;s.swaps=clone(dest.s.swaps);s.protectPhotos=dest.s.protectPhotos;
    const t=steps.length>1?j/(steps.length-1):1;
    if(mode==='paths'){
     const list=group?pathIds(group):catalogPaths;
@@ -300,7 +300,7 @@ function openSeries(sourceSettings){
     for(const k in s.on)if(s.on[k])s.v[k]=Math.round(10+r()*87)*(PARAMS[k]?.[3]&&r()<.5?-1:1);
    }
    if(slide&&steps.length>1&&s.mask)s.mask.x=(1-s.mask.w)*(.97-.94*t);
-   s.read=read;s.series=true;
+   s.read=read;delete s.readSides;s.series=true;
    return {...step,s};
   }
  }

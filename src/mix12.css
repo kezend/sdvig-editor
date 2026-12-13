@@ -113,3 +113,26 @@
 @media(max-width:1150px){#inspector{--inset:11px}#master12 #treeQuick{font-size:10px;padding:0 6px}#master12 .rollChoice select{padding-left:6px;font-size:11px}}
 @media(max-height:680px){#top12{padding-block:7px}#top12 #bookPresets{margin:0 0 5px}#inspector #commit{padding-block:8px;display:grid;grid-template-columns:1.25fr 1fr}#inspector #commit button{padding-inline:5px;font-size:12px}}
 
+
+/* Miniature spreads live directly below the reading switch. */
+#readLayouts{margin:5px 0 8px;flex:none}
+#readChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#readChoices button{display:flex;flex-direction:column;gap:4px;padding:7px 1px 6px;min-height:56px;background:var(--soft);font-size:12px;letter-spacing:-.035em;border-radius:10px}
+#readChoices button svg{width:min(47px,84%);height:29px}
+#readChoices button:hover,#readSimple:hover{background:#eae9f0}
+#readChoices button[aria-pressed=true],#readSimple[aria-pressed=true]{color:var(--p);background:var(--pale);box-shadow:0 0 0 1.4px currentColor inset}
+#readLayouts .readBottom{min-height:26px;gap:4px;margin-top:4px}
+#readSimple{padding:0 7px;min-height:25px;font-size:12px;border-radius:7px;color:#515159}
+#readSize{font-size:11px;color:#52525b;letter-spacing:-.025em;font-variant-numeric:tabular-nums;text-align:right;padding-inline:3px}
+#readSize.smallType{color:#a54800}
+@media(max-width:1080px){#readChoices button{font-size:11px}#readSize{font-size:10px}}
+#noBands{display:flex;align-items:center;justify-content:center;gap:6px;min-height:30px;background:var(--soft);font-size:12px;margin:1px 0 5px;width:100%;border-radius:9px;flex:none}
+#noBands:before{content:'';width:12px;height:10px;background:linear-gradient(-38deg,transparent 43%,currentColor 45% 53%,transparent 56%);border:1.2px solid currentColor;border-radius:2px}
+#noBands[aria-pressed=true]{color:var(--p);background:var(--pale);box-shadow:inset 0 0 0 1.2px currentColor}
+#noBands[aria-pressed=true]:after{content:'✓';font-weight:bold}
+#readLayouts .readBottom{display:grid;grid-template-columns:1fr 1fr}
+#readSize{grid-column:1/-1;text-align:left;padding-top:2px;min-height:13px}
+#rollText,#readSimple{font-size:11px;min-height:26px;padding:0 2px;border-radius:7px;background:var(--soft)}
+#rollText:hover,#noBands:hover{background:var(--pale);color:var(--p)}
+.rollRestore12{gap:5px;flex-wrap:wrap}
+#extraFault{font-size:11px;color:var(--p);white-space:nowrap;min-height:23px;padding:0}

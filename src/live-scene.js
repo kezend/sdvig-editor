@@ -362,14 +362,15 @@ function liveScene(u,buf,clear=false){
  if(typeof proFinish==='function')scene=proFinish(u,buf,scene);
  if(typeof publicationScene==='function')scene=publicationScene(u,buf,scene,clear);
  if(typeof applyArt11==='function')scene=applyArt11(u,scene);
- return uniformScene(u,compactParagraphs(u,onPaper11(u,pageBackgrounds(u,scene))))
+ scene=uniformScene(u,compactParagraphs(u,onPaper11(u,pageBackgrounds(u,scene))));
+ return removeTextBands(u,readingScene(u,buf,scene))
 }
 function baseLiveScene(u,buf,clear=false){
  u=stackUnit(u);
  if(typeof treePrepare==='function')u=treePrepare(u);
  const s=u.s;
  if(!buf||buf.printReady)return null;
- const active=uniformOn(u)||pubPartsActive(u)||u.itemPower||u.prev?.some(c=>c.itemPower)||(u.work11?.mount?.length||u.prev?.some(p=>p.work11?.mount?.length))&&nativeMount11(u).length||u.smart||u.alt||u.proType||(u.prev||u.halves)?.some(c=>c.smart||c.alt||c.proType)||graphicMask(s)||s.hideAccents||hasSourceEdits(u)||s.keep||s.noDup||s.variant||s.power&&(reflowId(s)===12||s.flow!=='warp'&&!readingOn(s)&&reflowId(s))||usesFrames(s)||u.prev?.some(c=>c.s.keep||c.s.noDup||c.s.variant||usesFrames(c.s));
+ const active=layeredRead(s.read)||s.readSides?.some(a=>layeredRead(a?.read))||uniformOn(u)||pubPartsActive(u)||u.itemPower||u.prev?.some(c=>c.itemPower)||(u.work11?.mount?.length||u.prev?.some(p=>p.work11?.mount?.length))&&nativeMount11(u).length||u.smart||u.alt||u.proType||(u.prev||u.halves)?.some(c=>c.smart||c.alt||c.proType)||graphicMask(s)||s.hideAccents||hasSourceEdits(u)||s.keep||s.noDup||s.variant||s.power&&(reflowId(s)===12||s.flow!=='warp'&&!readingOn(s)&&reflowId(s))||usesFrames(s)||u.prev?.some(c=>c.s.keep||c.s.noDup||c.s.variant||usesFrames(c.s));
  if(!active||!buf.input?.lines?.length&&!buf.input?.images?.some(p=>p.bitmap))return null;
  if(u.story?.some(t=>typeof t==='string')||u.prev?.some(l=>l.story?.some(t=>typeof t==='string')))return null;
  const b=sourceEdition(u,buf),page=baseSize(u),size=dimensions(u);
@@ -422,7 +423,11 @@ function liveInk(g,q,W,H){
  const sx=q.justify?sy*(q.sx||1):q.w*W/Math.max(.001,g.measureText(q.text).width+extra);
  g.scale(sx,sy);
  if(q.stroke)g.lineWidth=q.stroke*H/Math.max(.001,(sx+sy)*.5);
- const write=(text,x)=>q.stroke?g.strokeText(text,x,0):g.fillText(text,x,0);
+ if(q.outline){g.lineWidth=15;g.strokeStyle=q.outline;g.lineJoin='round'}
+ const write=(text,x)=>{
+  if(q.outline)g.strokeText(text,x,0);
+  if(q.stroke)g.strokeText(text,x,0);else g.fillText(text,x,0)
+ };
  if(gaps&&Object.keys(gaps).length){
   const letters=typeof Intl.Segmenter==='function'?Array.from(new Intl.Segmenter('ru',{granularity:'grapheme'}).segment(q.text),s=>s.segment):Array.from(q.text);
   let n=0;

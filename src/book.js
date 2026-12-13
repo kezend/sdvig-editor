@@ -95,7 +95,7 @@ async function physicalHalves(u){
   if(master!=null)c.masterId=master;
   if(c.local)continue;
   c.s={...c.s};
-  for(const k of [...graphicsKeys,'keep','flow','protectPhotos','swaps','glue','noDup','applyHead','applyBody',...typeKeys,...plateKeys])if(u.s[k]!=null)c.s[k]=u.s[k]
+  for(const k of [...graphicsKeys,'keep','flow','protectPhotos','swaps','glue','noDup','noPaperBands','applyHead','applyBody',...typeKeys,...plateKeys])if(u.s[k]!=null)c.s[k]=u.s[k]
  }
  if(u.textEdits?.length||u.comps?.length||Object.keys(u.titles||{}).length||Object.keys(u.itemPower||{}).some(k=>k.startsWith(partKey(u.part)+'@text.'))){
   const lines=await docs[u.part.d].pdf.lines(u.part.i);
@@ -255,7 +255,7 @@ function levelName(u){
 function joinUnits(a,b){
  const pair={part:a.part,right:b.part,prev:[a,b],spread:true,s:fresh()};
  pair.s.keep=!!(a.s.keep||b.s.keep);
- for(const key of [...plateKeys,'glue','noDup','applyHead','applyBody',...typeKeys]){
+ for(const key of [...plateKeys,'glue','noDup','noPaperBands','applyHead','applyBody',...typeKeys]){
   if(a.s[key]===b.s[key]&&a.s[key]!=null)pair.s[key]=a.s[key]
  }
  const prior=pairStorage.get(originKey(pair));

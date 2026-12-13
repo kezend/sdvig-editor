@@ -20,7 +20,7 @@ const FLOW_AREAS=[
  ['#ffda79','#10100c',[[.05,.41,.49,.22],[.05,.63,.90,.32]],[[.05,.045,.90,.29],[.52,.335,.43,.285]],0]
 ];
 const readingOn=s=>s.read==='on'||(s.read!=='off'&&!pathShare(s)&&((s.a>=22&&s.mix<100)||(s.b>=22&&s.mix>0)||s.edition>=16));
-const readKeys=['read','bodyPt','lead','placement','syncSize'];
+const readKeys=['read','bodyPt','lead','placement','syncSize','readLast','readSides','noPaperBands'];
 function flowId(s,side){
  const share=s.mix/100;
  return share>=(s.method==='seam'?(side===0?.75:.25):.5)?s.b:s.a
@@ -112,7 +112,7 @@ function flowLayout(paragraphs,s,spec,W,H){
       if(line)break;
       // When even a fresh column is narrower than the phrase, compress
       // this one line to the column width instead of stranding a preposition.
-      if(word.includes(' ')){line=word;width=max;rem='';i++;break}
+      if(word.includes(' ')||/^[\p{L}\p{M}‐-]+[.,!?…]?$/u.test(word)){line=word;width=max;rem='';i++;break}
       // Keep an unbroken URL or long word in full, even in a narrow step.
       let chars=Array.from(word),count=0;
       while(count<chars.length&&width+measureWord(chars[count])<=max){width+=measureWord(chars[count]);count++}
@@ -354,7 +354,7 @@ function placeStories(buf,u,g,W,H){
   const light=sum>=cols*5*140,rgb=parseInt(ink.slice(1),16);
   const tone=(rgb>>>16)*.213+(rgb>>8&255)*.715+(rgb&255)*.072;
   row.ink=light?(tone<95?ink:'#141419'):(tone>190?ink:'#fffefa');
-  if(light?lo<110:hi>180){
+  if(!u.s.noPaperBands&&(light?lo<110:hi>180)){
    g.strokeStyle=light?'#fffefa':'#141419';g.lineJoin='round';g.lineWidth=row.size*.19;
    g.font=fontCSS(lookupFace(row.font),row.size);
    g.strokeText(row.text,x+(w-row.w)*.5,row.y,row.w)

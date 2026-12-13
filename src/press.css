@@ -73,3 +73,8 @@ dialog.pressDialog>div:first-child{margin-bottom:14px}
 
 #ppTrim{font-size:12px;padding-inline:9px;min-height:32px}
 @media(max-width:400px){.ppNav>div{gap:1px;font-size:11px}#ppPage{width:31px}.ppNav .icon{min-width:25px}#ppTrim{padding-inline:4px}}
+.ppAudit{background:var(--soft);border-radius:10px;padding:12px;line-height:1.45;font-size:13px}
+.ppAudit small{display:block;font-size:11px;color:#54545d}
+.ppFilters{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 12px}
+.ppFilters button{font-size:12px;padding:5px 9px;border-radius:8px;min-height:27px;background:var(--soft)}
+.ppFilters button[aria-pressed=true]{background:var(--pale);color:var(--p);box-shadow:inset 0 0 0 1px currentColor}

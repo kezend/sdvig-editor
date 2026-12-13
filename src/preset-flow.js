@@ -52,7 +52,7 @@ function frameOptions(s,env){
 function presetPlan(input,blocks,s,env){
  // Only the source paragraphs use the shuffled grid. Preserve the native
  // display layer, inks and power curve independently of fitting the copy.
- if(s.faultKey)s={...s,variant:s.faultKey,shapeMode:s.shapeMode==='faultBlocks'?'blocks':'book'};
+ if(s.faultKey)s={...s,variant:s.faultKey,shapeMode:['faultBlocks','faultExtraBlocks'].includes(s.shapeMode)?'blocks':'book'};
  const page=env.page,rawOptions=frameOptions(s,env),opt=!rawOptions.book&&s.treeFlow&&typeof treeFrames==='function'?treeFrames(rawOptions,s,env):rawOptions,frames=opt.frames,marks=[];
  const seq=flowSequence(input,blocks.map(b=>({...b}))).filter(b=>{
   if(b.role==='folio'){marks.push(b);return false}
@@ -280,7 +280,7 @@ function composePresetPage(input,source,blocks,s,env){
  const im=input.canvas,w=im.width,h=im.height;
  const out=canvas(w,h),g=out.getContext('2d');
  g.fillStyle=plan.opt.paper;g.fillRect(0,0,w,h);
- for(const q of plan.bands){
+ for(const q of s.noPaperBands?[]:plan.bands){
   g.fillStyle=q.paper;
   const l=Math.floor((q.x-.003)*w),t=Math.floor((q.y-.002)*h);
   g.fillRect(l,t,Math.ceil((q.x+q.w+.003)*w)-l,Math.ceil((q.y+q.h+.002)*h)-t)

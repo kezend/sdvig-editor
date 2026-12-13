@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Сдвиг 12.6 — генератор книжных разворотов</title>
+<title>Сдвиг 12.7 — генератор книжных разворотов</title>
 <style>
 @font-face{font-family:Onest;src:url(data:font/ttf;base64,{{REG}});font-weight:400}
 @font-face{font-family:Onest;src:url(data:font/ttf;base64,{{MED}});font-weight:500}
@@ -13,7 +13,7 @@
 <body>
 <header class="panel">
  <div class="flex">
- <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor"><path d="M10 2h21v5H10zM7 8h21v5H7zM3 14h21v5H3zM0 20h21v5H0zM9 26h14v4H9z"/></svg>Сдвиг<button class="buildID" type="button" id="help11" title="Как работать в Сдвиге · ?" aria-label="Как работать в Сдвиге">12.6  ?</button></div>
+ <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor"><path d="M10 2h21v5H10zM7 8h21v5H7zM3 14h21v5H3zM0 20h21v5H0zM9 26h14v4H9z"/></svg>Сдвиг<button class="buildID" type="button" id="help11" title="Как работать в Сдвиге · ?" aria-label="Как работать в Сдвиге">12.7  ?</button></div>
  <i class="sep"></i>
  <button id="open" class="soft" title="Открыть один или несколько PDF либо проект"><i data-i="open"></i><span>Открыть PDF</span></button>
  <button type="button" title="Книга и новые инструменты" id="pubOpen" class="soft"><i data-i="library"></i><span>Книга</span><i data-i="chev"></i></button>
@@ -100,7 +100,7 @@
     <input type="range" min="0" max="200" id="power" step="0.1" value="100" title="Общая сила выбранных эффектов">
     <div id="ticks12"><button data-at12="0">0</button><button data-at12="100">100</button><button data-at12="200">200</button></div>
     <div class="rollChoice"><button id="shuffleLayout" type="button" title="Изменить вёрстку при той же смелости · Shift + R" aria-keyshortcuts="Shift+R"><i data-i="shuffle"></i><span>Рандом</span></button><select id="rollMode" aria-label="Что менять при нажатии на Рандом"><option value="book">Композиция</option><option value="blocks">Сдвиг блоков</option></select></div>
-    <div class="rollRestore12"><span id="rollName" hidden></span><button type="button" id="restoreLayout" hidden title="Вернуть вёрстку пресета и сохранить смелость и правки">Вернуть</button></div>
+    <div class="rollRestore12"><button id="extraFault" type="button" class="link" title="Ещё 12 композиций «Разлома» при той же смелости" hidden>Разрезы 13–24</button><span id="rollName" hidden></span><button type="button" id="restoreLayout" hidden title="Вернуть вёрстку пресета и сохранить смелость и правки">Вернуть</button></div>
    </div>
    <div id="presets">
     <div class="row" id="stackHeader"><strong id="stackTitle"></strong><button id="equal12" type="button" class="link">Поровну</button></div>
@@ -128,11 +128,16 @@
    <div id="inkShortcuts"><button type="button" id="redToBlack" class="soft" aria-pressed="false" title="Заменить красные оттенки текста и графики на чёрный"><i class="dot red"></i>Красный → <i class="dot black"></i>чёрный</button><button id="pageInks" type="button" class="soft" title="Заменить цвет в макете"><i data-i="inks"></i>Цвета</button></div>
    <div class="textTitle12">Поток текста</div>
    <div id="flowChoice" class="switch" hidden><button data-flow="preset">Вёрстка пресета</button><button data-flow="warp">Искажение листа</button></div>
-   <div id="readingBar"><label class="checks" title="Упростить ритм строк и настроить размер текста"><input type="checkbox" id="readToggle">Читаемый текст</label><button class="link" id="openRead" title="Текст, кегль и колонки"><span id="readLabel">Настроить</span><i data-i="chev"></i></button></div>
+   <div id="readingBar"><label class="checks" title="Сохранить композицию и заново набрать основной текст"><input type="checkbox" id="readToggle">Читаемый текст</label><button class="link" id="openRead" title="Текст, кегль и колонки"><span id="readLabel">Настроить</span><i data-i="chev"></i></button></div>
+   <div id="readLayouts" hidden>
+    <div id="readChoices" role="group" aria-label="Вёрстка читаемого текста"></div>
+    <div class="row readBottom"><button type="button" id="rollText" title="Поменять только набор, сохранив композицию и смелость">Другой набор</button><button type="button" id="readSimple" data-read="on" aria-pressed="false" title="Прежний режим с упрощённой композицией">Простой набор</button><span id="readSize" aria-live="polite"></span></div>
+   </div>
    <div id="copySwitches" role="group" aria-label="Набор на текущем развороте">
-    <label title="Переносить короткий предлог вместе со следующим словом"><input type="checkbox" id="glueToggle">Связать предлоги</label>
+    <label title="Связывать слова из одной или двух букв, предлоги и тире с соседними словами"><input type="checkbox" id="glueToggle">Без висячих</label>
     <label title="Убрать повторы текста, созданные пресетом на этом развороте"><input type="checkbox" id="noDupToggle">Без дублей</label>
    </div>
+   <button id="noBands" type="button" aria-pressed="false" title="Убрать подложки у текста на развороте, сохранив цвет страницы и графику">Без подложек</button>
    <div class="safeRow"><label class="checks" title="Текст и фото можно выделять на листе. При отключении доступен режим свободного коллажа."><input type="checkbox" id="keepPage">Все элементы PDF</label></div>
    <div class="row filterrow">
     <div class="switch" id="filters"><button data-filter="all">Все</button><button data-filter="on" class="chosen">Включены <b id="nOn"></b></button></div>

@@ -51,6 +51,7 @@ function mountLive(scene){
      'letter-spacing':size*(q.tracking||0)/100,'text-anchor':'start',
      textLength:Math.max(.01,width),lengthAdjust:'spacingAndGlyphs',fill:q.stroke?'none':fill,
      stroke:q.stroke?fill:null,'stroke-width':q.stroke?q.stroke*H:null};
+   if(q.outline)Object.assign(attrs,{stroke:q.outline,'stroke-width':.15*size,'stroke-linejoin':'round','paint-order':'stroke fill'});
    if(q.gaps&&Object.keys(q.gaps).length)
     attrs.dx=Array.from(q.text,(_,i)=>(q.gaps[i]||0)*size/1000).join(' ');
    if(q.justify&&q.text.includes(' ')){

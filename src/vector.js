@@ -406,7 +406,10 @@ function onestVectorLayer(pdf,{lossless=false,blackType=false,strictMetrics=fals
     const stroke=q.stroke>0;
     ops.push(textColor(q.color,stroke));
     if(stroke)ops.push(number(q.stroke*H)+' w 1 j');
-    ops.push('BT',stroke?'1 Tr':'0 Tr');
+    // Stroke the outside edge first. Mode 5 adds the live glyphs to the
+    // clip at ET, allowing a clean fill without a second copy of the text.
+    if(q.outline)ops.push(textColor(q.outline,true),number(.15*size)+' w 1 j');
+    ops.push('BT',q.outline?'5 Tr':stroke?'1 Tr':'0 Tr');
     // An explicit font switch retains the visible character and its original
     // Unicode even if the selected display typeface lacks one accent or sign.
     for(let a=0;a<visible.length;){
@@ -430,7 +433,8 @@ function onestVectorLayer(pdf,{lossless=false,blackType=false,strictMetrics=fals
       if(codes)arr.push('<'+codes+'>');
       ops.push(arr.length===1?arr[0]+' Tj':'['+arr.join(' ')+'] TJ')
     }
-    ops.push('ET')
+    ops.push('ET');
+    if(q.outline)ops.push(textColor(q.color,false),[l-offset,H-b,r-l,b-t].map(number).join(' ')+' re f')
   }
   function alphaPixels(c){
     const g=c.getContext('2d');

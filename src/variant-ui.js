@@ -55,8 +55,12 @@ let rollMode='book';
 function syncRollTools(){
  const label=$('#rollName');
  if(!label||!current())return;
- const name=randomFormName(st());
+ const unit=treePrepare(current());
+ const leaf=focusSide==null?null:spreadParts(unit)?.[focusSide];
+ const state=leaf&&(sideVisible(unit,leaf)||leaf.s.variant!=null&&!unit.alt)?leaf.s:unit.s;
+ const name=randomFormName(state);
  label.textContent=name;label.hidden=!name;label.title='Сейчас · '+name;
+ $('#extraFault').hidden=rollShape(state,'book')!=='fault';
  $('#rollMode').value=rollMode
 }
 $('#rollMode').onchange=e=>{rollMode=e.target.value;syncRollTools()};
@@ -121,7 +125,7 @@ function refreshShuffleCards(indices){
  }
  thumbnailQueue=thumbnailQueue.filter(miniLive);miniQueue()
 }
-function shuffleLayouts(jobs){
+function shuffleLayouts(jobs,extra=false){
  if(opening||modal.open||!jobs.length)return;
  const total=jobs.length;
  if(typeof isUnitLocked==='function')jobs=jobs.filter(({u})=>!isUnitLocked(u));
@@ -171,7 +175,8 @@ function shuffleLayouts(jobs){
   let key=nextLayoutVariant(old||last);
   if(last&&(key-1)%bookPatterns.length===(last-1)%bookPatterns.length)key=nextLayoutVariant(key);
   last=key;
-  const mode=rollShape(source,rollMode);
+  const preset=rollShape(source,rollMode);
+  const mode=extra&&preset==='fault'?'faultExtra':extra&&preset==='faultBlocks'?'faultExtraBlocks':preset;
   for(const s of targets){s.variant=key;s.shapeMode=mode}
  }
  if(view==='edit'){
@@ -184,6 +189,10 @@ function shuffleLayouts(jobs){
  const result=jobs.length===1?(randomFormName(draws[0].targets[0])||'Новая вёрстка'):'Изменено страниц · '+turned;
  notify(result+'  ·  '+held+(total!==jobs.length?'  ·  Защищено · '+(total-jobs.length):'')+(frozen?'  ·  При 0% без изменений':'')+'  ·  Отменить ⌘Z')
 }
+click('#extraFault',()=>{
+ if(!buffer||view!=='edit'||objectMode)return;
+ shuffleLayouts([{u:current(),i:index,side:focusSide}],true)
+});
 click('#shuffleLayout',()=>{
  if(!buffer||view!=='edit'||objectMode)return;
  shuffleLayouts([{u:current(),i:index,side:focusSide}])

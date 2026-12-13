@@ -34,7 +34,7 @@ function openFonts(){
   '<div id="tpFaceLine" class="row"><strong></strong><select id="tpWeight" aria-label="Начертание"></select></div>'+
   '<div id="tpHead"><div class="row">'+(hasWord?'<input type="text" aria-label="Акцентное слово" id="tpWord" maxlength="24" placeholder="Слово из PDF">':'')+'<select id="tpCase" aria-label="Регистр"><option value="keep">Как в макете</option><option value="upper">ПРОПИСНЫЕ</option><option value="lower">строчные</option></select></div>'+
   knob('headScale','Масштаб',50,240)+knob('headSpace','Межбуквенное расстояние',-15,120)+knob('headTrack','Трекинг',-160,300,2)+knob('headTilt','Наклон',-55,55)+'</div>'+
-  '<div id="tpBody">'+check('tpSafe','Сохранить читаемый текст',readingOn(ds))+knob('bodyPt','Кегль',8,30,.5)+knob('lead','Интерлиньяж',50,175)+'<p>Кегль автоматически уменьшается, если текст выходит за границы колонки.</p></div>'+
+  '<div id="tpBody">'+check('tpSafe','Сохранить читаемый текст',readingEnabled(ds))+knob('bodyPt','Кегль',8,30,.5)+knob('lead','Интерлиньяж',50,175)+'<p>Кегль автоматически уменьшается, если текст выходит за границы колонки.</p></div>'+
   '</div></div></form>',true);
  modal.classList.add('typeWindow');
  const pro=document.createElement('button');pro.id='proShortcut';pro.type='button';pro.textContent='Стили и оси';
@@ -115,7 +115,7 @@ function openFonts(){
    if(active&&scroll&&b.scrollIntoView)b.scrollIntoView({block:'nearest'})
   });
   $('#tpHead').hidden=mode!=='head';$('#tpBody').hidden=mode!=='body';
-  fields.forEach(showKnob);safe.checked=readingOn(ds);$('#tpCase').value=ds.headCase;
+  fields.forEach(showKnob);safe.checked=readingEnabled(ds);$('#tpCase').value=ds.headCase;
   if(word)word.value=ds.headWord||'';
   redraw()
  }
@@ -154,11 +154,11 @@ function openFonts(){
  weight.onchange=()=>{ds[mode+'Weight']=+weight.value;changeFace(mode);redraw()};
  $('#tpCase').onchange=e=>{ds.headCase=e.target.value;touch('head','headCase');redraw()};
  if(word)word.oninput=()=>{ds.headWord=word.value.trim();touch('head','headWord');redraw()};
- safe.onchange=()=>{ds.read=safe.checked?'on':'off';touch('body','read');redraw()};
+ safe.onchange=()=>{ds.read=safe.checked?(ds.readLast||'cut'):'off';touch('body','read');redraw()};
  fields.forEach(k=>$('#tp-'+k).oninput=e=>{
   ds[k]=+e.target.value;
   if(k==='bodyPt'||k==='lead'){
-   ds.read='on';safe.checked=true;touch('body',k,'read')
+   if(!layeredRead(ds.read))ds.read='on';safe.checked=true;touch('body',k,'read')
   }else touch('head',k);
   showKnob(k);redraw()
  });

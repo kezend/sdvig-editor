@@ -709,11 +709,12 @@ function validatedState(s){
  if(Array.isArray(s.size)&&s.size.length===2&&s.size.every(n=>Number.isFinite(n)&&n>0&&n<=6000))a.size=s.size;
  if(s.mask&&['x','y','w','h'].every(k=>Number.isFinite(s.mask[k])))a.mask=s.mask;
  if(Number.isFinite(s.bodyPt))a.bodyPt=clamp(s.bodyPt,8,30);if(Number.isFinite(s.lead))a.lead=clamp(s.lead,50,175);
- for(const k of ['applyHead','applyBody','keep','noDup'])a[k]=!!s[k];
+ for(const k of ['applyHead','applyBody','keep','noDup','noPaperBands'])a[k]=!!s[k];
  if(typeof s.glue==='boolean')a.glue=s.glue;
- if(['form','move','book','blocks','fault','faultBlocks'].includes(s.shapeMode))a.shapeMode=s.shapeMode;
+ if(['form','move','book','blocks','fault','faultBlocks','faultExtra','faultExtraBlocks'].includes(s.shapeMode))a.shapeMode=s.shapeMode;
  if(Array.isArray(s.swaps))a.swaps=s.swaps.filter(validSwap).map(copySwap);
  if(typeof s.protectPhotos==='boolean')a.protectPhotos=s.protectPhotos;
+ validateReading(a,s);
  readStack(a,s);
  a.flow=s.flow==='warp'?'warp':'preset';
  for(const k of ['inkHead','inkBody','inkArt'])if(/^#[0-9a-f]{6}$/i.test(s[k]))a[k]=s[k];
@@ -904,7 +905,7 @@ click('#stages',()=>{
   });
   desc=share===1?'Шесть композиций от 80 до 100%.':'Доля «Разлома» в микшере '+pct(Math.round(share*1000)/10)+'. Под превью указана смелость с учётом этой доли.';
   if(s.variant)desc+=' Для исходной композиции нажми «Вернуть» рядом с кнопкой «Рандом».';
-  else if(s.read==='on')desc+=' В режиме чтения меняется расположение колонок. Для полной композиции отключи «Читаемый текст».';
+  else if(s.read==='on')desc+=' Выбран простой набор. Чтобы сохранить композицию, открой «Текст и цвет» и выбери «Врезка».';
   featured='<section class="faultStops" aria-label="Финальные этапы Разлома">'+Array.from(stops,([n,name])=>tile(n,name)).join('')+'</section><h3 class="otherStages">Другие значения</h3>'
  }else desc=mainPath(s)?paths[mainPath(s)-39][1]:frac<1?'Доля «'+title+'» в микшере '+Math.round(frac*100)+'%. При смелости 100% получится '+Math.round(frac*100)+'% перестройки.':'При 100% макет собран. Дальше усиливаются искажения.';
  const more=steps.filter(n=>!stops.has(n)).map(n=>tile(n)).join('');

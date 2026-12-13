@@ -92,7 +92,7 @@ const catalogReferences=Array.from(REFS.keys()).filter(id=>!retiredReference(id)
 function recipe(n,original=null){
  const [,a,b,mix,method,fx,seed]=COLLECTION[n];
  const s={...fresh(fx,seed),a,b,mix,method,edition:n,series:true};
- if(original)for(const k of [...graphicsKeys,'mask','size','fit','tone','ink','paper','back','show','keep','glue','noDup','protectPhotos','swaps','applyHead','applyBody',...plateKeys,...typeKeys,...readKeys])s[k]=clone(original[k]??s[k]);
+ if(original)for(const k of [...graphicsKeys,'mask','size','fit','tone','ink','paper','back','show','keep','glue','noDup','noPaperBands','protectPhotos','swaps','applyHead','applyBody',...plateKeys,...typeKeys,...readKeys])s[k]=clone(original[k]??s[k]);
  if(original?.keep)s.flow='preset';
  if(n>=MAP_PRESET){s.keep=true;Object.assign(s,mapDefaults);
   if(n>MAP_PRESET){s.mapInk='';s.mapDot=''}

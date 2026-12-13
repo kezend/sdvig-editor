@@ -169,13 +169,14 @@ function pressReport(p){
   'Метки реза · '+(c.marks?'да':'нет')+'    Поля, мм · '+c.margin+' / у корешка '+c.spine,
   'Порог проверки · '+c.minPpi+' ppi и '+c.minPt+' пт',
   (c.colourMode?printColourLabel(c)+' · проверь соответствие PDF/X перед тиражом.':'Стандартный PDF без профиля печати.')+(c.black?' Тёмный текст редактора в одну краску K.':''),
+  ...(p.audit?['','Проверка итогового файла',pressProofSummary(p.audit),'Проверены MediaBox, TrimBox, BleedBox и ресурсы шрифтов.']:[]),
   '','Форматы после обрезки и с вылетами',...p.plan.map(v=>[v.n,pressSize(v.box.width,v.box.height),pressSize(v.box.bw,v.box.bh)].join('  ·  ')),
-  '','Замечания · '+p.issues.length,...p.issues.map(v=>(v.n?'Лист '+v.n:'Книга')+'  ·  '+v.message)].join('\n')
+  '','Замечания · '+p.issues.length,...p.issues.map(v=>(v.n?'Лист '+v.n:'Книга')+'  ·  '+({error:'Ошибка',warn:'Проверить',info:'Справка'}[v.severity]||'')+'  ·  '+v.message)].join('\n')
 }
 function pressSession(pdf,writer,jobs,cfg,dpi,clear){
  const plan=pressPlan(jobs,cfg),issues=pressNotes(plan,cfg);
  let n=0,raw=null;
- pdf.setCreator('Сдвиг 8.6');pdf.setTitle('Сдвиг · Печать');
+ pdf.setCreator('Сдвиг 12.7');pdf.setTitle('Сдвиг · Печать');
  function add(p,notes){
   for(const v of notes)issues.push({...v,n:p.n,i:p.i})
  }

@@ -164,7 +164,7 @@ function material(buf,u,edge,out,original=false,clear=false){
  if(original)return renderMaterial(buf,u,edge,out,original,clear);
  const scene=liveScene(u,buf,clear);
  if(scene){
-  buf.readReport=[];
+  buf.readReport=scene.readReport||[];
   const screen=!!(out&&typeof sheet!=='undefined'&&out===sheet&&typeof SVGTextContentElement!=='undefined');
   if(screen)mountLive(scene);
   return renderLiveScene(scene,edge,out,screen)

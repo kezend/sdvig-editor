@@ -120,6 +120,7 @@ function pressDialog(requested){
   record();pressProfile={...cfg};pressGuides()
  }
  function forget(){
+  noteFilter='all';
   const old=proof;proof=null;ready=null;
   if(old)old.close().catch(()=>{})
  }
@@ -138,19 +139,29 @@ function pressDialog(requested){
   }
   setup.hidden=name==='notes';$('#ppScroll').scrollTop=0
  }
+ let noteFilter='all';
  function showNotes(){
-  const list=ready?ready.press.issues:pressNotes(plan,cfg);
+  const allNotes=ready?ready.press.issues:pressNotes(plan,cfg);
+  const list=allNotes.filter(v=>noteFilter==='all'||v.severity===noteFilter);
+  const audit=ready?.press.audit;
+  const filters=[['all','Все'],['error','Ошибки'],['warn','Проверить'],['info','Справка']];
+  const filterBar=allNotes.length?'<div class="ppFilters">'+filters.map(([id,label])=>{
+   const count=id==='all'?allNotes.length:allNotes.filter(v=>v.severity===id).length;
+   return count?'<button type="button" data-pp-filter="'+id+'" aria-pressed="'+(noteFilter===id)+'">'+label+' · '+count+'</button>':''
+  }).join('')+'</div>':'';
   const title=ready?(list.length?'Замечания · '+list.length:'Замечаний не найдено'):'Проверка макета';
   const hint=ready?'Нажми на замечание для просмотра листа. Расстояния до текста приблизительные.':'Проверь размеры и запусти сборку. Здесь появятся замечания по отдельным полосам.';
-  notes.innerHTML='<h3>'+title+'</h3><p>'+hint+'</p>'+
+  notes.innerHTML='<h3>'+title+'</h3>'+(audit?'<div class="ppAudit"><b>Итоговый файл</b><p>'+escapeText(pressProofSummary(audit))+'</p><small>Проверены MediaBox, TrimBox, BleedBox и встраивание шрифтов.</small></div>':'')+
+   '<p>'+hint+'</p>'+filterBar+
    list.map(v=>'<div class="ppAlert '+v.severity+'">'+(v.n?'<button class="ppIssue" type="button" data-pp-page="'+(v.n-1)+'"><b>Лист '+v.n+'</b> '+escapeText(v.message)+'</button>':'<div>'+escapeText(v.message)+'</div>')+
     (v.n&&scope.value!=='saved'?'<button type="button" class="link" data-pp-fix="'+v.i+'">К вёрстке '+icon('right',13)+'</button>':'')+'</div>').join('')+
     '<p>'+escapeText(printColourLabel(cfg))+(cfg.colourMode?'. Перед тиражом проверь PDF/X во внешнем валидаторе и согласуй с типографией.':'. В файле возможны RGB и прозрачность.')+'</p>';
+  for(const b of $$('[data-pp-filter]'))b.onclick=()=>{noteFilter=b.dataset.ppFilter;showNotes()};
   for(const b of $$('[data-pp-page]'))b.onclick=()=>turn(+b.dataset.ppPage);
   for(const b of $$('[data-pp-fix]'))b.onclick=()=>{
    cfg.show=true;apply();modal.close();onlyPicked=false;index=+b.dataset.ppFix;changeView('edit')
   }
-  $('[data-pp-tab="notes"]').textContent=ready&&list.length?'Проверка · '+list.length:'Проверка'
+  $('[data-pp-tab="notes"]').textContent=ready&&allNotes.length?'Проверка · '+allNotes.length:'Проверка'
  }
  function sizeBox(){
   const b=plan[active]?.box;if(!b)return;
@@ -256,7 +267,12 @@ function pressDialog(requested){
     });
     if(!alive())return
    }
-   const preview=await PDFEngine.open(new Uint8Array(await result.blob.arrayBuffer()));
+   status.textContent='Проверяю поля, вылеты и шрифты в итоговом PDF…';
+   const bytes=new Uint8Array(await result.blob.arrayBuffer());
+   await pressProof(bytes,result.press);
+   if(!alive())return;
+   noteFilter='all';
+   const preview=await PDFEngine.open(bytes);
    if(!alive()){await preview.close();return}
    proof=preview;ready=result;before=null;
    const problems=ready.press.issues.filter(v=>v.severity!=='info');
