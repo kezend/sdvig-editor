@@ -68,11 +68,10 @@ function readLiveBlocks(u,buf,scene){
   const text=src&&compact(src.text)===compact(rawText)?src.text:rawText;
   const q=group.rows[0],head=q.role==='head',note=q.role==='note';
   const s=readingStyle(u,group.j);
-  if(head&&pagePoint(u,group.j))continue;
   const family=q.font||s.bodyFamily||'Onest';
   const weight=head?Math.max(600,q.weight||600):clamp(q.weight||400,400,550);
   const measure=copyMeasure(family,weight,0);
-  const ratio=head?1.18:note&&!uniformMode(u,group.j)?.94:1;
+  const ratio=head?1.18:note?.94:1;
   const words=storyWords(text,s.glue);
   if(!words.length)continue;
   bySide[group.j].push({...group,order:src?.order??Infinity,head,note,weight,family,measure,ratio,words})
@@ -182,7 +181,7 @@ function readComposition(blocks,s,W,H,j,requested){
 // first. Among comparable openings prefer the original column's centre.
 function readPosition(plan,kind,W,H,j,center,obstacles){
  const {width,h}=plan;
- const band=kind==='ribbon',outer=kind==='margin',cut=kind==='cut'||kind==='page';
+ const band=kind==='ribbon',outer=kind==='margin',cut=kind==='cut';
  const dx=.044*W,dy=.045*H,travelX=Math.max(0,W-2*dx-width),travelY=Math.max(0,.927*H-h-dy);
  const x0=outer?dx+travelX*j:band?(W-width)/2:cut?center.x-width/2:dx+travelX*(j?.33:.67);
  const y0=band?dy+travelY*.93:outer?dy+travelY*(j?.24:.74):cut?center.y-h/2:dy+travelY*(j?.73:.27);
@@ -212,17 +211,14 @@ function readPosition(plan,kind,W,H,j,center,obstacles){
 }
 function readingScene(u,buf,scene){
  if(!scene||!scene.stock||!buf?.input||u.special)return scene;
- const sides=u.spread?[0,1]:[0],styles=sides.map(j=>{
-  const s=readingStyle(u,j),pt=pagePoint(u,j);
-  return pt?{...s,bodyPt:pt,read:layeredRead(s.read)?s.read:'page',fixedPoint:true}:s
- });
- if(!styles.some(s=>s.fixedPoint||s.power&&layeredRead(s.read)))return scene;
+ const sides=u.spread?[0,1]:[0],styles=sides.map(j=>readingStyle(u,j));
+ if(!styles.some(s=>s.power&&layeredRead(s.read)))return scene;
  const blocks=readLiveBlocks(u,buf,scene);
  const page=baseSize(u),[ox,oy,fw,fh]=containBox(page.w,page.h,scene.w,scene.h,u.s.fit==='cover'?'contain':u.s.fit);
  const plans=[],moved=new Set(),labels=[],inserts=[],report=[];
  for(const j of sides){
   const s=styles[j];
-  if(!s.fixedPoint&&(!s.power||!layeredRead(s.read))||!blocks[j].length)continue;
+  if(!s.power||!layeredRead(s.read)||!blocks[j].length)continue;
   const fold=u.spread?gutter(u):1,offset=ox+(j?fold*fw:0),W=fw*(j?1-fold:fold);
   const plan=readComposition(blocks[j],s,W,fh,j,s.bodyPt||13);
   if(!plan)continue;
@@ -231,15 +227,9 @@ function readingScene(u,buf,scene){
  }
  if(!plans.length)return scene;
  const [a,b]=plans;
- if(b&&!a.s.fixedPoint&&!b.s.fixedPoint&&(u.s.syncSize!==false||uniformGroup(u,0)===uniformGroup(u,1))&&a.s.read===b.s.read&&a.s.bodyPt===b.s.bodyPt){
+ if(b&&u.s.syncSize!==false&&a.s.read===b.s.read&&a.s.bodyPt===b.s.bodyPt){
   const pt=Math.min(a.plan.pt,b.plan.pt);
   for(const p of plans)if(p.plan.pt>pt)p.plan=readComposition(blocks[p.j],p.s,p.W,fh,p.j,pt)||p.plan
- }
- const baseBands=new Set();
- if(plans.some(p=>p.s.read==='page')){
-  for(const p of plans)for(const d of blocks[p.j]){
-   if(scene.items.some(q=>q.paperBand&&d.rows.some(r=>q.x<r.x+r.w&&q.x+q.w>r.x&&q.y<r.y+r.h&&q.y+q.h>r.y)))baseBands.add(d.key)
-  }
  }
  const keep=q=>{
   // Remove the old, now empty knockouts only on the newly typeset leaf.
@@ -287,13 +277,13 @@ function readingScene(u,buf,scene){
   for(const r of plan.rows){
    const d=r.block,q=d.rows[Math.min(r.i,d.rows.length-1)];
    const x=left+r.x,y=top+r.y+(r.h-r.size)*.45;
-   const color=kind==='page'&&!baseBands.has(d.key)?q.color:!band&&contrast(q.color)>=(opacity===1?5:7)?q.color:ink;
+   const color=!band&&contrast(q.color)>=(opacity===1?5:7)?q.color:ink;
    const line=layoutTextLine(r.text,{font:d.family,weight:d.weight,color,size:r.size,tracking:0},scene,
     (offset+x)/scene.w,(oy+y)/scene.h,plan.col/scene.w,true,d.measure);
    const row={...q,...line,uid:d.key+r.i,rowNo:r.i,frameNo:r.col,colX:line.frameX,colW:line.frameW,
     readForm:kind,printLeading:plan.lead*100,clip,angle:0,opacity:1,stroke:0};
    delete row.gaps;
-   if(!band&&(kind!=='page'||baseBands.has(d.key))){
+   if(!band){
     const width=kind==='margin'?plan.col:line.w*scene.w;
     const before=!r.i||!r.y?vpad*.6:.035,after=r.last?vpad*.6:.035;
     mask(x-pad,top+r.y-before,width+pad*2,r.h+before+after,[row.uid])
@@ -301,7 +291,7 @@ function readingScene(u,buf,scene){
    labels.push(row);areas.push({x:line.x,y:line.y,w:line.w,h:line.h})
   }
   const sizes=plan.rows.map(r=>r.size);
-  report.push({side:u.spread?j:null,requested:s.fixedPoint?s.bodyPt:null,pt:plan.pt,minPt:Math.min(...sizes),mode:kind,areas,
+  report.push({side:u.spread?j:null,pt:plan.pt,minPt:Math.min(...sizes),mode:kind,areas,
    words:blocks[j].reduce((n,d)=>n+d.words.length,0),lines:plan.rows.length,override:!!u.s.readSides?.[j]})
  }
  // Text and its knockouts are vector objects. Convert live coordinates

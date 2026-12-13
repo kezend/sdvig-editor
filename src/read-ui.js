@@ -75,7 +75,7 @@ function updateReadingPanel(u,enabled,reports){
  const label=$('#readSize'),pts=reports.filter(v=>v.mode).map(v=>v.pt);
  const min=Math.min(...pts),max=Math.max(...pts);
  label.textContent=mixed?'Разные режимы':!active.power?'Оригинал':!pts.length?(layeredRead(active.read)?'Нет свободного текста':'Упрощённая вёрстка'):
-  (max-min>.1?'От ':'')+readingPt(min)+(min<active.bodyPt-.05?' · подгонка':'');
+  (max-min>.1?'От ':'')+readingPt(min)+(min<active.bodyPt-.05&&reports.some(r=>r.mode&&!r.requested&&r.pt===min)?' · подгонка':'');
  label.classList.toggle('smallType',min<8);
  label.title=reports.filter(v=>v.mode).map(r=>(r.side==null?'':r.side?'Справа  ':'Слева  ')+readingPt(r.pt)+' · '+r.lines+' стр.').join('   ');
 }
@@ -228,7 +228,7 @@ function openReading(initial=0){
     $('#readPreview img').src=jpegThumb(c,1360,1190);
     if(shape){
      const actual=(mini.readReport||[]).filter(q=>q.mode&&(side==null||q.side===side));
-     $('#readReport').innerHTML=actual.map(r=>'<div class="row"><b>'+(r.side==null?'Текст':r.side?'Справа':'Слева')+'</b><span>'+r.lines+' стр.　'+readingPt(r.pt)+(r.pt<8?' · мелкий набор':r.pt<ds.bodyPt-.05?' · подгонка':'')+'</span></div>').join('')||
+     $('#readReport').innerHTML=actual.map(r=>'<div class="row"><b>'+(r.side==null?'Текст':r.side?'Справа':'Слева')+'</b><span>'+r.lines+' стр.　'+readingPt(r.pt)+(r.pt<8?' · мелкий набор':!r.requested&&r.pt<ds.bodyPt-.05?' · подгонка':'')+'</span></div>').join('')||
       (ds.power?'Нет свободных строк для перенабора.':'При смелости 0% виден исходник.');
      return
     }

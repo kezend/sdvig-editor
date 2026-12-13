@@ -297,12 +297,12 @@ function placeStories(buf,u,g,W,H){
   const level=typeof stageAmount==='function'?stageAmount(s):clamp((s.power??100)/100,0,2);
   const style=typeof stageReadState==='function'?stageReadState(s):s;
   const spec=bodyArea(style,override?null:side),width=w*ptW;
-  const plan=(!keepSource(s)||story.custom)&&story.paragraphs.length&&level>0&&readingOn(s)?flowLayout(story.paragraphs,{...s,bodyPt:pagePoint(u,i)||s.bodyPt,lockedLines:u.lockBook?.widows},spec,width,ptH):null;
+  const plan=(!keepSource(s)||story.custom)&&story.paragraphs.length&&level>0&&readingOn(s)?flowLayout(story.paragraphs,{...s,lockedLines:u.lockBook?.widows},spec,width,ptH):null;
   const cut=side==null?1:gutter(u);
   const sourceBox=[ox+(i?cut*sw:0)-x*ptW,oy,sw*(i?1-cut:cut),sh];
   return {spec,plan,w,x,override,side,s,level,sourceBox}
  });
- const sync=!pagePoint(u,0)&&!pagePoint(u,1)&&u.s.syncSize!==false&&layouts.length===2&&layouts.every(l=>l.plan&&!l.override&&l.plan.pt>=8);
+ const sync=u.s.syncSize!==false&&layouts.length===2&&layouts.every(l=>l.plan&&!l.override&&l.plan.pt>=8);
  if(sync){
   const common=Math.min(...layouts.map(l=>l.plan.pt));
   for(let i=0;i<2;i++){
@@ -324,7 +324,7 @@ function placeStories(buf,u,g,W,H){
    plan.pt*=factor
   }
  }
- uniformStories(u,stories,layouts);
+ buf.pointReport13=uniformStories(u,stories,layouts);
  // Sample the actual artwork to catch intrusions caused by an extreme type
  // setting, a photo, a mix or a custom page ratio without whitening clean grain.
  const z=Math.min(1,1080/Math.max(W,H)),test=canvas(W*z,H*z),probe=test.getContext('2d');
@@ -394,7 +394,7 @@ function placeStories(buf,u,g,W,H){
    }else{
     g.fillStyle=color;
     g.font=fontCSS(lookupFace(row.font),row.size);
-    g.fillText(row.text,x0,row.y,Math.min(f.w,row.w+.15))
+    g.fillText(row.text,x0,row.y,row.pointSized13?row.w:Math.min(f.w,row.w+.15))
    }
   }
   g.restore()

@@ -272,7 +272,7 @@ function pagePoint(u,j){
 }
 function setPagePoint(u,j,value){
  const leaf=u.prev?.[j]||u,values=leaf.pagePoints?.slice()||[null,null];
- values[leaf===u?j:0]=Number.isFinite(value)?clamp(value,4,96):null;
+ values[leaf===u?j:0]=Number.isFinite(value)?clamp(value,1,96):null;
  if(values.some(Boolean))leaf.pagePoints=values;else delete leaf.pagePoints
 }
 function uniformMode(u,j){
@@ -280,67 +280,130 @@ function uniformMode(u,j){
 }
 function uniformOn(u){return !!(uniformMode(u,0)||u.spread&&uniformMode(u,1))}
 function setUniform(u,j,mode){
- if(mode!=='page')setPagePoint(u,j,null);
+ if(!mode)setPagePoint(u,j,null);
  const leaf=u.prev?.[j]||u,a=leaf.uniformBody?.slice()||[null,null];
  a[leaf===u?j:0]=mode||null;
  if(a.some(Boolean))leaf.uniformBody=a;else delete leaf.uniformBody
 }
-function uniformGroup(u,j){
- return uniformMode(u,j)==='spread'&&uniformMode(u,1-j)==='spread'?0:j
+// Only measure the final plate. In a wide source PDF every run may have
+// side=0 and either column may have crossed the spine in the preset.
+function pointLeaf13(u,q,fold,aspect){
+ if(!u.spread)return 0;
+ const box=liveCropBox(q,aspect);
+ return +(box.x+box.w/2>=fold)
+}
+function pointEligible13(u,q){
+ if(q.type!=='text'||!(q.px>0)||!q.text?.trim()||q.pinned||q.locked||q.bookFurniture||q.timelineAnchor||q.generated||q.sourceFolio)return false;
+ const role=q.role==='manual'?q.sourceRole:q.role;
+ return (role==='body'||role==='note')&&!(q.uid&&isPinnedUid(u,q.uid))
+}
+function nativePoints13(u,scene){
+ const report=[{},{}],fold=scene.fold||gutter(u);
+ for(const q of scene.items)if(pointEligible13(u,q)){
+  const info=report[pointLeaf13(u,q,fold,scene.w/scene.h)];
+  const role=q.role==='manual'?q.sourceRole:q.role;
+  info[role]=Math.min(info[role]??Infinity,q.px*scene.h)
+ }
+ for(const info of report)info.min=info.body??info.note;
+ return report
+}
+function resolvePoints13(u,report){
+ const shared=uniformMode(u,0)==='spread'&&uniformMode(u,1)==='spread'&&u.spread;
+ const common=Math.min(...report.map(r=>r.min??Infinity));
+ for(const [j,r] of report.entries()){
+  if(!uniformMode(u,j)||!r.min)continue;
+  r.pt=pagePoint(u,j)||(shared?common:r.min)
+ }
+}
+// Never feed a chosen size back into line breaking. Anchor the line on its
+// original baseline, including its alignment point for rotated type.
+function sizeRun13(q,px,aspect){
+ const scale=px/q.px;
+ if(Math.abs(scale-1)<1e-10)return q;
+ const w=q.w*scale,angle=(q.angle||0)*Math.PI/180;
+ const dx=(q.w-w)*(q.align==='right'?1:q.align==='center'?.5:0);
+ const baseline=q.baseline+dx*Math.sin(angle)*aspect;
+ return {...q,px,fontSize:px,w,h:q.h*scale,x:q.x+dx*Math.cos(angle),baseline,
+  y:baseline-(q.baseline-q.y)*scale,pointSized13:true}
+}
+// Backings retain the original margins. A shared ribbon is allowed to grow
+// around its text, but never collapses into a collection of separate plates.
+function sizePlate13(q,pairs,aspect){
+ if(!(q.paperBand||q.readPaper)||!q.bandRows?.length||q.locked||q.pinned)return q;
+ const rows=q.bandRows.map(id=>pairs.get(id)).filter(Boolean);
+ if(!rows.some(([a,b])=>a!==b))return q;
+ const before=blockEnvelope(rows.map(([r])=>liveBox(r,aspect)));
+ const after=blockEnvelope(rows.map(([,r])=>liveBox(r,aspect)));
+ const fixed=rows.length>1||rows[0][0].readForm==='margin';
+ const x=fixed?Math.min(q.x,after.x):q.x+after.x-before.x;
+ const y=fixed?Math.min(q.y,after.y):q.y+after.y-before.y;
+ const w=fixed?Math.max(q.x+q.w,after.x+after.w)-x:q.w+after.w-before.w;
+ const h=fixed?Math.max(q.y+q.h,after.y+after.h)-y:q.h+after.h-before.h;
+ return {...q,x,y,w:Math.max(.00001,w),h:Math.max(.00001,h)}
 }
 function uniformScene(u,scene){
  if(!scene||!uniformOn(u))return scene;
- function adjust(rows,fold){
-  if(!rows)return rows;
-  const eligible=new Map(),sizes=[];
-  for(const q of rows){
-   if(q.type!=='text'||q.px<=0||!q.text?.trim()||q.pinned||q.locked||q.bookFurniture||q.timelineAnchor||q.generated)continue;
-   if(q.role!=='body'&&!(q.role==='manual'&&q.sourceRole==='body'))continue;
-   const j=!u.spread?0:u.prev&&q.side!=null?q.side:+(q.x+q.w/2>=fold);
-   if(!uniformMode(u,j)||pagePoint(u,j)||q.uid&&isPinnedUid(u,q.uid))continue;
-   const group=uniformGroup(u,j);
-   sizes[group]=Math.min(sizes[group]??Infinity,q.px);
-   eligible.set(q,{j,group})
-  }
-  if(!eligible.size)return rows;
-  // Keep columns, word breaks and indents. Shorten the leading of a large
-  // introductory run in proportion to its type. Never pull across frames.
-  const lines=new Map();
-  return rows.map(q=>{
-   const a=eligible.get(q);
-   if(!a)return q;
-   const px=sizes[a.group],scale=px/q.px;
-   const key=[a.j,q.blockId??pinKey(q.uid),q.frameNo].join('/');
-   const last=lines.get(key);
-   let y=q.y;
-   if(last&&!q.angle&&!last.q.angle&&q.rowNo===last.q.rowNo+1){
-    const gap=q.y-last.q.y;
-    if(gap>0&&gap<=last.q.px*2.2)y=last.y+gap*last.scale
+ const report=nativePoints13(u,scene);
+ resolvePoints13(u,report);
+ const page=baseSize(u),[,,fw,fh]=containBox(page.w,page.h,scene.w,scene.h,u.s.fit==='cover'?'contain':u.s.fit);
+ const layout=new Map();
+ function adjust(list,fold,W,H,screen){
+  if(!list)return list;
+  const pairs=new Map(),previous=new Map(),aspect=W/H;
+  const sized=list.map(q=>{
+   if(q.type!=='text')return q;
+   let r=q;
+   if(pointEligible13(u,q)){
+    const j=pointLeaf13(u,q,fold,aspect),info=report[j];
+    // The automatic toolbar setting keeps the original caption scale.
+    // An explicit page size covers captions as well as body copy.
+    const caption=(q.role==='manual'?q.sourceRole:q.role)==='note';
+    if(info.pt&&(!caption||!info.body||pagePoint(u,j))){
+     r=sizeRun13(q,info.pt/H,aspect);
+     if(screen){
+      const b=liveBox(r,aspect),[l,t,w,h]=q.clip||[0,0,1,1];
+      if(b.x<l-.0001||b.x+b.w>l+w+.0001||b.y<t-.0001||b.y+b.h>t+h+.0001||
+       u.spread&&(j?b.x<fold-.0001:b.x+b.w>fold+.0001))info.overflow=true;
+      const key=[j,pinKey(q.uid)||q.blockId,q.frameNo].join('/');
+      const prev=previous.get(key);
+      if(prev&&!r.angle&&!prev.angle&&r.x<prev.x+prev.w&&r.x+r.w>prev.x&&
+       Math.abs(r.baseline-prev.baseline)<.96*r.px)info.crowded=true;
+      previous.set(key,r);
+      if(r.readForm)layout.set(j,info.pt)
+     }
+    }
    }
-   lines.set(key,{q,y,scale});
-   if(scale===1&&y===q.y)return q;
-   const w=q.w*scale,dx=(q.w-w)*(q.align==='right'?1:q.align==='center'?.5:0);
-   return {...q,x:q.x+dx,y,w,h:q.h*scale,px,fontSize:px,baseline:y+(q.baseline-q.y)*scale}
-  })
+   if(q.uid)pairs.set(q.uid,[q,r]);
+   return r
+  });
+  return sized.map(q=>sizePlate13(q,pairs,aspect))
  }
- return {...scene,items:adjust(scene.items,scene.fold||gutter(u)),stock:adjust(scene.stock,gutter(u))}
+ const items=adjust(scene.items,scene.fold||gutter(u),scene.w,scene.h,true);
+ const stock=adjust(scene.stock,gutter(u),fw,fh,false);
+ const readReport=scene.readReport?.map(r=>{
+  const pt=layout.get(r.side??0);
+  return pt?{...r,pt,minPt:pt,requested:pt}:r
+ });
+ return {...scene,items,stock,readReport,pointReport13:report}
 }
 function uniformStories(u,stories,layouts){
- if(!uniformOn(u))return;
- const groups=[],sizes=[];
+ const report=[{},{}],rows=[];
  for(const [j,l] of layouts.entries()){
-  if(!l.plan||!uniformMode(u,j))continue;
-  const k=uniformGroup(u,j);
+  if(!l.plan)continue;
   for(const f of l.plan.frames)for(const r of f.rows){
    const p=stories[j].paragraphs[r.q];
-   if(!p||p.heading||p.note||!r.size)continue;
-   sizes[k]=Math.min(sizes[k]??Infinity,r.size);
-   groups.push({k,r,plan:l.plan})
+   if(!p||p.heading||p.note&&!pagePoint(u,j)||!r.size)continue;
+   report[j].min=Math.min(report[j].min??Infinity,r.size);
+   rows.push({j,r,f,plan:l.plan})
   }
  }
- for(const {k,r,plan} of groups){
-  r.w*=sizes[k]/r.size;r.size=plan.pt=sizes[k]
+ resolvePoints13(u,report);
+ for(const {j,r,f,plan} of rows){
+  const info=report[j];if(!info.pt)continue;
+  r.w*=info.pt/r.size;r.size=plan.pt=info.pt;r.pointSized13=true;
+  if(r.w>f.w+.1)info.overflow=true
  }
+ return report
 }
 // Some poster compositions position individual text runs again after flow.
 // Honour a paragraph's compact setting at that final scale too.

@@ -165,6 +165,7 @@ function material(buf,u,edge,out,original=false,clear=false){
  const scene=liveScene(u,buf,clear);
  if(scene){
   buf.readReport=scene.readReport||[];
+  if(out&&typeof sheet!=='undefined'&&out===sheet)buf.pointReport13=scene.pointReport13||nativePoints13(u,scene);
   const screen=!!(out&&typeof sheet!=='undefined'&&out===sheet&&typeof SVGTextContentElement!=='undefined');
   if(screen)mountLive(scene);
   return renderLiveScene(scene,edge,out,screen)
@@ -175,8 +176,9 @@ function material(buf,u,edge,out,original=false,clear=false){
   b.freeze=buf.freeze;b.skipStories=buf.skipStories;b.vector=buf.vector;
   if(!buf.freeze)delete b.frozen
  }
+ b.pointReport13=null;
  const im=renderMaterial(b,u,edge,out,false,clear);
- if(b!==buf)buf.readReport=b.readReport;
+ if(b!==buf){buf.readReport=b.readReport;buf.pointReport13=b.pointReport13}
  if(typeof pubPaintFallback==='function')pubPaintFallback(u,im,buf);
  return im
 }

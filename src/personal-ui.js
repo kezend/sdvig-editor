@@ -186,30 +186,120 @@ click('#pageBg',()=>pageBackgroundDialog());
 function uniformSides(u){
  return u.spread&&focusSide==null?[0,1]:[u.spread?focusSide:0]
 }
+// Both entry points edit the same property of the physical leaf. Choosing
+// a size never changes a preset, reading mode, seed or the selected side.
+function pointText13(pt){
+ return Number.isFinite(pt)?String(+pt.toFixed(2)):''
+}
+function readPoint13(value){
+ const text=String(value).trim().replace(',','.');
+ if(!/^\d{1,2}(?:\.\d{0,2})?$/.test(text))return null;
+ return +text>=1&&+text<=96?+text:null
+}
+function pointValue13(u,sides){
+ const report=buffer?.pointReport13||[];
+ const values=sides.map(j=>pagePoint(u,j)||report[j]?.min).filter(Number.isFinite);
+ if(sides.length===1&&u.spread&&[0,1].every(j=>uniformMode(u,j)==='spread')&&!pagePoint(u,sides[0]))
+  return pointValue13(u,[0,1]);
+ return values.length?Math.min(...values):readingStyle(u,sides[0]).bodyPt||13
+}
+function pointHint13(u,sides){
+ const report=buffer?.pointReport13;
+ if(!report)return '';
+ const warnings=[];
+ for(const j of sides){
+  if(!uniformMode(u,j))continue;
+  const r=report[j],prefix=u.spread?(j?'Справа ':'Слева '):'';
+  const message=!r?.min?'нет основного текста и подписей':r.overflow?'текст выходит за границу':r.crowded?'строки могут наложиться':'';
+  if(message)warnings.push(prefix+message)
+ }
+ return warnings.join(' · ')
+}
 function syncUniformBody(u){
- const btn=$('#uniformBody');
+ const btn=$('#uniformBody'),field=$('#uniformPt13');
  if(!btn||!u)return;
  const sides=uniformSides(u),on=sides.filter(j=>uniformMode(u,j)).length;
  const active=sides.length===2?sides.every(j=>uniformMode(u,j)==='spread'):!!on;
+ const mixed=!active&&!!on;
  const scope=sides.length===2?'на развороте':u.spread?(sides[0]?'на правой странице':'на левой странице'):'на странице';
- btn.setAttribute('aria-pressed',active?'true':on?'mixed':'false');
- btn.title=(active?'Вернуть исходные кегли ':'Выровнять кегль основного текста ')+scope;
- btn.disabled=isUnitLocked(u)
+ btn.setAttribute('aria-pressed',active?'true':mixed?'mixed':'false');
+ btn.title=(active?'Вернуть исходные кегли ':'Один кегль ')+scope;
+ btn.disabled=isUnitLocked(u);
+ if(!field)return;
+ field.disabled=btn.disabled;
+ field.setAttribute('aria-label','Кегль в пунктах '+scope);
+ if(field!==document.activeElement)field.value=mixed?'':pointText13(pointValue13(u,sides));
+ const warning=pointHint13(u,sides);
+ const hint=$('#uniformWarn13');
+ hint.textContent=warning;hint.hidden=!warning;
+ $('#uniformTool13').classList.toggle('alert13',!!warning);
+ field.title=warning||'Кегль '+scope+' от 1 до 96 пт. Стрелки ↑ и ↓ меняют размер на 0,5 пт.'
 }
+function applyPoint13(sides,on,pt,remember=true){
+ const u=current();
+ if(!u||!buffer||isUnitLocked(u))return;
+ if(objectMode)activateObjects(false);
+ if(remember)record();
+ // Once a linked pair is edited on one side, the opposite page must
+ // retain exactly the size it had before the link was broken.
+ if(sides.length===1&&u.spread&&[0,1].every(j=>uniformMode(u,j)==='spread')){
+  const other=1-sides[0],old=pointValue13(u,[other]);
+  setUniform(u,other,'page');setPagePoint(u,other,old)
+ }
+ for(const j of sides){
+  setUniform(u,j,on?sides.length===2?'spread':'page':null);
+  setPagePoint(u,j,on?pt:null)
+ }
+ delete buffer.frozen;
+ syncPointControls(u);requestPaint()
+}
+function bindPoint13(input,scope){
+ let started=false;
+ const set=n=>{
+  const u=current();
+  if(!u||isUnitLocked(u))return;
+  const sides=scope(u);
+  if(sides.every(j=>pagePoint(u,j)===n)&&(sides.length<2||sides.every(j=>uniformMode(u,j)==='spread')))return;
+  applyPoint13(sides,true,n,!started);started=true
+ };
+ input.onfocus=()=>{started=false;input.select()};
+ input.oninput=()=>{
+  const n=readPoint13(input.value);
+  input.setAttribute('aria-invalid',String(n==null&&!!input.value));
+  if(n!=null)set(n)
+ };
+ const finish=()=>{
+  if(!current())return;
+  const bad=input.getAttribute('aria-invalid')==='true';
+  input.removeAttribute('aria-invalid');
+  input.value=pointText13(pointValue13(current(),scope(current())));
+  started=false;syncPointControls(current());
+  if(bad)notify('Укажи кегль от 1 до 96 пт')
+ };
+ input.onblur=finish;
+ input.onchange=()=>{started=false};
+ input.onkeydown=e=>{
+  if(e.key==='Enter'){input.blur();return}
+  if(!['ArrowUp','ArrowDown'].includes(e.key))return;
+  e.preventDefault();
+  const pt=readPoint13(input.value)??pointValue13(current(),scope(current()));
+  input.value=pointText13(clamp(pt+(e.key==='ArrowUp'?1:-1)*(e.shiftKey?1:.5),1,96));
+  input.oninput();input.select()
+ }
+}
+bindPoint13($('#uniformPt13'),uniformSides);
 click('#uniformBody',()=>{
  const u=current();
- if(!u||isUnitLocked(u))return;
+ if(!u||!buffer||isUnitLocked(u))return;
  const sides=uniformSides(u),off=$('#uniformBody').getAttribute('aria-pressed')==='true';
- if(objectMode)activateObjects(false);
- record();
- for(const j of sides)setUniform(u,j,off?null:sides.length===2?'spread':'page');
- syncUniformBody(u);if(buffer)delete buffer.frozen;
- requestPaint();
- notify(off?'Исходные кегли восстановлены':'Основной текст выровнен по меньшему кеглю. Заголовки и подписи сохранены.')
+ const pt=sides.some(j=>pagePoint(u,j))?pointValue13(u,sides):null;
+ applyPoint13(sides,!off,pt);
+ if(!off){
+  const field=$('#uniformPt13');field.focus();field.select()
+ }
 });
-
-// Independent page controls remain visible when the reading layouts are off.
 function syncPointControls(u){
+ syncUniformBody(u);
  const row=$('#sizeFields12'),note=$('#sizeNote12');
  if(!row)return;
  const sides=u.spread?[0,1]:[0],layout=String(sides.length);
@@ -218,41 +308,24 @@ function syncPointControls(u){
   row.innerHTML=sides.map(j=>{
    const side=u.spread?(j?'Правая':'Левая'):'Страница';
    return '<div><label class="checks"><input type="checkbox" id="sizeOn'+j+'">'+side+'</label>'+
-    '<input type="number" aria-label="Кегль в пунктах · '+side+'" min="4" max="96" step=".5" id="sizePt'+j+'"></div>'
+    '<input type="text" inputmode="decimal" autocomplete="off" aria-label="Кегль в пунктах · '+side+'" title="От 1 до 96 пт" id="sizePt'+j+'"></div>'
   }).join('');
   for(const j of sides){
    const input=$('#sizePt'+j),check=$('#sizeOn'+j);
-   let started=false;
-   const set=pt=>{
-    const u=current();
-    if(!u||!buffer||isUnitLocked(u))return;
-    if(!started)record();
-    setUniform(u,j,pt?'page':null);setPagePoint(u,j,pt);
-    check.checked=!!pt;syncUniformBody(u);delete buffer.frozen;requestPaint()
-   };
-   check.onchange=()=>{started=false;set(check.checked?+input.value||13:null);started=false};
-   input.oninput=()=>{
-    if(!input.value||+input.value<4||+input.value>96)return;
-    set(+input.value);started=true
-   };
-   const finish=()=>{
-    const n=pagePoint(current(),j)||readingStyle(current(),j).bodyPt||13;
-    input.value=n;started=false
-   };
-   input.onblur=finish;input.onkeydown=e=>{if(e.key==='Enter')input.blur()}
+   bindPoint13(input,()=>[j]);
+   check.onchange=()=>{
+    applyPoint13([j],check.checked,readPoint13(input.value));
+    if(check.checked){input.focus();input.select()}
+   }
   }
  }
- const feedback=[];
  for(const j of sides){
   const check=$('#sizeOn'+j),input=$('#sizePt'+j);
-  const size=pagePoint(u,j),s=readingStyle(u,j);
-  check.checked=!!size;
-  if(input!==document.activeElement)input.value=size||s.bodyPt||13;
-  check.disabled=input.disabled=isUnitLocked(u);
-  const actual=buffer?.readReport?.find(r=>(r.side??0)===j);
-  if(size&&actual?.pt<size-.05)feedback.push((u.spread?(j?'Справа ':'Слева '):'')+readingPt(actual.pt)+' после подгонки');
-  else if(size&&buffer&&!actual)feedback.push((u.spread?(j?'Справа ':'Слева '):'')+'нет свободного набора')
+  check.checked=!!uniformMode(u,j);
+  if(input!==document.activeElement)input.value=pointText13(pointValue13(u,[j]));
+  check.disabled=input.disabled=isUnitLocked(u)
  }
- note.textContent=feedback.join(' · ')||'Основной текст и подписи. Заголовки и закреплённые строки сохранят размер.';
- note.classList.toggle('sizeAlert',!!feedback.length)
+ const feedback=pointHint13(u,sides);
+ note.textContent=feedback||'Меняется кегль текста и подписей. Переносы и положение строк сохраняются.';
+ note.classList.toggle('sizeAlert',!!feedback)
 }

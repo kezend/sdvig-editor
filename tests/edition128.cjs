@@ -9,7 +9,20 @@ const pressKey=(id,shiftKey)=>{
 const close=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' differs from '+b);
 const geometry=q=>[q.uid,q.text,q.x,q.y,q.w,q.h,q.angle,q.px];
 const art=s=>s.items.filter(q=>q.role==='accent'||q.type==='image'||q.type==='line').map(geometry);
-const sizes=(s,j)=>[...new Set(s.items.filter(q=>+(q.x>=.5)===j&&q.readForm&&!q.detached).map(q=>+(q.px*s.h).toFixed(2)))];
+const fixed=(before,after,points)=>{
+ assert.equal(before.items.length,after.items.length);
+ const touched=[0,0];
+ before.items.forEach((q,i)=>{
+  const r=after.items[i],j=+(q.x+q.w*.5>=.5);
+  if(q.type!=='text')return;
+  assert.equal(q.text,r.text);assert.equal(q.uid,r.uid);assert.equal(q.readForm,r.readForm);
+  if(!points[j]||!['body','note'].includes(q.role)){assert.deepStrictEqual(geometry(r),geometry(q));return}
+  close(r.px*after.h,points[j]);close(q.baseline,r.baseline);assert.equal(q.angle,r.angle);
+  if(q.align==='left')close(q.x,r.x);
+  touched[j]++
+ });
+ return touched
+};
 const inspect=id=>run("inspectAt11(0,0,"+JSON.stringify(id)+")");
 (async()=>{
  await ready();
@@ -32,14 +45,15 @@ const inspect=id=>run("inspectAt11(0,0,"+JSON.stringify(id)+")");
  const base=scene();
  input('#sizePt0',9);
  assert.equal(run('st().read'),'off');assert(!sel('#readToggle').checked);
- assert.deepEqual(sizes(scene(),0),[9]);assert.deepEqual(sizes(scene(),1),[]);
- assert.deepEqual(scene().items.filter(q=>q.side===1&&q.type==='text').map(geometry),base.items.filter(q=>q.side===1&&q.type==='text').map(geometry));
+ fixed(base,scene(),[9,null]);
+ assert(!scene().items.some(q=>q.readForm||q.readPaper));
  input('#sizePt1',11.5);
  const both=scene();
- assert.deepEqual(sizes(both,0),[9]);assert.deepEqual(sizes(both,1),[11.5]);
+ assert(fixed(base,both,[9,11.5]).some(Boolean));
  assert.deepEqual(art(both),art(base));
- input('#sizePt0',96);await frame();
- assert(scene().readReport[0].pt<96);assert(sel('#sizeNote12').textContent.includes('подгонки'));
+ input('#sizePt1',96);await frame();
+ fixed(base,scene(),[9,96]);assert(sel('#sizeNote12').classList.contains('sizeAlert'));
+ input('#sizePt1',11.5);
  input('#sizePt0',9);tap('[data-read="steps"]');await frame();
  const original=scene(),row=original.stock.find(q=>q.readForm&&q.rowNo===1&&q.w>.03);
  const id=row.uid,key=run('pinKey')(id),group=s=>s.items.filter(q=>q.uid?.startsWith(key));

@@ -113,7 +113,7 @@ const pressInspect=(()=>{
    }
    if(q.variableContrast)hit('contrast',q,0,'Под текстом есть светлые и тёмные участки. Проверь цвет букв или верни подложку');
    if(q.readForm&&q.sx>0&&q.sx<.84)hit('squeeze',q,-q.sx,'Строка сжата до '+format(100*q.sx)+'%. Расширь колонку или снизь кегль');
-   if(next&&q.readForm&&next.readForm&&q.frameNo===next.frameNo&&next.y>=q.y&&
+   if(next&&(q.readForm&&next.readForm||q.pointSized13||next.pointSized13)&&q.frameNo===next.frameNo&&next.y>=q.y&&
     next.y+.1/H<q.y+q.h&&q.x+q.w>next.x&&q.x<next.x+next.w)
     hit('overprint',q,q.y+q.h-next.y,'Наложение строк. Увеличь интерлиньяж','error');
    const fallback=missing(q);
