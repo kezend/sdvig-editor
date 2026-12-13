@@ -152,7 +152,7 @@ function bindLayerRows(s){
  for(const [i,card] of cards.entries()){
   for(const el of card.querySelectorAll('[data-action]'))el.onclick=()=>{
    const action=el.dataset.action;
-   if(action==='change')return !s.stack?.length||sideTarget()?$('#allstyles').click():stackPicker(i);
+   if(action==='change')return !s.stack?.length?$('#allstyles').click():stackPicker(i);
    updateStack(s=>{
     const row=i?s.stack[i-1]:null;
     if(action==='remove')removePresetLayer(s,i);
@@ -239,10 +239,10 @@ function syncStackUI(){
  $('#baseRefs').setAttribute('aria-expanded',String(refExpanded));
  $('#presets').classList.toggle('stacked',multiple);
  const add=$('#addPreset');
- add.title=(u.spread?'Для разворота ':'Для страницы ')+leafLabel(index);
+ add.title=u.spread?'Добавить пресеты на страницу или разворот':'Добавить пресеты на страницу';
  const used=new Set(rows.map(r=>r.edition));
  add.disabled=catalogEditions.every(i=>used.has(i));
- add.innerHTML=icon('plus',15)+(sideTarget()?'На весь разворот':'Добавить пресеты');
+ add.innerHTML=icon('plus',15)+'Добавить пресеты';
  $('#showGraphics').setAttribute('aria-pressed',String(s.graphics!==false));
  $('#showGraphics').innerHTML=icon(s.graphics===false?'eyeOff':'eye',16)+'Графика';
  $('#showGraphics').title=(s.graphics===false?'Показать':'Скрыть')+' графику на '+(u.spread?'развороте ':'странице ')+leafLabel(index);
@@ -256,52 +256,52 @@ function syncStackUI(){
  bindLayerRows(s);syncStackValues();scheduleThumbs12();
  if(typeof syncLocks==='function')syncLocks()
 }
-function addGroup12(list,replace){
+function addGroup12(list,replace,side=focusSide){
  if(!list.length||!list.every(id=>catalogEditions.includes(id)))return;
  const u=current();
  updateStack(s=>{
   if(replace==null){
    for(const i of list)addPresetLayer(s,i);
   }else if(!replace){
-   clearPresetVariation(u);delete s.customRefs12;delete s.fx12;
+   clearPresetVariation(sideTarget()||u);delete s.customRefs12;delete s.fx12;
    Object.assign(s,recipe(list[0],s),{power:s.power})
   }else{
    const q=s.stack[replace-1];q.edition=list[0];delete q.fx12
   }
-  spreadParts(u)?.forEach(c=>c.local=false)
- });
+  if(side==null)spreadParts(u)?.forEach(restoreBase13)
+ },side);
  pane12('mix');
  if(replace==null){
-  selectRow12(presetRows(u.s).length-list.length);
+  selectRow12(presetRows(st()).length-list.length);
   notify(list.length===1?'Добавлен «'+COLLECTION[list[0]][0]+'»':'Добавлено пресетов · '+list.length)
  }
 }
 function stackPicker(replace=null){
  if(!buffer||!current()||objectMode||isUnitLocked(current()))return;
- wholeForTool();
- const u=current(),s=u.s,f=buffer;
- const many=replace==null,chosen=new Set(),rows=presetRows(s);
- const active=new Set(rows.map((r,i)=>i===replace?null:r.edition));
- const inBook=new Set(units.flatMap(v=>presetRows(v.s).map(r=>r.edition)));
+ const u=current(),f=buffer,draft={...u};
+ if(u.spread&&!spreadParts(u))createHalves(draft);
+ let side=focusSide,s=presetSettings13(u,side);
+ const many=replace==null,chosen=new Set(),active=new Set();
+ const inBook=new Set(units.flatMap(v=>[v,...(spreadParts(v)||[]).filter(c=>c.local)]).flatMap(v=>presetRows(v.s).map(r=>r.edition)));
  const tabs=[['all','Все'],['used','В книге'],['liked','Избранное'],['new','Новые'],['art','Первая серия'],['map','Метафоры']].map(([key,title])=>'<button type="button" data-mix-tab="'+key+'">'+title+'</button>').join('');
  const search='<label class="choiceFind">'+icon('search',16)+'<input id="mixFind" type="search" autocomplete="off" placeholder="Название или номер пресета" aria-label="Найти пресет"><span id="mixCount"></span></label>';
  const cards=editionOrder().map(i=>{
-  const name=escapeText(COLLECTION[i][0]),used=active.has(i);
+  const name=escapeText(COLLECTION[i][0]);
   const direct=many?'<button class="instant12" type="button" data-add-edition="'+i+'" title="Добавить сразу" aria-label="Добавить сразу · '+name+'">'+icon('plus',15)+'</button>':'';
-  return '<div class="mixPick '+(used?'used':'')+'" data-preset-item="'+i+'"><button class="mi" '+(many?'data-choose12':'data-add-edition')+'="'+i+'" type="button" aria-pressed="false"><span class="samp"><img alt=""></span><span class="caption"><strong>'+num(i+1)+'</strong>'+name+'</span></button>'+direct+'<button type="button" class="pickStar" aria-label="В избранное · '+name+'" data-like="'+i+'"></button></div>'
+  return '<div class="mixPick" data-preset-item="'+i+'"><button class="mi" '+(many?'data-choose12':'data-add-edition')+'="'+i+'" type="button" aria-pressed="false"><span class="samp"><img alt=""></span><span class="caption"><strong>'+num(i+1)+'</strong>'+name+'</span></button>'+direct+'<button type="button" class="pickStar" aria-label="В избранное · '+name+'" data-like="'+i+'"></button></div>'
  }).join('');
  const actions=many?'<div id="multi12"><div id="picked12"></div><button type="button" class="link" id="clearPick12">Снять выбор</button><button id="addMany12" type="button" class="accent" disabled>Добавить</button></div>':'';
- showDialog((many?'Собрать смесь':'Заменить пресет')+' · '+leafLabel(index),search+'<div class="switch" id="mixTabs">'+tabs+'</div><div class="choices editions">'+cards+'<p id="mixEmpty" hidden></p></div>'+actions,true);
+ showDialog((many?'Собрать смесь':'Заменить пресет')+' · '+leafLabel(index),presetScope13(u)+search+'<div class="switch" id="mixTabs">'+tabs+'</div><div class="choices editions">'+cards+'<p id="mixEmpty" hidden></p></div>'+actions,true);
  modal.classList.add('library','mixPicker','picker12');
  const all=$$('[data-preset-item]'),query=$('#mixFind');
  const preview=card=>{
   const model=recipe(+card.dataset.presetItem,classicSettings(s));model.keep=true;
-  return smallPreview12(u,f,model,380)
+  return side==null?smallPreview12(u,f,model,380):smallPreview12(spreadParts(draft)[side],leafBuffer(f,u,side),model,380)
  };
  let mode='all';
  function finish(list){
   if(!list.length||current()!==u||isUnitLocked(u))return;
-  stopChoiceQueue();modal.close();addGroup12(list,replace)
+  stopChoiceQueue();modal.close();addGroup12(list,replace,side)
  }
  function refresh(){
   if(!many)return;
@@ -333,7 +333,6 @@ function stackPicker(replace=null){
  }
  for(const card of all){
   const i=+card.dataset.presetItem,star=card.querySelector('.pickStar'),tile=card.querySelector('.mi'),quick=card.querySelector('[data-add-edition]');
-  tile.disabled=quick.disabled=active.has(i);
   if(many)tile.onclick=()=>{
    if(active.has(i))return;
    if(chosen.has(i))chosen.delete(i);else chosen.add(i);
@@ -363,5 +362,24 @@ function stackPicker(replace=null){
   const found=all.filter(b=>!b.hidden&&!active.has(+b.dataset.presetItem));
   if(found.length===1)finish([+found[0].dataset.presetItem])
  };
- refresh();show()
+ function target(next){
+  side=next;syncPresetScope13(side);s=presetSettings13(u,side);
+  active.clear();
+  presetRows(s).forEach((r,i)=>{if(i!==replace)active.add(r.edition)});
+  for(const card of all){
+   const i=+card.dataset.presetItem,used=active.has(i);
+   if(used)chosen.delete(i);
+   card.classList.toggle('used',used);
+   card.querySelector('.mi').disabled=card.querySelector('[data-add-edition]').disabled=used;
+   delete card.dataset.done;card.querySelector('img').removeAttribute('src')
+  }
+  refresh();show()
+ }
+ for(const b of $$('[data-preset-side]')){
+  const next=presetSide13(b);
+  b.disabled=!many&&!presetRows(presetSettings13(u,next))[replace];
+  if(b.disabled)b.title='На этой странице такого слоя нет';
+  b.onclick=()=>{if(!b.disabled&&side!==next)target(next)}
+ }
+ target(side)
 }

@@ -141,6 +141,8 @@ function renderParagraph11(o){
  const hasLines=Object.values(edit?.lines||{}).some(v=>v.text!=null);
  const copy=hasLines?edit.lineCopy??joinBlockText(lines):edit?.text??joinBlockText(lines);
  const spec={...textMetrics(lines,block.role,baseSize(entry.leaf),entry.leaf.s),...edit};
+ const group=pinKey(o.liveId);
+ spec.size=displayedPoint13(unit,buffer,o.liveId,spec.size);
  const parts=[['size','Кегль, пт',1,640,.5],['leading','Интерлиньяж, %',50,360,1],['tracking','Межбуквенное, %',-18,130,.5],['width','Ширина, %',1,100,.5,100]];
  const ws=f=>typeFiles.filter(t=>t.family===f).map(t=>[t.weight,String(t.weight)]);
  const name=f=>families.includes(f)?f:'Onest';
@@ -156,12 +158,12 @@ function renderParagraph11(o){
   '<button class="link" id="ipUndo11">Сбросить правки абзаца</button>';
  textPanel12(o,props,$('#ipCopy11'));
  const input=$('#ipCopy11');input.value=copy;
- const reset=$('#ipUndo11');reset.disabled=!edit;
+ const reset=$('#ipUndo11');reset.disabled=!edit&&!typePoint13(unit,o.liveId);
  let last=null;
- function repaint(){
+ function repaint(keepFlow=false){
   if(!objectMode||selection!==o)return;
-  if(eff(unit.s))unit.s.keep=true;
-  if(entry.leaf.local)entry.leaf.s.keep=true;
+  if(!keepFlow&&eff(unit.s))unit.s.keep=true;
+  if(!keepFlow&&entry.leaf.local)entry.leaf.s.keep=true;
   focusHash=focusSignature(st());
   delete buffer.frozen;requestPaint();
   cancelAnimationFrame(inspectorState11.paint);
@@ -170,6 +172,10 @@ function renderParagraph11(o){
  function patch(el,changes){
   if(selection!==o||current()!==unit||lockedObject(o))return;
   if(last!==el){record();last=el;el.onblur=()=>last=null}
+  if('size' in changes){
+   setTypePoint13(unit,group,changes.size);
+   reset.disabled=false;markEdit11(o);repaint(true);return
+  }
   const target=paragraphEdit11(state);
   if('text' in changes){
    if(unit.objects?.length){
@@ -198,11 +204,13 @@ function renderParagraph11(o){
   field.onchange=()=>{field.value=field.value===''?spec[k]*m:clamp(+field.value,min,max)}
  }
  reset.onclick=()=>{
-  if(lockedObject(o)||!state.edit)return;
-  record();inspectorState11.pending=null;
-  entry.leaf.textEdits=entry.leaf.textEdits.filter(v=>v!==state.edit);
-  if(!entry.leaf.textEdits.length)delete entry.leaf.textEdits;
-  repaint();renderProps()
+  if(lockedObject(o)||reset.disabled)return;
+  record();inspectorState11.pending=null;resetTypePoint13(unit,group,true);
+  if(state.edit){
+   entry.leaf.textEdits=entry.leaf.textEdits.filter(v=>v!==state.edit);
+   if(!entry.leaf.textEdits.length)delete entry.leaf.textEdits
+  }
+  repaint(!state.edit);renderProps()
  };
  click('#ipLine11',()=>{
   const t=targets.find(t=>t.liveId===o.liveId)||targets.find(t=>pinKey(t.liveId)===pinKey(o.liveId));

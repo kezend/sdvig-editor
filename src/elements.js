@@ -150,12 +150,13 @@ function renderProps(){
  if(o.font==='Onest')o.font='sans';if(o.font==='mono')o.font='JetBrains Mono';if(o.font==='serif')o.font='Literata';
  let html='<div class="row"><h3>'+(txt?(o.liveRole==='accent'?'Текст акцента':'Текст'):(o.liveId?'Фотография':'Фото или фрагмент'))+'</h3><button id="asOther" class="link">'+(txt?'Заменить фото':'Заменить текстом')+'</button></div>';
  if(txt){
+  const pt=displayedPoint13(current(),buffer,o.liveId||o.lockId,o.size*baseSize(current()).h);
   html+='<button type="button" class="soft" id="objectLayout">Редактировать абзац</button><button id="openGaps" class="soft" type="button"><span aria-hidden="true">А↔Я</span>Между буквами<b id="gapCount"></b>'+icon('chev',14)+'</button>'+
   '<textarea rows="3" id="words" aria-label="Текст">'+escapeText(o.text)+'</textarea>'+
   '<div class="row">'+select('font','Шрифт',optsFont,o.font)+field('objColor','Цвет текста','<input id="objColor" type="color" value="'+o.color+'">')+'</div>'+
   '<div class="row">'+check('bold','Плотнее',o.bold)+check('autoFit','По рамке',o.fit)+'</div>'+
   select('align','Выравнивание',[['left','Слева'],['center','По центру'],['right','Справа']],o.align)+
-  propsSlider('size','Кегль',4,Math.max(240,Math.ceil(o.size*baseSize(current()).h)),+(o.size*baseSize(current()).h).toFixed(1),' пт',.5)+
+  propsSlider('size','Кегль, пт',1,Math.max(240,Math.ceil(pt)),+pt.toFixed(2),'',.5)+
   propsSlider('tracking','Трекинг',-15,75,Math.round(o.tracking*100),'%')+
   propsSlider('leading','Интерлиньяж',50,235,Math.round(o.leading*100),'%')
  }else html+='<button class="soft" id="imgReplace">'+icon('photo')+'Заменить фото</button>'+
@@ -172,6 +173,7 @@ function renderProps(){
  const del=()=>{
   if(objects().includes(o)){
    record();keepObject(o);objects().splice(objects().indexOf(o),1);
+   resetTypePoint13(current(),o.liveId||o.lockId);
    if(o.lockId&&current().typeBands){
     delete current().typeBands[o.lockId];
     if(!Object.keys(current().typeBands).length)delete current().typeBands
@@ -201,7 +203,7 @@ function renderProps(){
    o.text=words.value;fitLoose12(o);propPosition();gapCount();refreshLayers();requestPaint();markBox(o)
   };words.onblur=()=>textEdit=false;
   for(let [id,key] of [['font','font'],['align','align'],['objColor','color'],['autoFit','fit'],['bold','bold']]){
-   $('#'+id).onchange=e=>changeElement(a=>{textMode(a);if(key==='color')a.customInk=true;a[key]=e.target.type==='checkbox'?e.target.checked:e.target.value;fitLoose12(a);propPosition()})
+   $('#'+id).onchange=e=>changeElement(a=>{textMode(a);if(key==='color')a.customInk=true;a[key]=e.target.type==='checkbox'?e.target.checked:e.target.value;if(key==='fit'&&a.fit)resetTypePoint13(current(),a.liveId||a.lockId);fitLoose12(a);propPosition()})
   }
   click('#asOther',()=>imagePick('replace'))
  }else{
@@ -213,12 +215,37 @@ function renderProps(){
   const k=el.id.slice(2);
   slider(el,n=>{
    keepObject();
+   if(k==='size'){
+    const uid=o.liveId||(o.lockId??='manual@'+Date.now()+'-'+objects().indexOf(o));
+    setTypePoint13(current(),uid,n);
+    $('#autoFit').checked=false;
+    if(!o.rewrite&&o.liveId&&!o.freeLine){
+     o.fit=false;o.size=n/baseSize(current()).h;
+     if($('#linePt13')!==document.activeElement)$('#linePt13').value=n;
+     return
+    }
+   }
    if(['size','leading','tracking'].includes(k)){textMode(o);if(k==='size'){o.fit=false;$('#autoFit').checked=false}}
    o[k]=k==='size'?n/baseSize(current()).h:['tracking','leading'].includes(k)?n/100:n;
    if(k==='size'||k==='tracking')fitLoose12(o);
-   $('#num-'+k).textContent=n+(k==='angle'?'°':k==='size'?' пт':'%');markBox(o);propPosition()
+   if(k==='size'){if($('#linePt13')!==document.activeElement)$('#linePt13').value=n}
+   else $('#num-'+k).textContent=n+(k==='angle'?'°':'%');
+   markBox(o);propPosition()
   },refreshLayers)
  });
+ if(txt){
+  const range=$('#o-size'),label=$('#num-size');
+  label.innerHTML='<input type="number" id="linePt13" aria-label="Кегль строки в пунктах" min="1" max="640" step="0.01" value="'+label.textContent+'">';
+  const field=$('#linePt13');
+  field.oninput=()=>{
+   if(!field.value||+field.value<1||+field.value>640)return;
+   range.setAttribute('max',Math.max(+range.max,+field.value));range.setAttribute('step','.01');range.value=field.value;
+   range.oninput()
+  };
+  field.onchange=()=>{range.onchange();field.value=range.value};
+  field.onkeydown=e=>{if(e.key==='Enter')field.blur()};
+  field.onfocus=()=>field.select()
+ }
  if(o.source){
   if(o.liveId)$('#erase').parentElement.hidden=true;
   const bg=$('#customBg');bg.hidden=$('#erase').value!=='custom';

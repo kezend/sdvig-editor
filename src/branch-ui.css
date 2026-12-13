@@ -46,3 +46,11 @@ dialog.branchModal,dialog.paraModal{width:min(1120px,95vw)}
 #carriageModes button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #14151f12;color:var(--p)}
 #mapSliders{overflow-y:auto;scrollbar-width:thin;padding:0 3px 3px}
 #mapSliders>*{flex-shrink:0}
+
+#presetScope13{display:flex;flex:none;gap:14px;align-items:center;margin-bottom:12px;font-size:13px}
+#presetScope13 button{min-height:32px;white-space:nowrap;padding-inline:16px}
+@media(max-width:540px){
+ #presetScope13 strong{display:none}
+ #presetScope13 .switch{width:100%}
+ #presetScope13 button{flex:1;padding-inline:5px;font-size:12px}
+}

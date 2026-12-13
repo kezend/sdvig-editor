@@ -357,7 +357,84 @@ function onPaper11(u,scene){
  const keep=q=>!q.uid||!single.has(q.uid)&&(!blocks.size||!blocks.has(pinKey(q.uid)));
  return {...scene,items:scene.items.filter(keep),stock:scene.stock.filter(keep)}
 }
+// Finish reading, local edits and shared artwork before cutting at the
+// spine. Otherwise a new preset can move the facing page's text or change
+// its automatically fitted point size. Both sides stay editable vectors.
+function pagePresetStock13(u,buf,j){
+ let leaf=stackUnit(spreadParts(u)[j]);
+ const input=leafBuffer(buf,u,j);
+ if(!u.prev&&(u.textEdits?.length||u.comps?.length||u.titles)){
+  const halves=[{},{}];
+  splitTextRows({...u,itemPower:null,typePoints:null},halves,buf.input.lines);
+  leaf={...leaf,...halves[j]}
+ }
+ const cut=gutter(u),x=j?cut:0,w=j?1-cut:cut;
+ const rows=composedStock(leaf,input,sourceEdition(leaf,input),baseSize(leaf));
+ const indices=u.prev?null:buf.input.lines.map((q,i)=>({q,i})).filter(({q})=>q.x<x+w&&q.x+q.w>x).map(({i})=>i);
+ const list=[];
+ for(const row of rows){
+  const placed=livePlace(row,x,0,w,1);
+  if(indices&&placed.blockId!=null)placed.blockId=indices[placed.blockId]??placed.blockId;
+  placed.side=u.prev?j:0;
+  const item=liveSideClip(placed,x,x+w);
+  if(item)list.push(item)
+ }
+ return list
+}
+function pagePresetScene13(u,buf,clear,parts){
+ const key=u.prev?'prev':'halves',page=baseSize(u);
+ const scenes=parts.map((_,j)=>{
+  const other=parts[1-j];
+  const backing=other.local&&other.pagePreset13?{...other,local:false,s:other.pagePreset13}:other;
+  const unit={...u,[key]:j?[backing,parts[1]]:[parts[0],backing]};
+  if(parts[j].local&&parts[j].pagePreset13){
+   unit.renderSide13=j;
+   // The old double-page variation still drives the untouched sheet.
+   // On this leaf it would replace a newly chosen preset or mixture.
+   delete unit.alt
+  }
+  // Keep the source and stock caches separate, including when scrubbing a
+  // mixture on one side. Do not cache the edited objects or the final scene.
+  const slots=buf.presetBuffers13??=[];
+  let input=slots[j];
+  if(!input||input.input!==buf.input||input.under!==buf.under||input.printReady!==buf.printReady){
+   input=slots[j]={input:buf.input,under:buf.under,sides:buf.sides??={},cache:new Map(),printReady:buf.printReady}
+  }
+  return finishLiveScene13(unit,input,clear)
+ });
+ if(!scenes.every(Boolean))return finishLiveScene13(u,buf,clear);
+ const first=scenes[0],cut=first.spine13||first.fold||gutter(u);
+ function half(list,j,fold,aspect){
+  const out=[];
+  for(const item of list){
+   const q=liveSideClip(item,j?fold:0,j?1:fold);
+   if(!q)continue;
+   if(q.uid&&['text','image'].includes(q.type)){
+    const b=liveBox(q,aspect);
+    if(j?b.x+b.w<=fold:b.x>=fold)continue
+   }
+   out.push(q)
+  }
+  return out
+ }
+ const items=scenes.flatMap((s,j)=>half(s.items,j,cut,s.w/s.h));
+ const stock=scenes.flatMap((s,j)=>half(s.stock,j,gutter(u),page.w/page.h));
+ const readReport=scenes.flatMap((s,j)=>s.readReport?.filter(r=>(r.side??0)===j)||[]);
+ const pointReport13=scenes.map((s,j)=>(s.pointReport13||nativePoints13(u,s))[j]);
+ return {...first,items,stock,readReport,pointReport13}
+}
 function liveScene(u,buf,clear=false){
+ const parts=spreadParts(u);
+ if(buf&&parts?.some(c=>c.local&&c.pagePreset13)){
+  // A wide, untouched scan uses the canvas overlay on both selections.
+  // Keep the same renderer when the second local preset is added.
+  if(!u.prev&&!u.s.keep&&!eff(u.s)&&!hasPersonalDesign(u)&&!hasLineTools(u)&&!hasSourceEdits(u)&&!u.objects?.length)
+   return finishLiveScene13(u,buf,clear);
+  return pagePresetScene13(u,buf,clear,parts)
+ }
+ return finishLiveScene13(u,buf,clear)
+}
+function finishLiveScene13(u,buf,clear){
  let scene=baseLiveScene(typeof evolutionDrive==='function'?evolutionDrive(u):u,buf,clear);
  if(typeof evolutionScene==='function')scene=evolutionScene(u,buf,scene,clear);
  if(typeof treeScene==='function')scene=treeScene(u,buf,scene,clear);
@@ -377,12 +454,13 @@ function baseLiveScene(u,buf,clear=false){
  if(typeof treePrepare==='function')u=treePrepare(u);
  const s=u.s;
  if(!buf||buf.printReady)return null;
- const active=hasLineTools(u)||layeredRead(s.read)||s.readSides?.some(a=>layeredRead(a?.read))||uniformOn(u)&&!readingOn(s)||pubPartsActive(u)||u.itemPower||u.prev?.some(c=>c.itemPower)||(u.work11?.mount?.length||u.prev?.some(p=>p.work11?.mount?.length))&&nativeMount11(u).length||u.smart||u.alt||u.proType||(u.prev||u.halves)?.some(c=>c.smart||c.alt||c.proType)||graphicMask(s)||s.hideAccents||hasSourceEdits(u)||s.keep||s.noDup||s.variant||s.power&&(reflowId(s)===12||s.flow!=='warp'&&!readingOn(s)&&reflowId(s))||usesFrames(s)||u.prev?.some(c=>c.s.keep||c.s.noDup||c.s.variant||usesFrames(c.s));
+ const active=u.renderSide13!=null||hasTypePoints13(u)||hasLineTools(u)||layeredRead(s.read)||s.readSides?.some(a=>layeredRead(a?.read))||uniformOn(u)&&!readingOn(s)||pubPartsActive(u)||u.itemPower||u.prev?.some(c=>c.itemPower)||(u.work11?.mount?.length||u.prev?.some(p=>p.work11?.mount?.length))&&nativeMount11(u).length||u.smart||u.alt||u.proType||(u.prev||u.halves)?.some(c=>c.smart||c.alt||c.proType)||graphicMask(s)||s.hideAccents||hasSourceEdits(u)||s.keep||s.noDup||s.variant||s.power&&(reflowId(s)===12||s.flow!=='warp'&&!readingOn(s)&&reflowId(s))||usesFrames(s)||u.prev?.some(c=>c.s.keep||c.s.noDup||c.s.variant||usesFrames(c.s));
  if(!active||!buf.input?.lines?.length&&!buf.input?.images?.some(p=>p.bitmap))return null;
  if(u.story?.some(t=>typeof t==='string')||u.prev?.some(l=>l.story?.some(t=>typeof t==='string')))return null;
- const b=sourceEdition(u,buf),page=baseSize(u),size=dimensions(u);
- const key=JSON.stringify([s,typeof publication!=='undefined'?[publication.widows,pubNumber(u)]:null,...(u.prev||u.halves||[]).map(c=>[c.s,c.local,c.titles,c.textEdits,c.comps])]);
- if(!b.printScene||b.printScene.key!==key)b.printScene={key,stock:composedStock(u,buf,b,page)};
+ const page=baseSize(u),size=dimensions(u);
+ const b=u.renderSide13==null?sourceEdition(u,buf):buf;
+ const key=JSON.stringify([u.renderSide13,u.titles,u.comps,u.textEdits,s,typeof publication!=='undefined'?[publication.widows,pubNumber(u)]:null,...(u.prev||u.halves||[]).map(c=>[c.s,c.local,c.titles,c.textEdits,c.comps])]);
+ if(!b.printScene||b.printScene.key!==key)b.printScene={key,stock:u.renderSide13==null?composedStock(u,buf,b,page):pagePresetStock13(u,buf,u.renderSide13)};
  const stock=personalStock(u,b.printScene.stock,page);
  let local=stock;
  if(u.prev?.some(c=>c.objects?.length)){
@@ -409,7 +487,7 @@ function baseLiveScene(u,buf,clear=false){
  });
  const fold=u.prev?(left+W*gutter(u))/size.w:0;
  const seam=fold||(u.spread?(left+W*.5)/size.w:0);
- return {...size,items:inkScene(surface.concat(fitted),u,seam,size.w/size.h),stock,fold}
+ return {...size,items:inkScene(surface.concat(fitted),u,seam,size.w/size.h),stock,fold,spine13:seam}
 }
 function liveTargets(u,buf){
  const scene=liveScene(u,buf);
@@ -453,12 +531,13 @@ function renderLiveScene(scene,edge,out,dom=false){
  g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.clearRect(0,0,W,H);
  // Raster proofs clip shared display type at the spine, using the same
  // bounds before and after one leaf is given a local override.
- const queue=scene.fold&&!dom?scene.items.flatMap(q=>{
+ const spine=scene.fold||scene.spine13;
+ const queue=spine&&!dom?scene.items.flatMap(q=>{
   // Clip paths identically before and after a local edit. Pen strokes
   // crossing the gutter must retain the same antialiasing on the far side.
   if(q.side!=null||q.role!=='accent'&&q.type!=='line')return [q];
-  if(q.clip&&(q.clip[0]>=scene.fold||q.clip[0]+q.clip[2]<=scene.fold))return [q];
-  return [liveSideClip(q,0,scene.fold),liveSideClip(q,scene.fold,1)].filter(Boolean)
+  if(q.clip&&(q.clip[0]>=spine||q.clip[0]+q.clip[2]<=spine))return [q];
+  return [liveSideClip(q,0,spine),liveSideClip(q,spine,1)].filter(Boolean)
  }):scene.items;
  for(const q of queue){
   if(dom&&!q.background)continue;

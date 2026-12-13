@@ -176,7 +176,7 @@ function pressReport(p){
 function pressSession(pdf,writer,jobs,cfg,dpi,clear){
  const plan=pressPlan(jobs,cfg),issues=pressNotes(plan,cfg);
  let n=0,raw=null;
- pdf.setCreator('Сдвиг 12.10');pdf.setTitle('Сдвиг · Печать');
+ pdf.setCreator('Сдвиг 12.11');pdf.setTitle('Сдвиг · Печать');
  function add(p,notes){
   for(const v of notes)issues.push({...v,n:p.n,i:p.i})
  }

@@ -76,6 +76,8 @@ const submit=async()=>await sel('#modal form').onsubmit({preventDefault(){}});
  function clean(s){return s.replace(/\s/g,'')}
  assert.equal(clean(left.lines.map(l=>l.text).join('')).length,clean(custom).length);
  assert.equal(clean(right.lines.map(l=>l.text).join('')),clean('Правая сторона. Слово и буква.'));
+ const media=await pdf.size(0);
+ assert(left.lines.filter(q=>q.text.trim().length>5).every(q=>Math.abs(q.sourceSize*media.height-15)<.02),'Pasted text must keep its point size');
  console.log('custom, reload and split vector PDF verified',left.lines.length,right.lines.length);
  await pdf.close();
  tap('#batch');input('#readSeries','on');input('#spreadMode','copy');input('#seriesPreset',0);await submit();await frame();

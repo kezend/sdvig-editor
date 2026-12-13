@@ -820,6 +820,7 @@ async function loadFiles(files,add,isDemo,project){
     if(x.titles&&typeof x.titles==='object')u.titles=Object.fromEntries(Object.entries(x.titles).filter(([i,v])=>/^\d+$/.test(i)&&typeof v==='string'&&v.trim()).map(([i,v])=>[i,v.slice(0,1024)]));
     if(Array.isArray(x.story))u.story=x.story.slice(0,2).map(t=>typeof t==='string'?t:null);
     u.local=!!x.local;u.picked=!!x.picked;
+    if(u.local&&x.pagePreset13&&typeof x.pagePreset13==="object")u.pagePreset13=validatedState(x.pagePreset13);
     if(x.right){
      if(!Array.isArray(x.prev)||x.prev.length!==2)throw Error('Ожидаются две страницы');
      u.right=part(x.right);u.prev=x.prev.map(el=>unit(el,depth+1))

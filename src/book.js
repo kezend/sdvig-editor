@@ -41,10 +41,10 @@ function splitTextRows(parent,halves,lines){
   const ids=new Map(cropped.map((q,i)=>[q.sourceRow,i]));
   const owns=i=>owner[i]===side&&ids.has(i);
   const source=partKey(parent.part)+'@text.';
-  for(const [key,p] of Object.entries(parent.itemPower||{})){
+  for(const field of ['itemPower','typePoints'])for(const [key,p] of Object.entries(parent[field]||{})){
    if(!key.startsWith(source))continue;
    const [block,line]=key.slice(source.length).split('.');
-   if(owns(+block))(c.itemPower??={})[partKey(c.part)+'@text.'+ids.get(+block)+'.'+line]={...p}
+   if(owns(+block))(c[field]??={})[partKey(c.part)+'@text.'+ids.get(+block)+'.'+line]={...p}
   }
   const titles={...c.titles};
   for(const [k,v] of Object.entries(parent.titles||{}))if(owns(+k))titles[ids.get(+k)]=v;
@@ -84,6 +84,10 @@ async function physicalHalves(u){
   c.picked=!!u.picked;
   if(u.uniformBody)setUniform(c,0,uniformMode(u,draft.halves.indexOf(c)));
   if(u.pagePoints)setPagePoint(c,0,pagePoint(u,draft.halves.indexOf(c)));
+  if(u.pointRules)setPointRule13(c,0,pointRule13(u,draft.halves.indexOf(c)));
+  for(const [key,p] of Object.entries(u.typePoints||{})){
+   if(key.startsWith(partKey(c.part)+'@'))(c.typePoints??={})[key]={...p}
+  }
   if(u.pageColors)setPageColor(c,0,pageColor(u,draft.halves.indexOf(c)));
   for(const [key,p] of Object.entries(u.itemPower||{})){
    // mapRegions keeps sourceIndex when cropping a photo at the fold.
@@ -98,7 +102,7 @@ async function physicalHalves(u){
   c.s={...c.s};
   for(const k of [...graphicsKeys,'keep','flow','protectPhotos','swaps','glue','noDup','noPaperBands','applyHead','applyBody',...typeKeys,...plateKeys])if(u.s[k]!=null)c.s[k]=u.s[k]
  }
- if(u.textEdits?.length||u.comps?.length||Object.keys(u.titles||{}).length||Object.keys(u.itemPower||{}).some(k=>k.startsWith(partKey(u.part)+'@text.'))){
+ if(u.typePoints||u.textEdits?.length||u.comps?.length||Object.keys(u.titles||{}).length||Object.keys(u.itemPower||{}).some(k=>k.startsWith(partKey(u.part)+'@text.'))){
   const lines=await docs[u.part.d].pdf.lines(u.part.i);
   if(!lines.length)throw Error('Не удалось получить строки PDF для переноса правок. Исходный лист сохранён.');
   splitTextRows(u,draft.halves,lines)
@@ -119,7 +123,8 @@ function sideUI(){
   b.classList.toggle('chosen',i===String(focusSide??'both'));
   if(i!=='both')b.textContent=(i==='0'?'Левая':'Правая')+(u.prev?' · '+num(startNumber(index)+Number(i)):'')
  });
- $('#inherit').hidden=!(child?.local&&eff(u.s));
+ $('#inherit').hidden=!(child?.local&&(child.pagePreset13||eff(u.s)));
+ $('#inherit').textContent=eff(u.s)?'Вернуть общий эффект':'Вернуть оригинал';
  $('#allstyles span').textContent=st().edition>=0?seriesLabel(st()):'Пресеты · '+catalogEditions.length;
  $('#allstyles').title='Открыть все пресеты';$('#allstyles').setAttribute('aria-label','Пресеты · '+seriesLabel(st()))
 }
@@ -150,22 +155,67 @@ function wholeForTool(){if(focusSide!==null)chooseSide(null)}
 $$('[data-side]').forEach(b=>b.onclick=()=>chooseSide(b.dataset.side==='both'?null:+b.dataset.side));
 click('#inherit',()=>{
  if(typeof isUnitLocked==='function'&&isUnitLocked(current()))return;
- const c=sideTarget();if(!c)return;record();c.local=false;delete c.s.variant;delete c.s.shapeMode;chooseSide(null)
+ const c=sideTarget();if(!c)return;
+ record();restoreBase13(c);delete c.s.variant;delete c.s.shapeMode;chooseSide(null)
 });
-function selectEdition(i){
+function restoreBase13(c){
+ if(c.pagePreset13)c.s=c.pagePreset13;
+ c.local=false;delete c.pagePreset13
+}
+function presetScope13(spread){
+ return spread.spread?'<div id="presetScope13"><strong>Страницы</strong>'+
+  '<div class="switch" role="group" aria-label="Страницы для пресета">'+
+  '<button data-preset-side="0">Левая</button><button data-preset-side="both">Весь разворот</button>'+
+  '<button data-preset-side="1">Правая</button></div></div>':'';
+}
+function presetSide13(button){
+ return button.dataset.presetSide==='both'?null:+button.dataset.presetSide
+}
+function syncPresetScope13(side){
+ for(const b of $$('[data-preset-side]')){
+  const chosen=presetSide13(b)===side;
+  b.classList.toggle('chosen',chosen);b.setAttribute('aria-pressed',String(chosen))
+ }
+}
+function presetSettings13(u,side){
+ const c=side==null?null:spreadParts(u)?.[side];
+ return sideVisible(u,c)?c.s:u.s
+}
+// Use one history entry, even when targeting a virtual half for the first time.
+function beginPreset13(side){
+ const u=current();
+ record();
+ if(side!==focusSide)chooseSide(side);
+ const c=sideTarget();
+ if(c){
+  if(!c.local||!c.pagePreset13){
+   c.pagePreset13=clone(c.s);
+   clearTreeSelection(c)
+  }
+  if(!sideVisible(u,c)){
+   const own=c.s;
+   c.s={...clone(u.s),size:own.size,mask:own.mask};
+   for(const k of [...typeKeys,...plateKeys])if(own.applyHead||own.applyBody)c.s[k]=own[k]
+  }
+  c.local=true
+ }
+ return c||u
+}
+function selectEdition(i,side=focusSide){
  if(!catalogEditions.includes(i))return;
  if(typeof isUnitLocked==='function'&&isUnitLocked(current()))return;
  if(!buffer)return;
- const s=st();
+ const s=presetSettings13(current(),side);
  if(s.stack?.some(q=>q.edition===i)){
+  if(side!==focusSide)chooseSide(side);
   const pos=s.stack.findIndex(q=>q.edition===i)+1;
   modal.close();pane12('mix');selectRow12(pos);notify('Пресет уже в смеси');return
  }
- record();clearPresetVariation(sideTarget()||current());delete s.fx12;delete s.customRefs12;
- Object.assign(s,recipe(i,s),{power:s.stack?.length?s.power:s.power||100});
- if(sideTarget())sideTarget().local=true;
- else spreadParts(current())?.forEach(c=>c.local=false);
- modal.close();setFilter('on');mixStrip();sideUI();requestPaint()
+ const target=beginPreset13(side),style=target.s;
+ clearPresetVariation(target);delete style.fx12;delete style.customRefs12;
+ Object.assign(style,recipe(i,style),{power:style.stack?.length?style.power:style.power||100});
+ if(!sideTarget())spreadParts(current())?.forEach(restoreBase13);
+ modal.close();focusHash=focusSignature(st());setFilter('on');mixStrip();sideUI();requestPaint()
 }
 function turnEdition(d){
  const order=editionOrder(),n=order.length,i=order.indexOf(st().edition);
@@ -182,21 +232,30 @@ const isFolioEdition=i=>i>=MAP_PRESET&&pathGroup(i-1)===5;
 const editionOrder=()=>[...catalogEditions].sort((a,b)=>Number(isFolioEdition(b))-Number(isFolioEdition(a))||Number(b>=MAP_PRESET)-Number(a>=MAP_PRESET)||(a>=MAP_PRESET?a-b:Math.floor(b/16)-Math.floor(a/16)));
 click('#allstyles',async()=>{
  if(!buffer)return;
- const s=st(),u=sideTarget()||current(),buf=focusInput(),im=buf.input.canvas;
+ const spread=current();
+ // Previewing or dismissing a choice must not create leaves in the project.
+ const previewSpread={...spread};
+ if(spread.spread&&!spreadParts(spread))createHalves(previewSpread);
+ let side=focusSide,tabId=5;
+ const picker=presetScope13(spread);
  const tabs=[[5,'Новые',pathIds(5).length],[4,'Метафоры',catalogPaths.length],[2,'Типографика',8],[1,'Чтение',16],[0,'Первая серия',16],[3,'Все',catalogEditions.length]];
  const strip=tabs.map(([id,name,total])=>'<button data-tab="'+id+'">'+name+' · '+total+'</button>').join('');
  const cardsHTML=editionOrder().map(i=>{
   const desc=isFolioEdition(i)?'<small class="editionNote">'+escapeText(paths[i-MAP_PRESET][1])+'</small>':'';
-  return '<button class="mi '+(i===s.edition?'active':'')+'" data-edition="'+i+'"><div class="samp"><img alt=""></div>'+
+  return '<button class="mi" data-edition="'+i+'"><div class="samp"><img alt=""></div>'+
    '<span class="caption"><strong>'+num(i+1)+'</strong>'+escapeText(COLLECTION[i][0])+'</span>'+desc+'</button>'
  }).join('');
- showDialog('Пресеты · '+catalogEditions.length,'<div id="editionTabs" class="switch">'+strip+'</div><div class="choices editions">'+cardsHTML+'</div>',true);
+ showDialog('Пресеты · '+catalogEditions.length,picker+'<div id="editionTabs" class="switch">'+strip+'</div><div class="choices editions">'+cardsHTML+'</div>',true);
  modal.classList.add('library');
- const scale=Math.min(1,580/Math.max(im.width,im.height)),small=canvas(im.width*scale,im.height*scale);
- small.getContext('2d').drawImage(im,0,0,small.width,small.height);
- const cards=$$('[data-edition]');
- cards.forEach(b=>b.onclick=()=>selectEdition(+b.dataset.edition));
+ const cards=$$('[data-edition]'),buttons=$$('[data-preset-side]');
+ cards.forEach(b=>b.onclick=()=>selectEdition(+b.dataset.edition,side));
  const show=tab=>{
+  tabId=tab;
+  const u=side==null?spread:spreadParts(previewSpread)[side],s=presetSettings13(spread,side);
+  const buf=side==null?buffer:leafBuffer(buffer,spread,side),im=buf.input.canvas;
+  const scale=Math.min(1,580/Math.max(im.width,im.height)),small=canvas(im.width*scale,im.height*scale);
+  small.getContext('2d').drawImage(im,0,0,small.width,small.height);
+  syncPresetScope13(side);
   $$('[data-tab]').forEach(el=>{
    const chosen=+el.dataset.tab===tab;
    el.classList.toggle('chosen',chosen);el.setAttribute('aria-pressed',String(chosen))
@@ -204,6 +263,7 @@ click('#allstyles',async()=>{
   modal.querySelector('.editions').classList.toggle('recentEditions',tab===5);
   cards.forEach(b=>{
    const id=+b.dataset.edition;
+   b.classList.toggle('active',id===s.edition);
    b.hidden=tab===5?!isFolioEdition(id):tab!==3&&(id>=MAP_PRESET?4:Math.floor(id/16))!==tab;
    if(id>=MAP_PRESET){
     b.title=paths[id-MAP_PRESET][1];
@@ -218,6 +278,13 @@ click('#allstyles',async()=>{
    return jpegThumb(material(mini,preview,580),680,456)
   })
  };
+ buttons.forEach(b=>b.onclick=()=>{
+  const next=presetSide13(b);
+  if(side===next)return;
+  side=next;
+  for(const card of cards){delete card.dataset.done;card.querySelector('img').removeAttribute('src')}
+  show(tabId)
+ });
  $$('[data-tab]').forEach(b=>b.onclick=()=>show(+b.dataset.tab));show(5)
 });
 function spreadTargets(){
@@ -264,7 +331,7 @@ function joinUnits(a,b){
  return pair
 }
 function rememberPair(u){
- if(u.prev)pairStorage.set(originKey(u),clone({s:u.s,work11:u.work11,itemPower:u.itemPower,objects:u.objects||[],typeBands:u.typeBands,story:u.story,timeline:u.timeline,stock:u.stock,alt:u.alt,tree:u.tree,smart:u.smart,proType:u.proType,lockBook:u.lockBook,pins:u.pins,locked:u.locked}));
+ if(u.prev)pairStorage.set(originKey(u),clone({s:u.s,work11:u.work11,itemPower:u.itemPower,objects:u.objects||[],typePoints:u.typePoints,typeBands:u.typeBands,story:u.story,timeline:u.timeline,stock:u.stock,alt:u.alt,tree:u.tree,smart:u.smart,proType:u.proType,lockBook:u.lockBook,pins:u.pins,locked:u.locked}));
 }
 function regroup(first,last,mode){
  const old=current(),target=leavesOf(old)[0],leaves=allLeaves();
@@ -354,7 +421,7 @@ function layoutDialog(){
      pair.itemPower=Object.fromEntries(Object.entries(pair.itemPower).filter(([key])=>key.includes('#')));
      if(!Object.keys(pair.itemPower).length)delete pair.itemPower
     }
-    delete pair.pageColors;delete pair.uniformBody;delete pair.pagePoints;delete pair.stock;delete pair.halves;delete pair.titles;delete pair.comps;delete pair.textEdits;
+    delete pair.pageColors;delete pair.uniformBody;delete pair.pagePoints;delete pair.pointRules;delete pair.stock;delete pair.halves;delete pair.titles;delete pair.comps;delete pair.textEdits;
     return pair
    });
   }

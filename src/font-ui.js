@@ -7,6 +7,9 @@ function openFonts(){
  if(inherited){part.s=clone(draft.s);part.s.size=null}
  if(side!=null)part.local=true;
  const ds=part.s,source=typeSettings(ds);
+ const chosen=pagePoint(u,side??0);
+ if(chosen>=8&&chosen<=30&&(side!=null||!u.spread||chosen===pagePoint(u,1)))ds.bodyPt=chosen;
+ let exact=false;
  const inp=buffer.input,z=Math.min(1,1080/Math.max(inp.canvas.width,inp.canvas.height));
  const thumb=canvas(inp.canvas.width*z,inp.canvas.height*z);
  thumb.getContext('2d').drawImage(inp.canvas,0,0,thumb.width,thumb.height);
@@ -34,7 +37,7 @@ function openFonts(){
   '<div id="tpFaceLine" class="row"><strong></strong><select id="tpWeight" aria-label="Начертание"></select></div>'+
   '<div id="tpHead"><div class="row">'+(hasWord?'<input type="text" aria-label="Акцентное слово" id="tpWord" maxlength="24" placeholder="Слово из PDF">':'')+'<select id="tpCase" aria-label="Регистр"><option value="keep">Как в макете</option><option value="upper">ПРОПИСНЫЕ</option><option value="lower">строчные</option></select></div>'+
   knob('headScale','Масштаб',50,240)+knob('headSpace','Межбуквенное расстояние',-15,120)+knob('headTrack','Трекинг',-160,300,2)+knob('headTilt','Наклон',-55,55)+'</div>'+
-  '<div id="tpBody">'+check('tpSafe','Сохранить читаемый текст',readingEnabled(ds))+knob('bodyPt','Кегль',8,30,.5)+knob('lead','Интерлиньяж',50,175)+'<p>Кегль автоматически уменьшается, если текст выходит за границы колонки.</p></div>'+
+  '<div id="tpBody">'+check('tpSafe','Сохранить читаемый текст',readingEnabled(ds))+knob('bodyPt','Кегль',8,30,.5)+knob('lead','Интерлиньяж',50,175)+'<p>Вручную заданный кегль сохраняется. Проверь, помещается ли текст в колонке.</p></div>'+
   '</div></div></form>',true);
  modal.classList.add('typeWindow');
  const pro=document.createElement('button');pro.id='proShortcut';pro.type='button';pro.textContent='Стили и оси';
@@ -63,7 +66,9 @@ function openFonts(){
  }
  function apply(target,which,values){
   if(typeof isUnitLocked==='function'&&isUnitLocked(target))return;
+  if(exact&&values.bodyPt)manualBodyPoint13(target,which,values.bodyPt);
   const halves=spreadParts(target);
+  if(exact&&values.bodyPt&&Object.keys(values).length===1)return;
   if(which!=null){
    const child=halves?.[which];if(!child)return;
    if(!child.local&&eff(target.s)&&!eff(child.s)){
@@ -157,12 +162,14 @@ function openFonts(){
  safe.onchange=()=>{ds.read=safe.checked?(ds.readLast||'cut'):'off';touch('body','read');redraw()};
  fields.forEach(k=>$('#tp-'+k).oninput=e=>{
   ds[k]=+e.target.value;
-  if(k==='bodyPt'||k==='lead'){
+  if(k==='bodyPt'){exact=true;touch('body',k)}
+  else if(k==='lead'){
    if(!layeredRead(ds.read))ds.read='on';safe.checked=true;touch('body',k,'read')
   }else touch('head',k);
   showKnob(k);redraw()
  });
  click('#tpReset',()=>{
+  if(mode==='body')exact=false;
   const defaults={...typeDefaults,headSpace:0,bodyPt:isNew?18:13,lead:124,read:'auto'};
   const keys=mode==='head'?['headScale','headSpace','headTrack','headTilt','headCase']:['bodyPt','lead','read'];
   for(const k of [mode+'Family',mode+'Weight',...keys])ds[k]=defaults[k];

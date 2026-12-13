@@ -129,3 +129,6 @@
 @container (max-width:695px){#meta #pageNumbers span,#meta #paper svg:last-child{display:none}}
 @container (max-width:525px){#meta .modes{gap:3px}#meta .modes button{padding-inline:5px;font-size:12px}#meta #name{display:none}}
 @media(max-width:540px){#meta #name,#meta #pageBg #paperDot{display:none}#meta .modes{gap:3px}}
+
+#pageSize12>label.checks{font-size:12px;gap:6px;margin-top:9px}
+.oslider #linePt13{width:74px;height:28px;padding:3px 6px;font-size:13px;text-align:right;border:none;background:var(--soft);border-radius:7px;font-variant-numeric:tabular-nums}

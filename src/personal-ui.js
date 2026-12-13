@@ -210,7 +210,7 @@ function pointHint13(u,sides){
  for(const j of sides){
   if(!uniformMode(u,j))continue;
   const r=report[j],prefix=u.spread?(j?'Справа ':'Слева '):'';
-  const message=!r?.min?'нет основного текста и подписей':r.overflow?'текст выходит за границу':r.crowded?'строки могут наложиться':'';
+  const message=!r?.min&&!(pointRule13(u,j)?.all&&r?.any)?'нет подходящего текста':r.condensed?'строки сжаты по ширине':r.overflow?'текст выходит за границу':r.crowded?'строки могут наложиться':'';
   if(message)warnings.push(prefix+message)
  }
  return warnings.join(' · ')
@@ -235,23 +235,33 @@ function syncUniformBody(u){
  $('#uniformTool13').classList.toggle('alert13',!!warning);
  field.title=warning||'Кегль '+scope+' от 1 до 96 пт. Стрелки ↑ и ↓ меняют размер на 0,5 пт.'
 }
+let includeDisplay13=true;
 function applyPoint13(sides,on,pt,remember=true){
  const u=current();
  if(!u||!buffer||isUnitLocked(u))return;
  if(objectMode)activateObjects(false);
  if(remember)record();
+ writePagePoints13(u,sides,on,pt,includeDisplay13);
+ delete buffer.frozen;
+ syncPointControls(u);requestPaint()
+}
+function writePagePoints13(u,sides,on,pt,all){
  // Once a linked pair is edited on one side, the opposite page must
  // retain exactly the size it had before the link was broken.
  if(sides.length===1&&u.spread&&[0,1].every(j=>uniformMode(u,j)==='spread')){
-  const other=1-sides[0],old=pointValue13(u,[other]);
+  const other=1-sides[0],old=pagePoint(u,other)??(u===current()?buffer?.pointReport13?.[other]?.pt:null);
   setUniform(u,other,'page');setPagePoint(u,other,old)
  }
+ const order=nextPointOrder13(u);
  for(const j of sides){
   setUniform(u,j,on?sides.length===2?'spread':'page':null);
-  setPagePoint(u,j,on?pt:null)
+  setPagePoint(u,j,on?pt:null);
+  if(on)setPointRule13(u,j,{all:!!pt&&all,order})
  }
- delete buffer.frozen;
- syncPointControls(u);requestPaint()
+}
+function manualBodyPoint13(u,side,n){
+ const sides=side==null&&u.spread?[0,1]:[side??0];
+ writePagePoints13(u,sides,true,n,false)
 }
 function bindPoint13(input,scope){
  let started=false;
@@ -259,7 +269,8 @@ function bindPoint13(input,scope){
   const u=current();
   if(!u||isUnitLocked(u))return;
   const sides=scope(u);
-  if(sides.every(j=>pagePoint(u,j)===n)&&(sides.length<2||sides.every(j=>uniformMode(u,j)==='spread')))return;
+  if(!hasTypePoints13(u)&&sides.every(j=>pagePoint(u,j)===n&&!!pointRule13(u,j)?.all===includeDisplay13)&&
+     (sides.length<2||sides.every(j=>uniformMode(u,j)==='spread')))return;
   applyPoint13(sides,true,n,!started);started=true
  };
  input.onfocus=()=>{started=false;input.select()};
@@ -298,6 +309,15 @@ click('#uniformBody',()=>{
   const field=$('#uniformPt13');field.focus();field.select()
  }
 });
+$('#allType13').onchange=e=>{
+ const u=current();if(!u||!buffer||isUnitLocked(u))return;
+ includeDisplay13=e.target.checked;
+ const sides=uniformSides(u).filter(j=>pagePoint(u,j));
+ if(!sides.length)return;
+ record();
+ for(const j of sides)setPointRule13(u,j,{all:includeDisplay13,order:pointRule13(u,j)?.order||0});
+ delete buffer.frozen;syncPointControls(u);requestPaint()
+};
 function syncPointControls(u){
  syncUniformBody(u);
  const row=$('#sizeFields12'),note=$('#sizeNote12');
@@ -325,7 +345,12 @@ function syncPointControls(u){
   if(input!==document.activeElement)input.value=pointText13(pointValue13(u,[j]));
   check.disabled=input.disabled=isUnitLocked(u)
  }
+ const all=$('#allType13'),modes=uniformSides(u).filter(j=>pagePoint(u,j)).map(j=>!!pointRule13(u,j)?.all);
+ all.indeterminate=modes.length>1&&modes[0]!==modes[1];
+ all.disabled=isUnitLocked(u);
+ if(modes.length&&!all.indeterminate)includeDisplay13=modes[0];
+ all.checked=includeDisplay13;
  const feedback=pointHint13(u,sides);
- note.textContent=feedback||'Меняется кегль текста и подписей. Переносы и положение строк сохраняются.';
+ note.textContent=feedback||'Кегль меняется на месте. Переносы, номера страниц и закреплённые элементы сохраняются.';
  note.classList.toggle('sizeAlert',!!feedback)
 }

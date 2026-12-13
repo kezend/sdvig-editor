@@ -16,9 +16,18 @@ function pageStyle(u,j){
  return sideVisible(u,leaf)?leaf.s:u.s
 }
 function hasPersonalDesign(u){
- return !!(uniformOn(u)||u.itemPower||u.pageColors||u.prev?.some(c=>c.itemPower||c.pageColors))
+ return !!(uniformOn(u)||hasTypePoints13(u)||u.itemPower||u.pageColors||u.prev?.some(c=>c.itemPower||c.pageColors))
 }
 function readPersonalDesign(u,x){
+ const order=n=>Number.isSafeInteger(n)&&n>=0&&n<1e12?n:1;
+ for(const [key,p] of Object.entries(x.typePoints||{}).slice(0,10000)){
+  if(key.length>360||!/(?:@text\.\d+\.\d*$|#.+|^manual@.+)/.test(key)||!Number.isFinite(p?.pt))continue;
+  (u.typePoints??={})[key]={pt:clamp(p.pt,1,640),order:order(p.order)}
+ }
+ if(Array.isArray(x.pointRules))for(const j of u.spread?[0,1]:[0]){
+  const r=x.pointRules[j];
+  if(r)setPointRule13(u,j,{all:r.all===true,order:order(r.order)})
+ }
  if(Array.isArray(x.pagePoints))for(const j of u.spread?[0,1]:[0]){
   if(Number.isFinite(x.pagePoints[j])){setPagePoint(u,j,x.pagePoints[j]);setUniform(u,j,'page')}
  }
@@ -266,6 +275,57 @@ function personalShape(t,power,base){
 // property, recalculated after layout, so it survives a new composition.
 // A numeric size belongs to the physical page, independent of the reading
 // preset. Joining pages never silently copies one page's size onto the other.
+// Explicit points belong to printed runs, independently of the preset's
+// flow metrics. The most recent applicable command wins. Turning a page
+// setting off reveals the original, still editable paragraph/line settings.
+function hasTypePoints13(u){return !!(u.typePoints||u.prev?.some(c=>c.typePoints))}
+function pointRule13(u,j){
+ return u.prev?u.prev[j]?.pointRules?.[0]:u.pointRules?.[j]
+}
+function setPointRule13(u,j,rule){
+ const owner=u.prev?.[j]||u,arr=owner.pointRules?.slice()||[null,null];
+ arr[owner===u?j:0]=rule;
+ if(arr.some(Boolean))owner.pointRules=arr;else delete owner.pointRules
+}
+function nextPointOrder13(u){
+ let n=0;
+ for(const leaf of [u,...(u.prev||[])]){
+  for(const entry of leaf.pointRules||[])if(entry)n=Math.max(n,entry.order);
+  for(const entry of Object.values(leaf.typePoints||{}))n=Math.max(n,entry.order)
+ }
+ return n+1
+}
+function typePoint13(u,uid){
+ if(!uid)return;
+ let last;
+ const group=pinKey(uid);
+ for(const leaf of [u,...(u.prev||[])]){
+  for(const key of [group,uid]){
+   const rule=leaf.typePoints?.[key];
+   if(rule&&(!last||last.order<rule.order))last=rule
+  }
+ }
+ return last
+}
+function setTypePoint13(u,key,pt,order=nextPointOrder13(u)){
+ if(!key||!Number.isFinite(pt))return;
+ const leaf=powerOwner(u,key);
+ (leaf.typePoints??={})[key]={pt:clamp(pt,1,640),order}
+}
+function resetTypePoint13(u,key,group=false){
+ if(!key)return;
+ for(const leaf of [u,...(u.prev||[])]){
+  if(!leaf.typePoints)continue;
+  for(const k in leaf.typePoints)if(k===key||group&&pinKey(k)===key)delete leaf.typePoints[k];
+  if(!Object.keys(leaf.typePoints).length)delete leaf.typePoints
+ }
+}
+function displayedPoint13(u,buf,uid,fallback){
+ if(!uid||!buf)return fallback;
+ const scene=liveScene(u,buf);
+ const item=scene?.items.find(q=>q.uid===uid&&q.type==='text');
+ return item?item.px*scene.h:fallback
+}
 function pagePoint(u,j){
  const leaf=u.prev?.[j]||u;
  return leaf.pagePoints?.[leaf===u?j:0]||null
@@ -280,7 +340,7 @@ function uniformMode(u,j){
 }
 function uniformOn(u){return !!(uniformMode(u,0)||u.spread&&uniformMode(u,1))}
 function setUniform(u,j,mode){
- if(!mode)setPagePoint(u,j,null);
+ if(!mode){setPagePoint(u,j,null);setPointRule13(u,j,null)}
  const leaf=u.prev?.[j]||u,a=leaf.uniformBody?.slice()||[null,null];
  a[leaf===u?j:0]=mode||null;
  if(a.some(Boolean))leaf.uniformBody=a;else delete leaf.uniformBody
@@ -293,16 +353,17 @@ function pointLeaf13(u,q,fold,aspect){
  return +(box.x+box.w/2>=fold)
 }
 function pointEligible13(u,q){
- if(q.type!=='text'||!(q.px>0)||!q.text?.trim()||q.pinned||q.locked||q.bookFurniture||q.timelineAnchor||q.generated||q.sourceFolio)return false;
- const role=q.role==='manual'?q.sourceRole:q.role;
- return (role==='body'||role==='note')&&!(q.uid&&isPinnedUid(u,q.uid))
+ if(q.type!=='text'||!(q.px>0)||!q.text?.trim()||q.pinned||q.locked||q.bookFurniture||q.timelineAnchor||q.generated)return false;
+ if(q.role==='folio'||q.sourceRole==='folio'||q.sourceFolio&&/^[0-9IVX.\s–-]{1,8}$/u.test(q.text.trim()))return false;
+ return !(q.uid&&isPinnedUid(u,q.uid))
 }
 function nativePoints13(u,scene){
  const report=[{},{}],fold=scene.fold||gutter(u);
  for(const q of scene.items)if(pointEligible13(u,q)){
   const info=report[pointLeaf13(u,q,fold,scene.w/scene.h)];
   const role=q.role==='manual'?q.sourceRole:q.role;
-  info[role]=Math.min(info[role]??Infinity,q.px*scene.h)
+  info.any=Math.min(info.any??Infinity,q.px*scene.h);
+  if(role==='body'||role==='note')info[role]=Math.min(info[role]??Infinity,q.px*scene.h)
  }
  for(const info of report)info.min=info.body??info.note;
  return report
@@ -311,7 +372,7 @@ function resolvePoints13(u,report){
  const shared=uniformMode(u,0)==='spread'&&uniformMode(u,1)==='spread'&&u.spread;
  const common=Math.min(...report.map(r=>r.min??Infinity));
  for(const [j,r] of report.entries()){
-  if(!uniformMode(u,j)||!r.min)continue;
+  if(!uniformMode(u,j)||!r.min&&!(r.any&&pagePoint(u,j)&&pointRule13(u,j)?.all))continue;
   r.pt=pagePoint(u,j)||(shared?common:r.min)
  }
 }
@@ -342,7 +403,7 @@ function sizePlate13(q,pairs,aspect){
  return {...q,x,y,w:Math.max(.00001,w),h:Math.max(.00001,h)}
 }
 function uniformScene(u,scene){
- if(!scene||!uniformOn(u))return scene;
+ if(!scene||!uniformOn(u)&&!hasTypePoints13(u))return scene;
  const report=nativePoints13(u,scene);
  resolvePoints13(u,report);
  const page=baseSize(u),[,,fw,fh]=containBox(page.w,page.h,scene.w,scene.h,u.s.fit==='cover'?'contain':u.s.fit);
@@ -355,11 +416,13 @@ function uniformScene(u,scene){
    let r=q;
    if(pointEligible13(u,q)){
     const j=pointLeaf13(u,q,fold,aspect),info=report[j];
-    // The automatic toolbar setting keeps the original caption scale.
-    // An explicit page size covers captions as well as body copy.
-    const caption=(q.role==='manual'?q.sourceRole:q.role)==='note';
-    if(info.pt&&(!caption||!info.body||pagePoint(u,j))){
-     r=sizeRun13(q,info.pt/H,aspect);
+    const role=q.role==='manual'?q.sourceRole:q.role;
+    const rule=pointRule13(u,j),local=typePoint13(u,q.uid);
+    const basic=role==='body'||role==='note'&&(!info.body||pagePoint(u,j));
+    const pagePt=rule?.all||basic?info.pt:null;
+    const pt=local&&(!pagePt||local.order>(rule?.order||0))?local.pt:pagePt;
+    if(pt){
+     r=sizeRun13(q,pt/H,aspect);
      if(screen){
       const b=liveBox(r,aspect),[l,t,w,h]=q.clip||[0,0,1,1];
       if(b.x<l-.0001||b.x+b.w>l+w+.0001||b.y<t-.0001||b.y+b.h>t+h+.0001||
@@ -369,7 +432,7 @@ function uniformScene(u,scene){
       if(prev&&!r.angle&&!prev.angle&&r.x<prev.x+prev.w&&r.x+r.w>prev.x&&
        Math.abs(r.baseline-prev.baseline)<.96*r.px)info.crowded=true;
       previous.set(key,r);
-      if(r.readForm)layout.set(j,info.pt)
+      if(r.readForm&&pagePt)layout.set(j,pagePt)
      }
     }
    }
@@ -392,7 +455,7 @@ function uniformStories(u,stories,layouts){
   if(!l.plan)continue;
   for(const f of l.plan.frames)for(const r of f.rows){
    const p=stories[j].paragraphs[r.q];
-   if(!p||p.heading||p.note&&!pagePoint(u,j)||!r.size)continue;
+   if(!p||!r.size||p.heading&&!pointRule13(u,j)?.all||p.note&&!pagePoint(u,j))continue;
    report[j].min=Math.min(report[j].min??Infinity,r.size);
    rows.push({j,r,f,plan:l.plan})
   }
@@ -401,7 +464,12 @@ function uniformStories(u,stories,layouts){
  for(const {j,r,f,plan} of rows){
   const info=report[j];if(!info.pt)continue;
   r.w*=info.pt/r.size;r.size=plan.pt=info.pt;r.pointSized13=true;
-  if(r.w>f.w+.1)info.overflow=true
+  // In a pasted story the column is the last available boundary. Keep
+  // the chosen point size and all glyphs inside it, including in split PDF.
+  if(r.w>f.w+.1){
+   info.overflow=true;
+   if(stories[j].custom){r.w=f.w;info.condensed=true}
+  }
  }
  return report
 }

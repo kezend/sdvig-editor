@@ -40,6 +40,7 @@ function openBlockEditor(u,groups,all,first,row,mode){
  const input=$('#blockText'),line=$('#blockLine'),image=$('#paragraphImage img'),notice=$('#blockNotice');
  const active=()=>all[+which.value],leaf=a=>draft.prev?draft.prev[a.i]:draft;
  let id=0,viewMode='crop',raf=0,shown=[],selectAt=null,changed=false,scopeBase=null;
+ const sizeKey=(a,b,r)=>partKey(leaf(a).part)+'@text.'+b.rows[0]+'.'+r;
  const findEdit=()=>{const {entry:a,block:b}=active();return leaf(a).textEdits?.find(c=>c.rows.includes(b.rows[0]))};
  function rendered(){
   const {entry:a,block:b}=active(),buf=sourceEdition(draft,source);
@@ -63,7 +64,8 @@ function openBlockEditor(u,groups,all,first,row,mode){
      'Стр. '+(a.leaf.part.i+1)+'  ·  Строк в блоке — '+lines.length+'  ·  '+(viewMode==='styles'?'Выбери композицию для абзаца':'Нажми на строку в увеличенном фрагменте');
    notice.classList.toggle('warn',over||overlap);
    const edit=findEdit();
-   if(!over&&!overlap&&edit?.size&&lines[0].px&&Math.abs(lines[0].px*a.leaf.part.h-edit.size)>.2)notice.textContent='Чтобы текст поместился, кегль уменьшен до '+(lines[0].px*a.leaf.part.h).toFixed(1)+' пт.';
+   const explicit=typePoint13(draft,sizeKey(a,b,mode==='line'?row:''));
+   if(!over&&!overlap&&explicit)notice.textContent='Итоговый кегль виден в режиме «Лист». Проверь, помещается ли текст.';
    if(!over&&!overlap&&lines.some(q=>q.rejoined))notice.textContent='После смены вёрстки правка строки включена в текст абзаца.';
    selectAt=null;
    if(viewMode==='page'){
@@ -115,6 +117,7 @@ function openBlockEditor(u,groups,all,first,row,mode){
   input.value=single?lines[row].text:hasWords(edit)?edit.lineCopy??joinBlockText(lines):edit?.text??joinBlockText(lines);
   input.classList.toggle('oneLine',single);
   const values={...textMetrics(single?[lines[row]]:lines,b.role,baseSize(a.leaf),leaf(a).s),...(single?edit?.lines?.[row]:edit)};
+  values.size=displayedPoint13(draft,source,sizeKey(a,b,single?row:0),values.size);
   for(const [k,l,min,max,step,m=1] of fields){
    const el=$('#'+key(k));el.value=String(Math.round(values[k]*m*100)/100);
    el.parentElement.hidden=single&&['indent','leading'].includes(k)
@@ -123,7 +126,8 @@ function openBlockEditor(u,groups,all,first,row,mode){
   $('#blockAlign').value=values.align;
   $('#blockColor').value=/^#[0-9a-f]{6}$/i.test(values.color)?values.color:'#171719';
   $('#blockReset').textContent=single?'Сбросить правки строки':'Сбросить правки абзаца';
-  $('#blockReset').disabled=single?!edit?.lines?.[row]||lines.some(q=>q.rejoined):!edit;
+  const explicit=typePoint13(draft,sizeKey(a,b,single?row:''));
+  $('#blockReset').disabled=single?(!edit?.lines?.[row]&&!explicit)||lines.some(q=>q.rejoined):!edit&&!explicit;
   update()
  }
  function change(key,value){
@@ -150,6 +154,7 @@ function openBlockEditor(u,groups,all,first,row,mode){
    }
   }
   target[key]=value;
+  if(key==='size')setTypePoint13(draft,sizeKey(a,b,mode==='line'?row:''),value);
   if(key==='font'){faceWeights(value,target.weight||+$('#blockWeight').value);target.weight=+$('#blockWeight').value}
   if(eff(draft.s))draft.s.keep=true;
   if(dst.local)dst.s.keep=true;
@@ -168,8 +173,10 @@ function openBlockEditor(u,groups,all,first,row,mode){
  line.onchange=()=>{row=+line.value;fill()};
  $$('[data-text-mode]').forEach(el=>el.onclick=()=>{mode=el.dataset.textMode;fill()});
  click('#blockReset',()=>{
-  const edit=findEdit(),dst=leaf(active().entry);if(!edit)return;
-  if(mode==='line'&&edit.lines){
+  const {entry:a,block:b}=active(),edit=findEdit(),dst=leaf(a);
+  resetTypePoint13(draft,sizeKey(a,b,mode==='line'?row:''),mode==='block');
+  if(!edit){changed=true;fill();return}
+  if(mode==='line'&&edit.lines?.[row]){
    const old=edit.lines[row];delete edit.lines[row];
    if(hasWords(edit))edit.lineCopy=joinBlockText(shown.map((q,i)=>({text:i===row?old.sourceText??q.text:q.text})));
    else delete edit.lineCopy

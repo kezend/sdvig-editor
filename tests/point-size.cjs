@@ -31,6 +31,8 @@ function compare(base,after,pt){
 }
 (async()=>{
  await ready();
+ // The body-only option preserves display lettering and the graphic layers.
+ const display=sel('#allType13');display.checked=false;display.onchange({target:display});
  const orig=live();const settings=state();
  tap('#uniformBody');input('#uniformPt13','10,25');await frame();
  assert.deepEqual(values(),[10.25,10.25]);assert.equal(settings,state());

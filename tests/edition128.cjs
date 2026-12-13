@@ -26,6 +26,8 @@ const fixed=(before,after,points)=>{
 const inspect=id=>run("inspectAt11(0,0,"+JSON.stringify(id)+")");
 (async()=>{
  await ready();
+ // The body-only option preserves display lettering and the graphic layers.
+ const display=sel('#allType13');display.checked=false;display.onchange({target:display});
  const keys=[],angles=[],places=[],crops=[];
  for(let i=0;i<12;i++){
   tap('#shuffleLayout');

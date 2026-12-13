@@ -163,7 +163,7 @@ function renderRowPanel12(o,props){
   '<small class="rowHint12" id="rowCount12"></small><div class="ipGrid11">'+
   select('ipFont11','Гарнитура',families.map(f=>[f,f]),families.includes(first.font)?first.font:'Onest')+
   field('ipColor11','Цвет текста','<input id="ipColor11" type="color" value="'+(inkHex(first.color)||'#171719')+'">')+
-  number('ip11_size','Кегль, пт',first.size*H,1,640)+number('ip11_leading','Интерлиньяж, %',leading*100,50,360)+
+  number('ip11_size','Кегль, пт',displayedPoint13(u,buffer,first.liveId||first.lockId,first.size*H),1,640)+number('ip11_leading','Интерлиньяж, %',leading*100,50,360)+
   number('ip11_tracking','Межбуквенное, %',first.tracking*100,-18,130)+
   select('ipAlign11','Выравнивание',[['keep','Как на листе'],['left','Слева'],['center','По центру'],['right','Справа']],'keep')+'</div>';
  const copy=$('#ipCopy11');copy.value=o.text;
@@ -196,7 +196,9 @@ function renderRowPanel12(o,props){
   el.onblur=()=>{last=null}
  };
  function type(key,v){
+  const order=key==='size'?nextPointOrder13(u):0;
   for(const r of rows){
+   if(order)setTypePoint13(u,r.liveId||(r.lockId??='manual@'+Date.now()+'-'+objects().indexOf(r)),v*H,order);
    if(key==='color'){
     r.color=v;r.customInk=true;
     if(r.freeLine){r.freeLine.color=v;r.freeLine.customInk=true}

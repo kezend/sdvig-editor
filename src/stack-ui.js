@@ -29,10 +29,10 @@ function refreshStack(){
  focusHash=focusSignature(st());
  sideUI();renderControls();mixStrip();requestPaint()
 }
-function updateStack(fn){
+function updateStack(fn,side=focusSide){
  if(typeof isUnitLocked==='function'&&isUnitLocked(current()))return;
  if(!buffer||objectMode)return;
- wholeForTool();record();fn(current().s);refreshStack()
+ const target=beginPreset13(side);fn(target.s);refreshStack()
 }
 click('#addPreset',()=>stackPicker());
 click('#showGraphics',()=>updateStack(s=>{s.graphics=s.graphics===false}));

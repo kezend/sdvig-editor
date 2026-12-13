@@ -142,6 +142,9 @@ function openReading(initial=0){
  const u=current(),draft=clone(u),body=getStories(buffer.input,draft),side=focusSide;
  let active=side??initial,frame=0;
  const ds={...readingStyle(draft,side)},live=hasLiveReading(u,buffer);
+ const chosen=pagePoint(u,side??0);
+ if(chosen>=8&&chosen<=30&&(side!=null||!u.spread||chosen===pagePoint(u,1)))ds.bodyPt=chosen;
+ let exact=false;
  const defaultMode=readingEnabled(ds)?ds.read:live?ds.readLast||'cut':'on';
  // In frame mode the story editor is a view onto the same paragraph edits.
  // Never paint a second story over an already composed page.
@@ -220,6 +223,10 @@ function openReading(initial=0){
    const source=spreadParts(u)[j];l.s=clone(source.s);l.local=source.local
   }
   storeReading(draft,side,ds.read,ds);
+  if(exact){
+   manualBodyPoint13(draft,side,ds.bodyPt);
+   help.textContent='Задан точный кегль. Проверь, помещаются ли строки. Снять фиксацию можно в разделе «Один кегль».'
+  }
   cancelAnimationFrame(frame);
   frame=requestAnimationFrame(()=>{
    if(!modal.open||!field.isConnected)return;
@@ -233,8 +240,9 @@ function openReading(initial=0){
      return
     }
     if(flow){
-     const rows=sourceEdition(draft,mini).input.lines.filter(q=>q.role==='body'&&q.px);
-     const size=Math.min(...rows.map(q=>q.px*baseSize(u).h));
+     const scene=liveScene(draft,mini);
+     const rows=(scene?.items||sourceEdition(draft,mini).input.lines).filter(q=>q.role==='body'&&q.px&&(side==null||q.side===side));
+     const size=Math.min(...rows.map(q=>q.px*(scene?.h||baseSize(u).h)));
      $('#readReport').textContent=rows.length?'Строк основного текста · '+rows.length+'   /   Кегль от '+size.toFixed(1)+' пт':'На странице нет основного текста';
      return
     }
@@ -247,7 +255,8 @@ function openReading(initial=0){
   })
  }
  if($('#samePoint'))$('#samePoint').onchange=update;
- for(const id of ['bodyPt','lead','readMode','placeBody'])$('#'+id).oninput=$('#'+id).onchange=update;
+ for(const id of ['lead','readMode','placeBody'])$('#'+id).oninput=$('#'+id).onchange=update;
+ $('#bodyPt').oninput=$('#bodyPt').onchange=()=>{exact=true;update()};
  $$('[data-page]').forEach(b=>b.onclick=()=>showSide(+b.dataset.page));
  field.oninput=()=>{
   const {page,slot,source}=body[active];
