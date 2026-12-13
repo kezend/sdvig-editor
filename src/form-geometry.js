@@ -3,6 +3,11 @@
 const randomFormNames=['Арка','Ступени','Песочные часы','Клин','Веер','Колоннада',
  'Волна','Орбита','Разрез','Раструб','Складки','Спираль'];
 function randomFormName(s){
+ if(bookRoll(s)){
+  const i=(s.variant-1)%bookPatterns.length;
+  if(s.shapeMode==='blocks'&&(i===2||i===9))return i===2?'Широкая полоса':'Правый край';
+  return bookPatterns[i]
+ }
  return s?.shapeMode==='form'&&s.variant>0?randomFormNames[(s.variant-1)%randomFormNames.length]:''
 }
 function formSettings(src,s,env,id,level,between){

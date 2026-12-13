@@ -534,7 +534,7 @@ function renderList(){
 function gallery(){
  const isSave=view==='saved';
  $('#gTop h1').textContent=isSave?'Варианты':'Все страницы';
- $('.controls').innerHTML=(!isSave?'<button class="panel" id="bookInks" type="button">'+icon('inks',16)+'Цвета</button><select id="rollBook" aria-label="Режим рандома">'+opts([['form','Форма и вёрстка'],['move','Расположение']],rollMode)+'</select><button class="panel" id="shuffleBook" type="button">'+icon('shuffle',16)+'<span>Рандом · вся книга</span></button><button class="panel" id="restoreBookLayout" type="button" hidden>Вернуть</button>'+check('filterEdited','Только изменённые',modifiedOnly):'')+'<button id="smaller" class="icon panel">'+icon('minus')+'</button><button id="bigger" class="icon panel">'+icon('plus')+'</button>'+(isSave?'':'<button id="append" class="panel">'+icon('plus')+'Добавить PDF</button>');
+ $('.controls').innerHTML=(!isSave?'<button class="panel" id="bookInks" type="button">'+icon('inks',16)+'Цвета</button><select id="rollBook" aria-label="Режим рандома">'+opts([['book','Композиция'],['blocks','Сдвиг блоков']],rollMode)+'</select><button class="panel" id="shuffleBook" type="button">'+icon('shuffle',16)+'<span>Рандом · вся книга</span></button><button class="panel" id="restoreBookLayout" type="button" hidden>Вернуть</button>'+check('filterEdited','Только изменённые',modifiedOnly):'')+'<button id="smaller" class="icon panel">'+icon('minus')+'</button><button id="bigger" class="icon panel">'+icon('plus')+'</button>'+(isSave?'':'<button id="append" class="panel">'+icon('plus')+'Добавить PDF</button>');
  if(!isSave){click('#append',()=>openPicker(true));$('#filterEdited').onchange=e=>{modifiedOnly=e.target.checked;gallery()}}
  const wall=$('#wall'),setSize=delta=>{wallSize=clamp(wallSize+delta,200,780);wall.style.setProperty('--tile',wallSize+'px')};
  click('#smaller',()=>setSize(-72));click('#bigger',()=>setSize(72));setSize(0);
@@ -706,7 +706,7 @@ function validatedState(s){
  if(Number.isFinite(s.bodyPt))a.bodyPt=clamp(s.bodyPt,8,30);if(Number.isFinite(s.lead))a.lead=clamp(s.lead,108,175);
  for(const k of ['applyHead','applyBody','keep','noDup'])a[k]=!!s[k];
  if(typeof s.glue==='boolean')a.glue=s.glue;
- if(s.shapeMode==='form'||s.shapeMode==='move')a.shapeMode=s.shapeMode;
+ if(['form','move','book','blocks'].includes(s.shapeMode))a.shapeMode=s.shapeMode;
  if(Array.isArray(s.swaps))a.swaps=s.swaps.filter(validSwap).map(copySwap);
  if(typeof s.protectPhotos==='boolean')a.protectPhotos=s.protectPhotos;
  readStack(a,s);

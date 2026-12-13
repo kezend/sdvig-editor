@@ -47,7 +47,7 @@ function evolutionRules(u){
  return typeof publication!=='undefined'?publication.evolution:undefined
 }
 function evolutionLayers(s,book){
- if(!book)return;
+ if(!book||bookRoll(s))return;
  const rows=presetRows(s);
  if(!rows.some(r=>!r.muted&&r.weight>0&&book[r.edition]?.enabled))return;
  const active=rows.map((r,key)=>({...r,key})).filter(r=>!r.muted&&r.weight>0);
@@ -103,7 +103,7 @@ function evolutionOrigin(u,buf,clear){
  return entry.source
 }
 function evolutionScene(u,buf,scene,clear=false){
- if(!scene||!buf?.input)return scene;
+ if(!scene||!buf?.input||u.alt?.book)return scene;
  const book=evolutionRules(u);
  if(!book||!Object.keys(book).length)return scene;
  const main=evolutionLayers(u.s,book);

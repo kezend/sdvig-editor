@@ -133,7 +133,8 @@ function liveStock(u,buf,b,sourceOnly=false){
  const state={...layoutSettings(s),folio:typeof pubNumber==='function'?pubNumber(u):u.part.i+1,isSpread:!!u.spread,split:gutter(u)};
  const background=[],art=[],body=[],photos=[],individual=[];
  const classicCandidate=state.a===12&&state.mix<100||state.b===12&&state.mix>0;
- const localSide=c=>sideVisible(u,c)||classicCandidate&&c.s.variant!=null&&!!c.s.variant!==!!state.variant;
+ const localSide=c=>sideVisible(u,c)||c.s.variant!=null&&
+  (bookRoll(c.s)!==bookRoll(s)||classicCandidate&&!!c.s.variant!==!!state.variant);
  const onlyLocal=parts.length===2&&parts.some(localSide);
  // A one-sided change must not recompose the opposite page. Rebuild
  // the shared plate with the same text edits, then trim it at the spine.
@@ -164,7 +165,7 @@ function liveStock(u,buf,b,sourceOnly=false){
   return s.noDup?result.filter(q=>q.role!=='accent'):result
  }
  function ornaments(input,settings,unit,key,x,w){
-  if(sourceOnly||depth===1)return;
+  if(sourceOnly||depth===1||bookRoll(settings))return;
   const id=reflowId(settings);
   if(id>=60&&settings.flow!=='warp'&&!countOn(settings))return;
   if((!id&&!countOn(settings))||id===12&&settings.variant||settings.power<=0||stageAmount(settings)<=0||typeof liveOrnaments!=='function')return;

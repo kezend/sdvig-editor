@@ -11,6 +11,7 @@ function usesFrames(s){
  return !!(s?.power&&s.flow!=='warp'&&(s.variant||(keepSource(s)||!readingOn(s))&&(reflowId(s)||reflowId(layoutSettings(s)))))
 }
 function frameOptions(s,env){
+ if(bookRoll(s))return bookOptions(s,env);
  if(s.channels12)return componentFrames12(s,env,s.mixLayers);
  if(s.customRefs12&&s.method==='move'&&s.a&&s.b&&s.a!==s.b&&s.mix>0&&s.mix<100)return mixedReferences12(s,env);
  if(s.mixLayers?.length>1)return mixFrameOptions(s,env);
@@ -49,7 +50,7 @@ function frameOptions(s,env){
  return varyFrames(src,s,env,id,level)
 }
 function presetPlan(input,blocks,s,env){
- const page=env.page,rawOptions=frameOptions(s,env),opt=s.treeFlow&&typeof treeFrames==='function'?treeFrames(rawOptions,s,env):rawOptions,frames=opt.frames,marks=[];
+ const page=env.page,rawOptions=frameOptions(s,env),opt=!rawOptions.book&&s.treeFlow&&typeof treeFrames==='function'?treeFrames(rawOptions,s,env):rawOptions,frames=opt.frames,marks=[];
  const seq=flowSequence(input,blocks.map(b=>({...b}))).filter(b=>{
   if(b.role==='folio'){marks.push(b);return false}
   return true
@@ -75,6 +76,10 @@ function presetPlan(input,blocks,s,env){
  originalSizes.sort((a,b)=>a-b);
  const typical=originalSizes[Math.floor(originalSizes.length/2)]||page.h*.018;
  const preferred=Math.max(4,Math.min(page.h*.043,s.read==='on'?s.bodyPt||typical:typical*(1+.17*clamp(opt.level))));
+ if(opt.book&&!opt.explicit){
+  const edition=bookPlan({input,datas,s,env,opt,marks,blocksById});
+  if(edition)return edition
+ }
  if(!opt.shared12&&opt.id>=60&&(!s.placement||s.placement==='auto')){
   const book=folioPlan({input,datas,s,env,opt,marks,blocksById,preferred,typical});
   if(book)return book
@@ -277,7 +282,7 @@ function composePresetPage(input,source,blocks,s,env){
  printFlowRows(g,plan.lines,w,h);
  for(const b of plan.marks)for(const i of b.rows){
   const q=liveRun(input.lines[i],s,env.page,'folio');
-  if(plan.opt.id>=60&&plan.opt.level>.10)clearFolio(q,plan,env.wide);
+  if(plan.opt.book||plan.opt.id>=60&&plan.opt.level>.10)clearFolio(q,plan,env.wide);
   q.color=s.inkBody||plan.opt.ink;
   printFlowRows(g,[q],w,h);
   plan.lines.push({...q,role:'folio',blockId:b.rows[0],rowNo:b.rows.indexOf(i)})

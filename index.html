@@ -2187,7 +2187,7 @@ dialog.qa11Dialog[open]{
     </div>
     <input type="range" min="0" max="200" id="power" step="0.1" value="100" title="Общая сила выбранных эффектов">
     <div id="ticks12"><button data-at12="0">0</button><button data-at12="100">100</button><button data-at12="200">200</button></div>
-    <div class="rollChoice"><button id="shuffleLayout" type="button" title="Изменить вёрстку при той же смелости · Shift + R" aria-keyshortcuts="Shift+R"><i data-i="shuffle"></i><span>Рандом</span></button><select id="rollMode" aria-label="Что менять при нажатии на Рандом"><option value="form">Форма и вёрстка</option><option value="move">Расположение</option></select></div>
+    <div class="rollChoice"><button id="shuffleLayout" type="button" title="Изменить вёрстку при той же смелости · Shift + R" aria-keyshortcuts="Shift+R"><i data-i="shuffle"></i><span>Рандом</span></button><select id="rollMode" aria-label="Что менять при нажатии на Рандом"><option value="book">Композиция</option><option value="blocks">Сдвиг блоков</option></select></div>
     <div class="rollRestore12"><span id="rollName" hidden></span><button type="button" id="restoreLayout" hidden title="Вернуть вёрстку пресета и сохранить смелость и правки">Вернуть</button></div>
    </div>
    <div id="presets">
@@ -10067,6 +10067,9 @@ function mixBase(buf,s){
  return d
 }
 function layoutSettings(s){
+ // Project a clean layout for this draw only. The actual recipe still
+ // belongs to the page and is available to Undo and Restore.
+ if(bookRoll(s))return {...s,a:0,b:0,mix:0,on:{},v:{},keep:true,flow:'preset',mixLayers:null,channels12:false};
  let next=s;
  for(const [key] of GROUPS[0][2]){
   if(key==='hand'||!s.on[key]||!s.v[key])continue;
@@ -12079,6 +12082,11 @@ window.flowSequence=flowSequence;
 const randomFormNames=['Арка','Ступени','Песочные часы','Клин','Веер','Колоннада',
  'Волна','Орбита','Разрез','Раструб','Складки','Спираль'];
 function randomFormName(s){
+ if(bookRoll(s)){
+  const i=(s.variant-1)%bookPatterns.length;
+  if(s.shapeMode==='blocks'&&(i===2||i===9))return i===2?'Широкая полоса':'Правый край';
+  return bookPatterns[i]
+ }
  return s?.shapeMode==='form'&&s.variant>0?randomFormNames[(s.variant-1)%randomFormNames.length]:''
 }
 function formSettings(src,s,env,id,level,between){
@@ -12181,6 +12189,253 @@ function formInsets(opt,frame,fi,offset,height){
   case 11:l=.257*(1-arch)+.197*(1+cos(2*t+a))*.5;r=.22*(1-arch)+.144*(1+sin(2*t+a))*.5;break
  }
  return flip?[r*amp,l*amp]:[l*amp,r*amp]
+}
+;
+// A draw changes the reading grid, never the contents of the press plate.
+// Keep old form/move keys replayable in projects made before this mode.
+const bookPatterns=['Общий край','Широкий ввод','Две колонки','Сдвиг середины','Широкое основание','Боковое поле',
+ 'Общая ось','Узкий ввод','Два поля','Заголовок на поле','Широкий финал','Смена ширины'];
+function bookRoll(s){
+ return !!(s?.variant&&s.power&&(s.shapeMode==='book'||s.shapeMode==='blocks'))
+}
+function bookOptions(s,env){
+ const level=clamp(s.power/100,0,2),safe=s.read==='on';
+ const strength=(safe?.70:1)*(.22+.64*Math.min(1,level)+.14*Math.max(0,level-1));
+ const explicit=!!s.placement&&s.placement!=='auto';
+ let frames=explicit?bodyArea(s,env.side).boxes:[[.065,.075,.87,.85]];
+ if(env.wide)frames=[0,1].flatMap(j=>frames.map(([x,y,w,h])=>[(j+x)*.5,y,w*.5,h]));
+ const ink=s.inkBody||'#191919';
+ return {book:true,id:0,level,strength,explicit,frames,ink,paper:livePaper(s),align:'left',headAlign:'left',
+  weight:s.bodyWeight||400,leading:s.lead||124,ratio:0,indent:0,gap:.76,headScale:(1.18+.45*strength)*(s.headScale||100)/100}
+}
+
+function bookPlan({input,datas,s,env,opt,marks,blocksById}){
+ const frames=[],lines=[],images=[];
+ const result={marks,blocksById,lines,images,frames,opt:{...opt,frames},bands:[]};
+ const wide=env.wide;
+ // One wide PDF page can already contain two physical pages. Keep IDs in
+ // the sheet's coordinate system, and never send copy through the fold.
+ if(wide&&datas.some(b=>b.x<.495&&b.x+b.w>.505))return;
+ for(const side of wide?[0,1]:[env.side||0]){
+  const copy=wide?datas.filter(b=>+(b.x+b.w/2>=.5)===side):datas;
+  if(!copy.length)continue;
+  const page=wide?{...env.page,w:env.page.w/2}:env.page;
+  const plan=bookLeaf(copy,input,s,opt,page,side,wide);
+  if(!plan)return;
+  const offset=wide?side*.5:0,scale=wide?.5:1;
+  for(const row of plan.lines){
+   const q=wide?livePlace({...row,type:'text'},offset,0,scale,1):row;
+   q.frameNo+=frames.length;q.colX=q.frameX;q.colW=q.frameW;
+   lines.push(q)
+  }
+  for(const p of plan.images)images.push({...p,x:offset+p.x*scale,w:p.w*scale});
+  for(const [x,y,w,h] of plan.frames)frames.push([offset+x*scale,y,w*scale,h]);
+  result.size=Math.min(result.size??Infinity,plan.size)
+ }
+ return lines.length||images.length?result:null
+}
+
+// Keep a long URL searchable without crushing it horizontally or adding
+// punctuation. Break at a path boundary when one is available.
+function bookTokens(tokens,limit,measure){
+ const link=/(?:https?:\/\/|www\.)/i;
+ if(!tokens.some(w=>link.test(w)&&measure(w)>limit))return tokens;
+ const result=[];
+ for(let word of tokens){
+  if(!link.test(word)){result.push(word);continue}
+  while(word.length>1&&measure(word)>limit){
+   let low=1,high=word.length;
+   while(low+1<high){
+    const middle=(low+high)>>1;
+    if(measure(word.slice(0,middle))<=limit)low=middle;else high=middle
+   }
+   const stop=word.slice(0,low).search(/[\/_.?&=-][^\/_.?&=-]*$/u)+1;
+   const cut=stop>=low*.65?stop:low;
+   result.push(word.slice(0,cut),'\n');
+   word=word.slice(cut)
+  }
+  result.push(word)
+ }
+ return result
+}
+
+// Work on complete paragraphs. Adjacent fragments of a sentence from the
+// original PDF, an opening title and its text, a photo and its caption all
+// travel together. The row IDs remain the IDs of the actual source blocks.
+function bookLeaf(copy,input,s,opt,page,side,wide){
+ const {w:W,h:H}=page,t=opt.strength,keys=s.treeFlow?.keys;
+ const rand=k=>(Math.imul((k||s.variant)^(s.seed||1),2654435761)>>>0)/4294967296;
+ const seed=rand(keys?.[1]),air=rand(keys?.[4]),type=rand(keys?.[2]);
+ const shifted=s.shapeMode==='blocks';
+ const series=(keys?.[0]||s.variant)-1;
+ // Facing leaves share axes and a baseline, with different proportions.
+ // Lateral offsets are never a function of the vertical coordinate.
+ const paired=[5,7,10,0,6,8,4,1,11,3,2,9];
+ const scheme=side?paired[series%12]:series%12;
+ const gutter=.043+.012*t,margin=.064,live=1-2*margin;
+ const top=.076,bottom=.925;
+ const groups=[];
+ const sizes=[];
+ for(const [i,b] of copy.entries()){
+  const prev=copy[i-1];
+  const continued=b.role==='body'&&prev?.role==='body'&&/^[\p{Ll},.;:]/u.test(b.text)&&!/[.!?…][»”)]?$/u.test(prev.text);
+  if(!prev||!(prev.head||b.note&&prev.role==='image'||continued||b.note&&prev.note))groups.push([]);
+  groups.at(-1).push(b);
+  if(b.role==='body')for(const k of b.rows){
+   const q=input.lines[k];sizes.push(q.sourceSize||q.h/1.07)
+  }
+ }
+ sizes.sort((a,b)=>a-b);
+ const typical=sizes[Math.floor(sizes.length/2)]||.015;
+ const body=s.read==='on'?s.bodyPt||typical*H:Math.min(.021*H,typical*H);
+ const hasText=copy.some(q=>q.role==='body'),photos=copy.filter(q=>q.role==='image').length;
+ const target=hasText?body:Math.min(.04*H,Math.max(body,typical*H*1.35));
+ const leading=s.lead&&s.lead!==124?s.lead:(groups.length>12?119:123)+(air-.5)*8*t;
+ const titleScale=(1.15+t*(.43+.49*type))*(s.headScale||100)/100;
+ // Size the margin to its longest glued phrase. A long heading stays
+ // above the article when the rail would crowd the reading column.
+ const first=copy[0];
+ const rail=scheme===9&&first.head&&groups[0].length>1&&!shifted?
+  Math.max(.21,...first.tokens.map(word=>first.measure(word)*(first.edit.size||target*titleScale)/W)) : Infinity;
+ const title=rail<=.31?groups[0].shift():null;
+ const units=groups.length;
+ const intro=units>1?1:0,tail=units>1?units-1:0,mid=units>1?Math.ceil(units/2):0;
+ const sections=[];
+ // Each row occupies a span of the same 10-module grid. At small powers
+ // the measures stay close together. Pairs of columns get the full width.
+ function zone(start,end,x,span,cols=false,drop=0){
+  if(start>=end)return;
+  const items=groups.slice(start,end).flat();
+  const dual=cols&&!shifted&&items.some(q=>q.role==='body')&&!items.some(q=>q.role==='image')&&
+   items.reduce((a,q)=>a+(q.text?.length||0),0)>420;
+  const width=dual?live:clamp(stageLerp(.715,live*span/10,.4+.60*t)+(seed-.5)*t*.105,.50,live);
+  const edge=span===10?0:x/(10-span);
+  const left=margin+(live-width)*edge;
+  if(title)sections.push({items,left:margin+rail+gutter,width:live-rail-gutter,dual:false,drop:0});
+  else sections.push({items,left,width,dual,drop:drop*t})
+ }
+ switch(scheme){
+  case 0:zone(0,mid,0,7);zone(mid,units,0,9);break;
+  case 1:zone(0,intro,0,9);zone(intro,units,2,8,true);break;
+  case 2:zone(0,units,0,10,true,.047);break;
+  case 3:zone(0,intro,0,9);zone(intro,tail,3,7);zone(tail,units,0,8);break;
+  case 4:zone(0,mid,2,7);zone(mid,units,0,10);break;
+  case 5:zone(0,mid,3,7);zone(mid,units,1,9);break;
+  case 6:zone(0,intro,0,7);zone(intro,tail,0,9);zone(tail,units,2,7);break;
+  case 7:zone(0,intro,3,6);zone(intro,units,0,9);break;
+  case 8:zone(0,mid,0,7);zone(mid,units,3,7);break;
+  case 9:zone(0,units,3,7);break;
+  case 10:zone(0,tail,0,9,true);zone(tail,units,1,8);break;
+  case 11:zone(0,intro,2,8);zone(intro,tail,0,7);zone(tail,units,2,8);break
+ }
+ const smallGap=groups.length>12?.36:.55+.47*air*t;
+ const lift=keys?.[5] ? .62*rand(keys[5]) : scheme===4||scheme===7 ? .62 : scheme===8 ? .28 : .05;
+ const minimum=Math.max(2,s.widows||1);
+ function rows(items,width,size){
+  const list=[];
+  for(const [i,b] of items.entries()){
+   const prev=items[i-1];
+   if(b.role==='image'){
+    const ratio=b.w*(wide?2:1)/b.h;
+    const photoScale=keys?.[3] ? .77+.52*rand(keys[3]) : .93+.25*t;
+    const height=Math.min(width/ratio,.51/Math.sqrt(photos),Math.max(.165,b.h*photoScale))*Math.min(1,size/target);
+    list.push({b,height,width:ratio*height,gap:prev?smallGap*size/H:0});
+    continue
+   }
+   const {edit,head,note,measure}=b;
+   const pt=edit.size||size*(head?titleScale:note?.78:1);
+   const advance=pt/H*Math.max(1.065,(edit.leading||(head?110:note?118:leading))/100);
+   const width1=Math.min(edit.width||width,width);
+   const tokens=bookTokens(b.tokens,width1*W/pt,measure);
+   let gap=smallGap;
+   if(!prev||b.role==='body'&&prev.role==='body'&&/^\p{Ll}/u.test(b.text))gap=0;
+   else if(prev.head)gap=.41;
+   else if(note&&prev.role==='image')gap=.29;
+   let cursor=0,n=0;
+   const start=list.length;
+   do{
+    const indent=n?0:edit.indent||0;
+    const line=breakWords(tokens,cursor,width1*(1-indent)*W/pt,measure);
+    list.push({b,pt,height:advance,gap:n?0:gap*size/H,text:line.text,last:line.last,n:n++,width:width1*(1-indent),dx:width1*indent});
+    cursor=line.next
+   }while(cursor<tokens.length);
+   for(let j=start;j<list.length;j++)list[j].count=n
+  }
+  return list
+ }
+ const span=rows=>rows.reduce((h,q,i)=>h+q.height+(i?q.gap:0),0);
+ // Choose a column break by actual height after typesetting, preferring a
+ // paragraph boundary. Never detach a title or leave an isolated line.
+ function divide(list,drop){
+  const total=span(list);
+  let height=0,score=Infinity,cut=0;
+  for(let i=1;i<list.length;i++){
+   const a=list[i-1],b=list[i];
+   height+=a.height+(i>1?a.gap:0);
+   if(a.b.head||a.b.role==='image'||b.b.note||b.n&&(b.n<minimum||b.count-b.n<minimum))continue;
+   const cost=Math.abs(height-(total-height-b.gap+drop))+(b.n?2.6*b.height:0);
+   if(cost<score){score=cost;cut=i}
+  }
+  return cut
+ }
+ function layout(size,write){
+  const strips=[],frames=[],lines=[],images=[];
+  let height=0;
+  for(const [i,section] of sections.entries()){
+   const {items,dual,left,width,drop}=section;
+   let width1=dual?(width-gutter)/2:width;
+   let a=rows(items,width1,size),b=[];
+   if(dual){
+    const cut=divide(a,drop);
+    if(cut)b=a.splice(cut);
+    else{width1=width;a=rows(items,width1,size)}
+   }
+   const h=Math.max(span(a),b.length?span(b)+drop:0);
+   const gap=i?size/H*(.95+t*(1.3+air)):0;
+   strips.push({left,width:width1,a,b,h,gap,drop});height+=gap+h
+  }
+  const sideTitle=title?rows([title],strips[0].left-margin-gutter,size):null;
+  if(sideTitle)height=Math.max(height,span(sideTitle));
+  const extra=bottom-top-height;
+  if(extra<0)return;
+  if(!write)return true;
+  const pads=Math.min(.108,extra*(.56+.28*t)/Math.max(1,strips.length-1));
+  const rest=extra-pads*(strips.length-1);
+  let y=top+rest*(lift+seed*.11*t);
+  function place(list,x,y,width){
+   const fi=frames.length;
+   frames.push([x,y,width,span(list)]);
+   for(const [i,r] of list.entries()){
+    if(i)y+=r.gap;
+    const b=r.b;
+    if(b.role==='image'){
+     const from=b.image;
+     images.push({...input.images[from],from,x,y,w:r.width,h:r.height})
+    }else{
+     const q=layoutTextLine(r.text,{...b.style,size:r.pt},page,x+r.dx+(b.edit.dx||0),y+(b.edit.dy||0),r.width,r.last,b.measure);
+     Object.assign(q,{blockId:b.rows[0],rowNo:r.n,frameNo:fi,role:b.role,printLeading:r.height*H*100/r.pt});
+     lines.push(q)
+    }
+    y+=r.height
+   }
+  }
+  if(sideTitle)place(sideTitle,margin,y,strips[0].left-margin-gutter);
+  for(const [i,strip] of strips.entries()){
+   const {a,b,left,width,drop,gap,h}=strip;
+   y+=gap+(i?pads:0);
+   place(a,left,y,width);
+   if(b.length)place(b,left+width+gutter,y+drop,width);
+   y+=h
+  }
+  return {frames,lines,images,size}
+ }
+ let lo=0,hi=target;
+ if(layout(hi,false))lo=hi;
+ else for(let j=0;j<10;j++){
+  const mid=(lo+hi)/2;
+  if(layout(mid,false))lo=mid;else hi=mid
+ }
+ return lo?layout(lo,true):null
 }
 ;
 // A seed picks a cutting pattern. Power changes only the lengths of its cuts.
@@ -12465,6 +12720,7 @@ function usesFrames(s){
  return !!(s?.power&&s.flow!=='warp'&&(s.variant||(keepSource(s)||!readingOn(s))&&(reflowId(s)||reflowId(layoutSettings(s)))))
 }
 function frameOptions(s,env){
+ if(bookRoll(s))return bookOptions(s,env);
  if(s.channels12)return componentFrames12(s,env,s.mixLayers);
  if(s.customRefs12&&s.method==='move'&&s.a&&s.b&&s.a!==s.b&&s.mix>0&&s.mix<100)return mixedReferences12(s,env);
  if(s.mixLayers?.length>1)return mixFrameOptions(s,env);
@@ -12503,7 +12759,7 @@ function frameOptions(s,env){
  return varyFrames(src,s,env,id,level)
 }
 function presetPlan(input,blocks,s,env){
- const page=env.page,rawOptions=frameOptions(s,env),opt=s.treeFlow&&typeof treeFrames==='function'?treeFrames(rawOptions,s,env):rawOptions,frames=opt.frames,marks=[];
+ const page=env.page,rawOptions=frameOptions(s,env),opt=!rawOptions.book&&s.treeFlow&&typeof treeFrames==='function'?treeFrames(rawOptions,s,env):rawOptions,frames=opt.frames,marks=[];
  const seq=flowSequence(input,blocks.map(b=>({...b}))).filter(b=>{
   if(b.role==='folio'){marks.push(b);return false}
   return true
@@ -12529,6 +12785,10 @@ function presetPlan(input,blocks,s,env){
  originalSizes.sort((a,b)=>a-b);
  const typical=originalSizes[Math.floor(originalSizes.length/2)]||page.h*.018;
  const preferred=Math.max(4,Math.min(page.h*.043,s.read==='on'?s.bodyPt||typical:typical*(1+.17*clamp(opt.level))));
+ if(opt.book&&!opt.explicit){
+  const edition=bookPlan({input,datas,s,env,opt,marks,blocksById});
+  if(edition)return edition
+ }
  if(!opt.shared12&&opt.id>=60&&(!s.placement||s.placement==='auto')){
   const book=folioPlan({input,datas,s,env,opt,marks,blocksById,preferred,typical});
   if(book)return book
@@ -12731,7 +12991,7 @@ function composePresetPage(input,source,blocks,s,env){
  printFlowRows(g,plan.lines,w,h);
  for(const b of plan.marks)for(const i of b.rows){
   const q=liveRun(input.lines[i],s,env.page,'folio');
-  if(plan.opt.id>=60&&plan.opt.level>.10)clearFolio(q,plan,env.wide);
+  if(plan.opt.book||plan.opt.id>=60&&plan.opt.level>.10)clearFolio(q,plan,env.wide);
   q.color=s.inkBody||plan.opt.ink;
   printFlowRows(g,[q],w,h);
   plan.lines.push({...q,role:'folio',blockId:b.rows[0],rowNo:b.rows.indexOf(i)})
@@ -15969,7 +16229,7 @@ function activePresetLayers(s){
  return layers.sort((a,b)=>b.share-a.share||a.key-b.key)
 }
 function stackUnit(u){
- if(!u?.s||!hasMix12(u.s))return u;
+ if(!u?.s||bookRoll(u.s)||!hasMix12(u.s))return u;
  const parts=activePresetLayers(u.s);
  let s=parts[0]?.s;
  if(!s){s={...u.s,power:0,keep:true,variant:0,flow:'preset'};clearStack(s)}
@@ -15979,7 +16239,7 @@ function stackUnit(u){
  // The mixture belongs to this spread and is never written to its leaves.
  const inherit=c=>{
   if(c.local)return c;
-  const style={...c.s};clearStack(style);delete style.variant;delete style.shapeMode;
+  const style={...c.s};clearStack(style);if(!bookRoll(style)){delete style.variant;delete style.shapeMode}
   return {...c,s:style}
  };
  return {...u,s,prev:u.prev?.map(inherit),halves:u.halves?.map(inherit)}
@@ -16129,7 +16389,8 @@ function liveStock(u,buf,b,sourceOnly=false){
  const state={...layoutSettings(s),folio:typeof pubNumber==='function'?pubNumber(u):u.part.i+1,isSpread:!!u.spread,split:gutter(u)};
  const background=[],art=[],body=[],photos=[],individual=[];
  const classicCandidate=state.a===12&&state.mix<100||state.b===12&&state.mix>0;
- const localSide=c=>sideVisible(u,c)||classicCandidate&&c.s.variant!=null&&!!c.s.variant!==!!state.variant;
+ const localSide=c=>sideVisible(u,c)||c.s.variant!=null&&
+  (bookRoll(c.s)!==bookRoll(s)||classicCandidate&&!!c.s.variant!==!!state.variant);
  const onlyLocal=parts.length===2&&parts.some(localSide);
  // A one-sided change must not recompose the opposite page. Rebuild
  // the shared plate with the same text edits, then trim it at the spine.
@@ -16160,7 +16421,7 @@ function liveStock(u,buf,b,sourceOnly=false){
   return s.noDup?result.filter(q=>q.role!=='accent'):result
  }
  function ornaments(input,settings,unit,key,x,w){
-  if(sourceOnly||depth===1)return;
+  if(sourceOnly||depth===1||bookRoll(settings))return;
   const id=reflowId(settings);
   if(id>=60&&settings.flow!=='warp'&&!countOn(settings))return;
   if((!id&&!countOn(settings))||id===12&&settings.variant||settings.power<=0||stageAmount(settings)<=0||typeof liveOrnaments!=='function')return;
@@ -17491,7 +17752,7 @@ function evolutionRules(u){
  return typeof publication!=='undefined'?publication.evolution:undefined
 }
 function evolutionLayers(s,book){
- if(!book)return;
+ if(!book||bookRoll(s))return;
  const rows=presetRows(s);
  if(!rows.some(r=>!r.muted&&r.weight>0&&book[r.edition]?.enabled))return;
  const active=rows.map((r,key)=>({...r,key})).filter(r=>!r.muted&&r.weight>0);
@@ -17547,7 +17808,7 @@ function evolutionOrigin(u,buf,clear){
  return entry.source
 }
 function evolutionScene(u,buf,scene,clear=false){
- if(!scene||!buf?.input)return scene;
+ if(!scene||!buf?.input||u.alt?.book)return scene;
  const book=evolutionRules(u);
  if(!book||!Object.keys(book).length)return scene;
  const main=evolutionLayers(u.s,book);
@@ -17734,16 +17995,17 @@ function evolutionScene(u,buf,scene,clear=false){
 ;
 // A roll is a compact set of compositional instructions. Never save a canvas,
 // a copy of the PDF or a nested snapshot of the book in the iteration tree.
-const treeKnobs=['Сетка колонок','Форма набора','Иерархия','Масштаб фото','Воздух','Ход чтения','Графика'];
+const treeKnobs=['Сетка колонок','Ширина набора','Иерархия','Масштаб фото','Воздух','Положение блоков','Графика'];
 const treeBatchSize=12;
 const treeId=v=>Number.isSafeInteger(v)&&v>0&&v<=2147483647?v:0;
 const treeCodes=a=>treeKnobs.map((_,j)=>treeId(a?.[j]));
-const treeMask=m=>treeKnobs.map((_,j)=>m?.[j]!==false);
+const treeMask=m=>treeKnobs.map((_,j)=>m?m[j]!==false:j!==6);
 function readAlt(a){
  if(!a||!Array.isArray(a.keys))return null;
  const keys=treeCodes(a.keys);
  if(!keys.some(Boolean))return null;
  const result={keys,prior:treeCodes(a.prior)};
+ if(a.book===true)result.book=true;
  for(const k of ['sameArt','samePhoto']){
   const old=a[k];
   if(Array.isArray(old))result[k]=old.length?[...treeCodes(old),...treeCodes(old.slice(7))]:[]
@@ -17796,6 +18058,13 @@ function treeGrow(tree,parent,mask,random=Math.random){
   const keys=flags.map((enabled,k)=>enabled?(1+Math.floor(random()*150000000))*12+1+decks[k][i]:from?.keys[k]||0);
   const prior=flags.map((enabled,k)=>enabled?from?.keys[k]||0:from?.prior[k]||0);
   const out={keys,prior};
+  // Only an explicit graphics request can start a decorative series.
+  // Existing branches retain their original rendering and saved keys.
+  if(!keys[6]&&(!from||from.book)&&keys.some((v,j)=>v&&j!==3)){
+   out.book=true;
+   if(!flags[3])out.samePhoto=from?.samePhoto??(from?[...from.keys,...from.prior]:[]);
+   return out
+  }
   for(const [k,j] of [['sameArt',6],['samePhoto',3]])if(!flags[j]){
    out[k]=from?.[k]??(from?[...from.keys,...from.prior]:[])
   }
@@ -17818,6 +18087,7 @@ function treePrepare(u){
   if(!grid&&!shape&&!title&&!air&&!order)return s;
   const treeFlow={...recipe,base:s.variant||0,mode:s.shapeMode};
   const next={...s,keep:true,flow:'preset',treeFlow};
+  if(recipe.book)return {...next,variant:grid||shape||order||air||title,shapeMode:'book',mixLayers:null,channels12:false};
   // The classic 100% tear is normally a separate composition; an explicit
   // branch must instead flow the actual copy through its new pockets.
   const useForm=reflowId(s)===12||!usesFrames(s)||s.mixLayers?.some(r=>reflowId(r.s)===12);
@@ -17913,8 +18183,8 @@ function treeFrames(src,s,env){
 // geometry or photo scale. Resolve held layers against the current PDF and
 // current text, not a bitmap. Reference recipes are flat, never recursive.
 const treeRetained=new WeakMap();
-function treeReference(u,buf,codes,clear){
- const alt=codes.length?{keys:codes.slice(0,7),prior:codes.slice(7)}:null;
+function treeReference(u,buf,codes,clear,book=false){
+ const alt=codes.length?{keys:codes.slice(0,7),prior:codes.slice(7),book}:null;
  const target={...u,alt,tree:undefined};
  const cache=treeRetained.get(buf.input)||new Map();
  const key=JSON.stringify([target,clear,typeof publication!=='undefined'?[publication.widows,publication.evolution,pubNumber(u)]:null]);
@@ -17928,13 +18198,13 @@ function treeReference(u,buf,codes,clear){
  return result
 }
 function treeScene(u,buf,scene,clear=false){
- if(!scene||!u.alt&&!u.prev?.some(v=>v.alt))return scene;
+ if(!scene||u.alt?.book&&!u.alt.samePhoto||!u.alt&&!u.prev?.some(v=>v.alt))return scene;
  if(u.alt&&!(u.s.power||u.s.stack?.some(l=>l.power)))return scene;
  const changed=new Map();
  const graphic=q=>!q.bookFurniture&&!q.manual&&!q.separateArt&&!q.timelineAnchor&&
    (q.role==='accent'||q.generated||q.type==='line'||q.type==='ellipse');
  const frozenArt=u.alt?.sameArt&&buf?.input&&treeReference(u,buf,u.alt.sameArt,clear);
- const frozenPhotos=u.alt?.samePhoto&&buf?.input&&treeReference(u,buf,u.alt.samePhoto,clear);
+ const frozenPhotos=u.alt?.samePhoto&&buf?.input&&treeReference(u,buf,u.alt.samePhoto,clear,u.alt.book);
  const photos=frozenPhotos&&new Map(frozenPhotos.items.filter(q=>q.type==='image'&&q.uid).map(q=>[q.uid,q]));
  // Keep the source frames of the current alternate. Restore only the held
  // ornaments and the corresponding editable overlays in their original z-order.
@@ -17962,6 +18232,7 @@ function treeScene(u,buf,scene,clear=false){
     y:clamp(q.y+(q.h-old.h)/2,y,Math.max(y,y+h-old.h))};
    changed.set(q.uid,out);return out
   }
+  if(a.book)return q;
   if(q.type==='image'&&q.uid&&!q.background&&keys[3]){
    const code=keys[3],size=(treePattern(code)+treePhase(code))/12;
    const old=(treePattern(a.prior[3])+treePhase(a.prior[3]))/12;
@@ -23299,7 +23570,7 @@ function renderList(){
 function gallery(){
  const isSave=view==='saved';
  $('#gTop h1').textContent=isSave?'Варианты':'Все страницы';
- $('.controls').innerHTML=(!isSave?'<button class="panel" id="bookInks" type="button">'+icon('inks',16)+'Цвета</button><select id="rollBook" aria-label="Режим рандома">'+opts([['form','Форма и вёрстка'],['move','Расположение']],rollMode)+'</select><button class="panel" id="shuffleBook" type="button">'+icon('shuffle',16)+'<span>Рандом · вся книга</span></button><button class="panel" id="restoreBookLayout" type="button" hidden>Вернуть</button>'+check('filterEdited','Только изменённые',modifiedOnly):'')+'<button id="smaller" class="icon panel">'+icon('minus')+'</button><button id="bigger" class="icon panel">'+icon('plus')+'</button>'+(isSave?'':'<button id="append" class="panel">'+icon('plus')+'Добавить PDF</button>');
+ $('.controls').innerHTML=(!isSave?'<button class="panel" id="bookInks" type="button">'+icon('inks',16)+'Цвета</button><select id="rollBook" aria-label="Режим рандома">'+opts([['book','Композиция'],['blocks','Сдвиг блоков']],rollMode)+'</select><button class="panel" id="shuffleBook" type="button">'+icon('shuffle',16)+'<span>Рандом · вся книга</span></button><button class="panel" id="restoreBookLayout" type="button" hidden>Вернуть</button>'+check('filterEdited','Только изменённые',modifiedOnly):'')+'<button id="smaller" class="icon panel">'+icon('minus')+'</button><button id="bigger" class="icon panel">'+icon('plus')+'</button>'+(isSave?'':'<button id="append" class="panel">'+icon('plus')+'Добавить PDF</button>');
  if(!isSave){click('#append',()=>openPicker(true));$('#filterEdited').onchange=e=>{modifiedOnly=e.target.checked;gallery()}}
  const wall=$('#wall'),setSize=delta=>{wallSize=clamp(wallSize+delta,200,780);wall.style.setProperty('--tile',wallSize+'px')};
  click('#smaller',()=>setSize(-72));click('#bigger',()=>setSize(72));setSize(0);
@@ -23471,7 +23742,7 @@ function validatedState(s){
  if(Number.isFinite(s.bodyPt))a.bodyPt=clamp(s.bodyPt,8,30);if(Number.isFinite(s.lead))a.lead=clamp(s.lead,108,175);
  for(const k of ['applyHead','applyBody','keep','noDup'])a[k]=!!s[k];
  if(typeof s.glue==='boolean')a.glue=s.glue;
- if(s.shapeMode==='form'||s.shapeMode==='move')a.shapeMode=s.shapeMode;
+ if(['form','move','book','blocks'].includes(s.shapeMode))a.shapeMode=s.shapeMode;
  if(Array.isArray(s.swaps))a.swaps=s.swaps.filter(validSwap).map(copySwap);
  if(typeof s.protectPhotos==='boolean')a.protectPhotos=s.protectPhotos;
  readStack(a,s);
@@ -26509,7 +26780,7 @@ function restoreLayouts(jobs){
 
 // One reversible layout draw. Only the variation key changes; artwork seed,
 // slider values, custom typography, local overrides and picks remain intact.
-let rollMode='form';
+let rollMode='book';
 function syncRollTools(){
  const label=$('#rollName');
  if(!label||!current())return;
@@ -26521,7 +26792,7 @@ $('#rollMode').onchange=e=>{rollMode=e.target.value;syncRollTools()};
 function nextLayoutVariant(previous){
  // Walk the complete set with a coprime step. A new run starts at a
  // random position, with an independent seed for details at every step.
- const size=randomFormNames.length;
+ const size=bookPatterns.length;
  const i=previous?(previous-1+5)%size:Math.floor(Math.random()*size);
  return (1+Math.floor(Math.random()*(Math.floor(0x7fffffff/size)-1)))*size+i+1
 }
@@ -26532,12 +26803,12 @@ function syncShuffleScope(u){
  $('#restoreLayout').hidden=!u||!hasLayoutVariant(u,focusSide);
  btn.classList.toggle('wideAction',wide);
  btn.querySelector('span').textContent=wide?'Рандом всего листа':'Рандом';
- btn.title=wide?'Одна страница PDF. Для раздельной вёрстки разрежь лист в меню «Развороты».':'Изменить вёрстку при той же смелости · Shift + R'
+ btn.title=wide?'Одна страница PDF. Для раздельной вёрстки разрежь лист в меню «Развороты».':'Изменить композицию без добавления графики · Shift + R'
 }
 function shuffleCardButton(i,u){
  const target=u.spread?'разворот':'страницу';
  const label='Рандом · '+target+' '+leafLabel(i);
- return '<button class="icon shuffleCard" type="button" data-shuffle-page="'+i+'" aria-label="'+label+'" title="Новая вёрстка · '+leafLabel(i)+' · сохранить смелость">'+icon('shuffle',15)+'</button>'
+ return '<button class="icon shuffleCard" type="button" data-shuffle-page="'+i+'" aria-label="'+label+'" title="Новая композиция без графики · '+leafLabel(i)+' · сохранить смелость">'+icon('shuffle',15)+'</button>'
 }
 function syncShuffleBook(count){
  const btn=$('#shuffleBook');
@@ -26621,8 +26892,14 @@ function shuffleLayouts(jobs){
    for(const leaf of spreadParts(u)||[])clearTreeSelection(leaf)
   }
  }
+ let last=0;
  for(const {source,targets} of draws){
-  const key=nextLayoutVariant(targets[0].variant??source.variant);
+  // A fresh batch visits all the grids before repeating. Re-rolling an
+  // individual page also steps away from its current grid.
+  const old=targets[0].variant??source.variant;
+  let key=nextLayoutVariant(old||last);
+  if(last&&(key-1)%bookPatterns.length===(last-1)%bookPatterns.length)key=nextLayoutVariant(key);
+  last=key;
   for(const s of targets){s.variant=key;s.shapeMode=rollMode}
  }
  if(view==='edit'){
@@ -29859,7 +30136,7 @@ function openTree(){
   '<section id="trRoot"><div id="trSide" class="scroll">'+
    '<div id="trSummary"><b>'+info+leafLabel(idx)+'</b><strong>'+values+'</strong></div>'+
    '<h3>Что менять</h3><div id="trChecks">'+cells+'</div>'+
-   '<p>Галочки действуют на следующую серию. Остальные параметры наследуются от выбранного варианта. Смелость и закреплённые объекты сохраняются.</p>'+
+   '<p>Галочки действуют на следующую серию. Для вёрстки без декора оставь «Графику» выключенной. Смелость и закреплённые объекты сохраняются.</p>'+
    btn('Branch',icon('plus',15)+'Ещё 12 от выбранного','accent')+
    btn('Fresh','12 от исходника')+
    '<h3>Дерево итераций</h3><div id="trHistory" class="scroll"></div>'+
@@ -30012,7 +30289,7 @@ function openTree(){
    const ids=onlyStars?tree.stars:Array.from({length:12},(_,j)=>(currentBatch-1)*12+1+j);
    tiles.innerHTML=ids.map(id=>{
     const selected=tree.stars.includes(id),alt=treeNode(tree,id);
-    const label=alt.keys[1]?randomFormNames[treePattern(alt.keys[1])]:'Вариант';
+    const label=alt.book?bookPatterns[treePattern(alt.keys[0]||alt.keys[1]||alt.keys[5]||alt.keys[4]||alt.keys[2])]:alt.keys[1]?randomFormNames[treePattern(alt.keys[1])]:'Вариант';
     return '<article><button type="button" data-tr-pick="'+id+'" aria-label="Вариант '+name(id)+'">'+
      '<span><small>···</small><img alt="Вёрстка '+name(id)+'" hidden></span>'+
      '<b>'+name(id)+' &nbsp; '+label+'</b></button>'+

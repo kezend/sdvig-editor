@@ -101,7 +101,7 @@ function activePresetLayers(s){
  return layers.sort((a,b)=>b.share-a.share||a.key-b.key)
 }
 function stackUnit(u){
- if(!u?.s||!hasMix12(u.s))return u;
+ if(!u?.s||bookRoll(u.s)||!hasMix12(u.s))return u;
  const parts=activePresetLayers(u.s);
  let s=parts[0]?.s;
  if(!s){s={...u.s,power:0,keep:true,variant:0,flow:'preset'};clearStack(s)}
@@ -111,7 +111,7 @@ function stackUnit(u){
  // The mixture belongs to this spread and is never written to its leaves.
  const inherit=c=>{
   if(c.local)return c;
-  const style={...c.s};clearStack(style);delete style.variant;delete style.shapeMode;
+  const style={...c.s};clearStack(style);if(!bookRoll(style)){delete style.variant;delete style.shapeMode}
   return {...c,s:style}
  };
  return {...u,s,prev:u.prev?.map(inherit),halves:u.halves?.map(inherit)}

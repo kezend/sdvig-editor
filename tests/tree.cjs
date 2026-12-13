@@ -53,6 +53,7 @@ const upload=async(id,path)=>{
  const base=run('JSON.stringify(current().s)');
  tap('#treeQuick');await gallery();
  assert.equal(doc.querySelectorAll('[data-tr-flag]').length,7);
+ assert(!sel('[data-tr-flag="6"]').checked);
  assert.equal(doc.querySelectorAll('[data-rendered=failed]').length,0);
  assert.equal(new Set(Array.from({length:12},(_,i)=>shot(i+1))).size,12);
  tap('[data-tr-pick="6"]');tap('[data-tr-star="6"]');
@@ -64,6 +65,7 @@ const upload=async(id,path)=>{
  await until(()=>!sel('#trZoom img').hidden);tap('#trView');
  tap('#trApply');await ready();
  assert.equal(run("current().tree.active"),16);
+ assert(run("current().alt.book&&!liveScene(current(),buffer).stock.some(q=>q.role==='accent'||q.generated)"));
  assert.equal(run("JSON.stringify(current().s)"),base);
  assert.deepEqual(run("treeAncestors(current().tree,2)"),[6]);
  assert.deepEqual(run("current().tree.stars"),[6]);
@@ -73,6 +75,7 @@ const upload=async(id,path)=>{
  tap('#undo');await ready();assert(!run("current().tree"));tap('#redo');await ready();
  tap('#saveFile');await run('openDocs([got[0]])');await ready();
  assert.equal(run("current().tree.active"),16);
+ assert(run("current().alt.book&&!liveScene(current(),buffer).stock.some(q=>q.role==='accent'||q.generated)"));
  assert.deepEqual(run("current().alt"),run("treeNode(current().tree,16)"));
  tap('#treeQuick');tap('#trStars');await until(()=>shot(6));assert.equal(shot(6),first);
  tap('#trBranch');tap('#trSave');

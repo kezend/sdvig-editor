@@ -80,9 +80,14 @@ const ready=()=>until(()=>run('!!buffer&&!opening'));
  assert.equal(run('current().s.power'),27);
  assert.notEqual(initial,JSON.stringify(list().map(q=>[q.x,q.y,q.w])));
  assert(texts().includes(phrase));assert(texts().includes('Сюжет главы'));
+ assert(!list().some(q=>q.role==='accent'||q.generated));
+ // A deliberately selected plate still has editable accents. Its text
+ // correction must be retained when the next book layout hides that plate.
+ tap('#restoreLayout');paint();
  const accent=list().find(q=>q.role==='accent');
  assert(accent);pick(accent);assert(sel('#words'));set('#words','ДРУГОЙ МАРШРУТ');tap('#doneObj');
  assert(texts().includes('ДРУГОЙ МАРШРУТ'));
+ tap('#shuffleLayout');paint();assert(!texts().includes('ДРУГОЙ МАРШРУТ'));
  const photo=list().find(q=>q.type==='image'&&!q.background);
  pick(photo);assert(sel('#imgReplace'));const x=+sel('#o-x').value;
  set('#o-x',+(x+1).toFixed(2));tap('#doneObj');
@@ -96,7 +101,7 @@ const ready=()=>until(()=>run('!!buffer&&!opening'));
  set('#words','Третий маршрут');tap('#doneObj');paint();
  assert(texts().includes('Третий маршрут'));
  assert(texts().includes('Сюжет главы'));
- for(let j=0;j<4;j++){tap('#shuffleLayout');paint();assert.equal(run('current().s.power'),27);assert(texts().includes('Третий маршрут'));assert(texts().includes('Сюжет главы'));assert(texts().includes(phrase))}
+ for(let j=0;j<4;j++){tap('#shuffleLayout');paint();assert.equal(run('current().s.power'),27);assert(texts().includes('Третий маршрут'));assert(texts().includes('Сюжет главы'));assert(texts().includes(phrase));assert(!texts().includes('ДРУГОЙ МАРШРУТ'))}
  run('download=(b,n)=>globalThis.proj={name:n,arrayBuffer:()=>b.arrayBuffer()};saveProject()');
  await run('openDocs([proj])');await ready();paint();
  assert(texts().includes(phrase));assert(texts().includes('Третий маршрут'));assert(texts().includes('Сюжет главы'));

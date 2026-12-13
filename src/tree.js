@@ -1,15 +1,16 @@
 // A roll is a compact set of compositional instructions. Never save a canvas,
 // a copy of the PDF or a nested snapshot of the book in the iteration tree.
-const treeKnobs=['Сетка колонок','Форма набора','Иерархия','Масштаб фото','Воздух','Ход чтения','Графика'];
+const treeKnobs=['Сетка колонок','Ширина набора','Иерархия','Масштаб фото','Воздух','Положение блоков','Графика'];
 const treeBatchSize=12;
 const treeId=v=>Number.isSafeInteger(v)&&v>0&&v<=2147483647?v:0;
 const treeCodes=a=>treeKnobs.map((_,j)=>treeId(a?.[j]));
-const treeMask=m=>treeKnobs.map((_,j)=>m?.[j]!==false);
+const treeMask=m=>treeKnobs.map((_,j)=>m?m[j]!==false:j!==6);
 function readAlt(a){
  if(!a||!Array.isArray(a.keys))return null;
  const keys=treeCodes(a.keys);
  if(!keys.some(Boolean))return null;
  const result={keys,prior:treeCodes(a.prior)};
+ if(a.book===true)result.book=true;
  for(const k of ['sameArt','samePhoto']){
   const old=a[k];
   if(Array.isArray(old))result[k]=old.length?[...treeCodes(old),...treeCodes(old.slice(7))]:[]
@@ -62,6 +63,13 @@ function treeGrow(tree,parent,mask,random=Math.random){
   const keys=flags.map((enabled,k)=>enabled?(1+Math.floor(random()*150000000))*12+1+decks[k][i]:from?.keys[k]||0);
   const prior=flags.map((enabled,k)=>enabled?from?.keys[k]||0:from?.prior[k]||0);
   const out={keys,prior};
+  // Only an explicit graphics request can start a decorative series.
+  // Existing branches retain their original rendering and saved keys.
+  if(!keys[6]&&(!from||from.book)&&keys.some((v,j)=>v&&j!==3)){
+   out.book=true;
+   if(!flags[3])out.samePhoto=from?.samePhoto??(from?[...from.keys,...from.prior]:[]);
+   return out
+  }
   for(const [k,j] of [['sameArt',6],['samePhoto',3]])if(!flags[j]){
    out[k]=from?.[k]??(from?[...from.keys,...from.prior]:[])
   }
@@ -84,6 +92,7 @@ function treePrepare(u){
   if(!grid&&!shape&&!title&&!air&&!order)return s;
   const treeFlow={...recipe,base:s.variant||0,mode:s.shapeMode};
   const next={...s,keep:true,flow:'preset',treeFlow};
+  if(recipe.book)return {...next,variant:grid||shape||order||air||title,shapeMode:'book',mixLayers:null,channels12:false};
   // The classic 100% tear is normally a separate composition; an explicit
   // branch must instead flow the actual copy through its new pockets.
   const useForm=reflowId(s)===12||!usesFrames(s)||s.mixLayers?.some(r=>reflowId(r.s)===12);
@@ -179,8 +188,8 @@ function treeFrames(src,s,env){
 // geometry or photo scale. Resolve held layers against the current PDF and
 // current text, not a bitmap. Reference recipes are flat, never recursive.
 const treeRetained=new WeakMap();
-function treeReference(u,buf,codes,clear){
- const alt=codes.length?{keys:codes.slice(0,7),prior:codes.slice(7)}:null;
+function treeReference(u,buf,codes,clear,book=false){
+ const alt=codes.length?{keys:codes.slice(0,7),prior:codes.slice(7),book}:null;
  const target={...u,alt,tree:undefined};
  const cache=treeRetained.get(buf.input)||new Map();
  const key=JSON.stringify([target,clear,typeof publication!=='undefined'?[publication.widows,publication.evolution,pubNumber(u)]:null]);
@@ -194,13 +203,13 @@ function treeReference(u,buf,codes,clear){
  return result
 }
 function treeScene(u,buf,scene,clear=false){
- if(!scene||!u.alt&&!u.prev?.some(v=>v.alt))return scene;
+ if(!scene||u.alt?.book&&!u.alt.samePhoto||!u.alt&&!u.prev?.some(v=>v.alt))return scene;
  if(u.alt&&!(u.s.power||u.s.stack?.some(l=>l.power)))return scene;
  const changed=new Map();
  const graphic=q=>!q.bookFurniture&&!q.manual&&!q.separateArt&&!q.timelineAnchor&&
    (q.role==='accent'||q.generated||q.type==='line'||q.type==='ellipse');
  const frozenArt=u.alt?.sameArt&&buf?.input&&treeReference(u,buf,u.alt.sameArt,clear);
- const frozenPhotos=u.alt?.samePhoto&&buf?.input&&treeReference(u,buf,u.alt.samePhoto,clear);
+ const frozenPhotos=u.alt?.samePhoto&&buf?.input&&treeReference(u,buf,u.alt.samePhoto,clear,u.alt.book);
  const photos=frozenPhotos&&new Map(frozenPhotos.items.filter(q=>q.type==='image'&&q.uid).map(q=>[q.uid,q]));
  // Keep the source frames of the current alternate. Restore only the held
  // ornaments and the corresponding editable overlays in their original z-order.
@@ -228,6 +237,7 @@ function treeScene(u,buf,scene,clear=false){
     y:clamp(q.y+(q.h-old.h)/2,y,Math.max(y,y+h-old.h))};
    changed.set(q.uid,out);return out
   }
+  if(a.book)return q;
   if(q.type==='image'&&q.uid&&!q.background&&keys[3]){
    const code=keys[3],size=(treePattern(code)+treePhase(code))/12;
    const old=(treePattern(a.prior[3])+treePhase(a.prior[3]))/12;

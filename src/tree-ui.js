@@ -24,7 +24,7 @@ function openTree(){
   '<section id="trRoot"><div id="trSide" class="scroll">'+
    '<div id="trSummary"><b>'+info+leafLabel(idx)+'</b><strong>'+values+'</strong></div>'+
    '<h3>Что менять</h3><div id="trChecks">'+cells+'</div>'+
-   '<p>Галочки действуют на следующую серию. Остальные параметры наследуются от выбранного варианта. Смелость и закреплённые объекты сохраняются.</p>'+
+   '<p>Галочки действуют на следующую серию. Для вёрстки без декора оставь «Графику» выключенной. Смелость и закреплённые объекты сохраняются.</p>'+
    btn('Branch',icon('plus',15)+'Ещё 12 от выбранного','accent')+
    btn('Fresh','12 от исходника')+
    '<h3>Дерево итераций</h3><div id="trHistory" class="scroll"></div>'+
@@ -177,7 +177,7 @@ function openTree(){
    const ids=onlyStars?tree.stars:Array.from({length:12},(_,j)=>(currentBatch-1)*12+1+j);
    tiles.innerHTML=ids.map(id=>{
     const selected=tree.stars.includes(id),alt=treeNode(tree,id);
-    const label=alt.keys[1]?randomFormNames[treePattern(alt.keys[1])]:'Вариант';
+    const label=alt.book?bookPatterns[treePattern(alt.keys[0]||alt.keys[1]||alt.keys[5]||alt.keys[4]||alt.keys[2])]:alt.keys[1]?randomFormNames[treePattern(alt.keys[1])]:'Вариант';
     return '<article><button type="button" data-tr-pick="'+id+'" aria-label="Вариант '+name(id)+'">'+
      '<span><small>···</small><img alt="Вёрстка '+name(id)+'" hidden></span>'+
      '<b>'+name(id)+' &nbsp; '+label+'</b></button>'+

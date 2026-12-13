@@ -51,7 +51,7 @@ function restoreLayouts(jobs){
 
 // One reversible layout draw. Only the variation key changes; artwork seed,
 // slider values, custom typography, local overrides and picks remain intact.
-let rollMode='form';
+let rollMode='book';
 function syncRollTools(){
  const label=$('#rollName');
  if(!label||!current())return;
@@ -63,7 +63,7 @@ $('#rollMode').onchange=e=>{rollMode=e.target.value;syncRollTools()};
 function nextLayoutVariant(previous){
  // Walk the complete set with a coprime step. A new run starts at a
  // random position, with an independent seed for details at every step.
- const size=randomFormNames.length;
+ const size=bookPatterns.length;
  const i=previous?(previous-1+5)%size:Math.floor(Math.random()*size);
  return (1+Math.floor(Math.random()*(Math.floor(0x7fffffff/size)-1)))*size+i+1
 }
@@ -74,12 +74,12 @@ function syncShuffleScope(u){
  $('#restoreLayout').hidden=!u||!hasLayoutVariant(u,focusSide);
  btn.classList.toggle('wideAction',wide);
  btn.querySelector('span').textContent=wide?'Рандом всего листа':'Рандом';
- btn.title=wide?'Одна страница PDF. Для раздельной вёрстки разрежь лист в меню «Развороты».':'Изменить вёрстку при той же смелости · Shift + R'
+ btn.title=wide?'Одна страница PDF. Для раздельной вёрстки разрежь лист в меню «Развороты».':'Изменить композицию без добавления графики · Shift + R'
 }
 function shuffleCardButton(i,u){
  const target=u.spread?'разворот':'страницу';
  const label='Рандом · '+target+' '+leafLabel(i);
- return '<button class="icon shuffleCard" type="button" data-shuffle-page="'+i+'" aria-label="'+label+'" title="Новая вёрстка · '+leafLabel(i)+' · сохранить смелость">'+icon('shuffle',15)+'</button>'
+ return '<button class="icon shuffleCard" type="button" data-shuffle-page="'+i+'" aria-label="'+label+'" title="Новая композиция без графики · '+leafLabel(i)+' · сохранить смелость">'+icon('shuffle',15)+'</button>'
 }
 function syncShuffleBook(count){
  const btn=$('#shuffleBook');
@@ -163,8 +163,14 @@ function shuffleLayouts(jobs){
    for(const leaf of spreadParts(u)||[])clearTreeSelection(leaf)
   }
  }
+ let last=0;
  for(const {source,targets} of draws){
-  const key=nextLayoutVariant(targets[0].variant??source.variant);
+  // A fresh batch visits all the grids before repeating. Re-rolling an
+  // individual page also steps away from its current grid.
+  const old=targets[0].variant??source.variant;
+  let key=nextLayoutVariant(old||last);
+  if(last&&(key-1)%bookPatterns.length===(last-1)%bookPatterns.length)key=nextLayoutVariant(key);
+  last=key;
   for(const s of targets){s.variant=key;s.shapeMode=rollMode}
  }
  if(view==='edit'){
