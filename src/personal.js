@@ -35,10 +35,6 @@ function readPersonalDesign(u,x){
   }else{delete o.itemPower;delete o.itemBase}
  }
 }
-function paperLuma(hex){
- const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
- return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]
-}
 // Some imported PDFs paint an opaque, flat rectangle under their vectors.
 // Detect it only in the isolated artwork, never in an author photograph.
 // Build one alpha mask per source/side, reused while scrubbing the colour.
@@ -65,7 +61,15 @@ function clearPlatePaper(q,colors,seam){
    const t=(i+.5)/12,x=Math.floor(l+(r-l)*t),y=Math.floor(H*t);
    sample(x,1);sample(x,H-2);sample(l+1,y);sample(r-2,y)
   }
-  for(const [n,count] of edge)if(count>=28)spans.push({l,r,n})
+  // A generated press plate can contain grain across the entire page.
+  // Estimate its paper at the perimeter, then retain the ink and grain.
+  if(q.printBacking){
+   const band=[];
+   for(const [n,count] of edge)for(let k=0;k<count;k++)band.push(n);
+   if(band.length<28)continue;
+   const rgb=[0,8,16].map(shift=>band.map(n=>n>>>shift&255).sort((a,b)=>a-b)[Math.floor(band.length*.65)]);
+   if(band.filter(n=>rgb.every((v,i)=>Math.abs((n>>>(8*i)&255)-v)<32)).length>=24)spans.push({l,r,rgb})
+  }else for(const [n,count] of edge)if(count>=28)spans.push({l,r,n})
  }
  let copy=src;
  if(spans.length){
@@ -73,8 +77,21 @@ function clearPlatePaper(q,colors,seam){
   for(let top=0;top<H;top+=128){
    const image=g.getImageData(0,top,W,Math.min(128,H-top));
    const data=new Uint32Array(image.data.buffer);
-   for(const {l,r,n} of spans)for(let i=0;i<data.length;i+=W){
-    for(let k=i+l;k<i+r;k++)if(data[k]===n)data[k]=0
+   for(const {l,r,n,rgb} of spans)for(let i=0;i<data.length;i+=W){
+    if(!rgb){
+     for(let k=i+l;k<i+r;k++)if(data[k]===n)data[k]=0;
+     continue
+    }
+    const a=image.data;
+    for(let k=4*(i+l);k<4*(i+r);k+=4){
+     const dr=a[k]-rgb[0],dg=a[k+1]-rgb[1],db=a[k+2]-rgb[2];
+     const distance=Math.max(Math.abs(dr),Math.abs(dg),Math.abs(db));
+     if(distance>=48)continue;
+     const alpha=distance<28?distance/255:.11+.89*(distance-28)/20;
+     a[k+3]*=alpha;
+     if(!a[k+3])continue;
+     a[k]=rgb[0]+dr/alpha;a[k+1]=rgb[1]+dg/alpha;a[k+2]=rgb[2]+db/alpha
+    }
    }
    ctx.putImageData(image,0,top)
   }
@@ -82,37 +99,43 @@ function clearPlatePaper(q,colors,seam){
  paperPlates.set(src,{key,copy});return copy
 }
 // Match the stock underneath a paragraph, including its knockout strips.
-// Preserve coloured type, illustrations, the photo plate and author inks.
+// Protect authored inks and photos. Adapt preset type on exposed paper.
 function pageBackgrounds(u,scene){
  if(!scene)return scene;
  const colors=[pageColor(u),u.spread?pageColor(u,1):null];
  if(!colors.some(Boolean))return scene;
  const seam=u.spread?scene.fold||gutter(u):1;
- const photos=scene.items.filter(q=>q.type==='image'&&!q.background&&q.uid);
+ const isPaper=q=>q.type==='rect'&&(q.background||q.paperBand||!q.stroke&&!q.manual&&
+  q.y<=.011&&q.h>=.978&&q.w>=(u.spread?.49:.98));
+ const panels=scene.items.filter(q=>!q.background&&(q.type==='image'&&q.uid||
+  q.type==='rect'&&!isPaper(q)&&(q.opacity??1)>.7));
  function paint(q,j){
   const color=colors[j];
   if(!color)return q;
   if(q.type==='rect')return {...q,color};
   const style=pageStyle(u,j);
-  if(q.customInk||q.role==='accent'||style.ink||(q.role==='head'?style.inkHead:style.inkBody))return q;
+  if(q.customInk||style.ink||(q.role==='head'||q.role==='accent'?style.inkHead:style.inkBody))return q;
   const leaf=powerOwner(u,q.uid);
   const edit=leaf.textEdits?.find(e=>e.rows.includes(q.blockId));
   if(edit?.color||edit?.lines?.[q.rowNo]?.color)return q;
   const x=q.x+q.w/2,y=q.y+q.h/2;
-  if(photos.some(p=>x>=p.x&&x<=p.x+p.w&&y>=p.y&&y<=p.y+p.h))return q;
+  if(panels.some(p=>x>=p.x&&x<=p.x+p.w&&y>=p.y&&y<=p.y+p.h))return q;
   const ink=inkHex(q.color);
   if(!ink)return q;
   const rgb=[1,3,5].map(i=>parseInt(ink.slice(i,i+2),16));
-  if(Math.max(...rgb)-Math.min(...rgb)>16)return q;
-  const fg=paperLuma(ink)+.05,bg=paperLuma(color)+.05;
+  if(Math.max(...rgb)-Math.min(...rgb)>16){
+   const contrast=safeInk12(ink,color);
+   return contrast===ink?q:{...q,color:contrast}
+  }
+  const fg=graphicLight(ink)+.05,bg=graphicLight(color)+.05;
   if(Math.max(fg/bg,bg/fg)>=4.5)return q;
   return {...q,color:bg<.23?'#ffffff':'#111111'}
  }
  const items=scene.items.flatMap(q=>{
-  if(q.type==='image'&&q.background&&q.separateArt&&q.bitmap?.getContext){
+  if(q.type==='image'&&q.background&&(q.printBacking||q.separateArt)&&q.bitmap?.getContext){
    return {...q,bitmap:clearPlatePaper(q,colors,seam)}
   }
-  if(q.type!=='text'&&!(q.type==='rect'&&(q.background||q.paperBand)))return q;
+  if(q.type!=='text'&&!isPaper(q))return q;
   if(!u.spread)return paint(q,0);
   const box=liveCropBox(q,scene.w/scene.h);
   if(box.x+box.w<=seam+.000001)return paint(q,0);

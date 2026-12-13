@@ -75,7 +75,7 @@ function presetPlan(input,blocks,s,env){
  });
  originalSizes.sort((a,b)=>a-b);
  const typical=originalSizes[Math.floor(originalSizes.length/2)]||page.h*.018;
- const preferred=Math.max(4,Math.min(page.h*.043,s.read==='on'?s.bodyPt||typical:typical*(1+.17*clamp(opt.level))));
+ const preferred=Math.max(4,Math.min(page.h*.043,s.read==='on'?s.bodyPt||typical:typical*(1+(opt.book?.32*opt.strength:.17*clamp(opt.level)))));
  if(opt.book&&!opt.explicit){
   const edition=bookPlan({input,datas,s,env,opt,marks,blocksById});
   if(edition)return edition
@@ -132,7 +132,7 @@ function presetPlan(input,blocks,s,env){
    const {head,note,tokens,measure}=b;
    const edit=b.edit;
    const pt=edit.size?(shrinkManual?Math.min(edit.size,size*edit.size/Math.max(1,preferred)):edit.size):size*(head?opt.headScale:note?.76:1);
-   const em=pt/page.h,advance=em*Math.max(.6,edit.leading?edit.leading/100:head?1.04:note?1.14:opt.leading/100);
+   const em=pt/page.h,advance=em*Math.max(.6,edit.leading?edit.leading/100:head?(opt.book?1.07:1.04):note?1.14:opt.leading/100);
    const st={...b.style,size:pt};
    let cursor=0,i=0,serial=0,j=0;
    const approx=Math.max(1,Math.round(b.rows.length*typical/size));

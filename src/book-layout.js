@@ -7,13 +7,20 @@ function bookRoll(s){
 }
 function bookOptions(s,env){
  const level=clamp(s.power/100,0,2),safe=s.read==='on';
- const strength=(safe?.70:1)*(.22+.64*Math.min(1,level)+.14*Math.max(0,level-1));
+ const strength=level*(safe?.34:.5);
  const explicit=!!s.placement&&s.placement!=='auto';
  let frames=explicit?bodyArea(s,env.side).boxes:[[.065,.075,.87,.85]];
+ // Respect a chosen reading area, but keep the measure and alignment
+ // responsive to both controls inside those boundaries.
+ if(explicit)frames=frames.map(([x,y,w,h],i)=>{
+  const r=random32((s.variant+i)^(s.seed||1));
+  const inset=w*(.07+.22*r())*strength;
+  return [x+inset*r(),y,w-inset,h]
+ });
  if(env.wide)frames=[0,1].flatMap(j=>frames.map(([x,y,w,h])=>[(j+x)*.5,y,w*.5,h]));
  const ink=s.inkBody||'#191919';
  return {book:true,id:0,level,strength,explicit,frames,ink,paper:livePaper(s),align:'left',headAlign:'left',
-  weight:s.bodyWeight||400,leading:s.lead||124,ratio:0,indent:0,gap:.76,headScale:(1.18+.45*strength)*(s.headScale||100)/100}
+  weight:s.bodyWeight||400,leading:s.lead||124,ratio:0,indent:explicit?.09*strength:0,gap:.48+.95*strength,headScale:(1.24+2.8*strength)*(s.headScale||100)/100}
 }
 
 function bookPlan({input,datas,s,env,opt,marks,blocksById}){
@@ -22,7 +29,6 @@ function bookPlan({input,datas,s,env,opt,marks,blocksById}){
  const wide=env.wide;
  // One wide PDF page can already contain two physical pages. Keep IDs in
  // the sheet's coordinate system, and never send copy through the fold.
- if(wide&&datas.some(b=>b.x<.495&&b.x+b.w>.505))return;
  for(const side of wide?[0,1]:[env.side||0]){
   const copy=wide?datas.filter(b=>+(b.x+b.w/2>=.5)===side):datas;
   if(!copy.length)continue;
@@ -66,62 +72,147 @@ function bookTokens(tokens,limit,measure){
  return result
 }
 
-// Work on complete paragraphs. Adjacent fragments of a sentence from the
-// original PDF, an opening title and its text, a photo and its caption all
-// travel together. The row IDs remain the IDs of the actual source blocks.
+// Keep continuations of a sentence and captioned photographs together.
+// A display line retains the ID of the actual source paragraph.
 function bookLeaf(copy,input,s,opt,page,side,wide){
  const {w:W,h:H}=page,t=opt.strength,keys=s.treeFlow?.keys;
- const rand=k=>(Math.imul((k||s.variant)^(s.seed||1),2654435761)>>>0)/4294967296;
- const seed=rand(keys?.[1]),air=rand(keys?.[4]),type=rand(keys?.[2]);
+ const rand=i=>random32((keys?.[i]||s.variant)^(s.seed||1)^Math.imul(0x9e3779b9,i))();
+ const seed=rand(1),air=rand(4),type=rand(2);
  const shifted=s.shapeMode==='blocks';
  const series=(keys?.[0]||s.variant)-1;
- // Facing leaves share axes and a baseline, with different proportions.
- // Lateral offsets are never a function of the vertical coordinate.
+ // Facing pages share axes, not a mirrored diagonal. The roll picks the
+ // grid. Only its proportions change as the reader adjusts the power.
  const paired=[5,7,10,0,6,8,4,1,11,3,2,9];
  const scheme=side?paired[series%12]:series%12;
- const gutter=.043+.012*t,margin=.064,live=1-2*margin;
- const top=.076,bottom=.925;
- const groups=[];
- const sizes=[];
+ const gutter=.032+.035*t,margin=.073-.043*t,live=1-2*margin;
+ const top=.078,bottom=.925;
+ const groups=[],sizes=[];
+ const photos=copy.filter(q=>q.role==='image').length;
+ const justPhotos=photos===copy.length;
+ const number=copy[0].head&&copy[1]?.head&&/^\d+(?:\.\d+)*\.?$/u.test(copy[0].text.trim())?copy[0]:null;
+ const hero=number?copy[1]:copy[0].head?copy[0]:null;
+ const opening=!copy.some(b=>b.head)&&copy.find(b=>b.role==='body'&&b.text.length>70);
  for(const [i,b] of copy.entries()){
   const prev=copy[i-1];
-  const continued=b.role==='body'&&prev?.role==='body'&&/^[\p{Ll},.;:]/u.test(b.text)&&!/[.!?…][»”)]?$/u.test(prev.text);
-  if(!prev||!(prev.head||b.note&&prev.role==='image'||continued||b.note&&prev.note))groups.push([]);
-  groups.at(-1).push(b);
   if(b.role==='body')for(const k of b.rows){
    const q=input.lines[k];sizes.push(q.sourceSize||q.h/1.07)
   }
+  if(b===hero||b===number)continue;
+  const continued=b.role==='body'&&prev?.role==='body'&&/^[\p{Ll},.;:]/u.test(b.text)&&!/[.!?…][»”)]?$/u.test(prev.text);
+  // In a plate with labels above the pictures, the next label must not
+  // become the caption of the previous image in the reading sequence.
+  const next=copy[i+1];
+  const above=b.note&&next?.role==='image'&&b.y+b.h<=next.y+.01&&
+   b.x<next.x+next.w&&b.x+b.w>next.x;
+  const label=prev?.note&&b.role==='image'&&groups.at(-1).every(q=>q.note);
+  const caption=prev?.role==='image'&&(b.note||b.role==='body'&&b.text.length<60);
+  if(!groups.length||above||!(prev.head||caption||label||continued||b.note&&prev.note))groups.push([]);
+  groups.at(-1).push(b)
  }
  sizes.sort((a,b)=>a-b);
  const typical=sizes[Math.floor(sizes.length/2)]||.015;
- const body=s.read==='on'?s.bodyPt||typical*H:Math.min(.021*H,typical*H);
- const hasText=copy.some(q=>q.role==='body'),photos=copy.filter(q=>q.role==='image').length;
- const target=hasText?body:Math.min(.04*H,Math.max(body,typical*H*1.35));
- const leading=s.lead&&s.lead!==124?s.lead:(groups.length>12?119:123)+(air-.5)*8*t;
- const titleScale=(1.15+t*(.43+.49*type))*(s.headScale||100)/100;
- // Size the margin to its longest glued phrase. A long heading stays
- // above the article when the rail would crowd the reading column.
- const first=copy[0];
- const rail=scheme===9&&first.head&&groups[0].length>1&&!shifted?
-  Math.max(.21,...first.tokens.map(word=>first.measure(word)*(first.edit.size||target*titleScale)/W)) : Infinity;
- const title=rail<=.31?groups[0].shift():null;
+ const body=s.read==='on'?s.bodyPt||typical*H:Math.min(.022*H,typical*H);
+ const target=body*(s.read==='on'?1:1+.28*t);
+ const leading=s.lead&&s.lead!==124?s.lead:(groups.length>12?119:124)+(air-.5)*12*t;
+ const factor=(s.headScale||100)/100;
+ const display=hero&&hero.text.length<16;
+ // Give an existing title its own measure. A short display word can fill
+ // the line. A long heading wraps at words, never by squeezing glyphs.
+ const titles=[0,.5,0,1,0,1,0,1,.5,0,1,0];
+ const edge=titles[scheme];
+ const titleWidth=live*(1-(1-t)*(display?.13:.19)*(1-.5*seed));
+ const titleX=margin+(live-titleWidth)*edge;
+ const sections=[];
+ if(hero){
+  const style=hero.style;
+  if(!s.applyHead&&!s.headWeight&&hero.edit.weight==null)style.weight=t>.74?900:t>.36?800:650;
+  if(!s.applyHead&&!s.headSpace&&!s.headTrack&&hero.edit.tracking==null)style.tracking=-Math.round(40*t)/10;
+  if(!hero.edit.align)style.align=edge===1?'right':edge?'center':'left';
+  hero.measure=copyMeasure(style.font,style.weight,style.tracking);
+  if(number){
+   const w=live*(.13+seed*.09+.053*t);
+   const rest=live-w-gutter;
+   const right=edge===1;
+   if(!number.edit.align)number.style.align=right?'right':'left';
+   sections.push({lanes:[
+    {items:[number],left:right?1-margin-w:margin,width:w},
+    {items:[hero],left:right?margin:margin+w+gutter,width:rest}
+   ]})
+  }else sections.push({items:[hero],left:titleX,width:titleWidth})
+ }
+ // Without a heading the opening sentence is the lead. Its lines still
+ // belong to the source paragraph, with one continuous row number.
+ if(opening&&!opening.edit.size){
+  let end=0;
+  while(end<opening.tokens.length){
+   if(/[.!?…][»”)]?$/u.test(opening.tokens[end++]))break
+  }
+  opening.lead=end;
+  const chars=opening.tokens.slice(0,end).join(' ').length;
+  opening.leadScale=1+clamp(220/Math.max(1,chars),.52,2.35)*t;
+  const style={...opening.style};
+  if(!s.applyBody&&opening.edit.weight==null)style.weight=t>.73?750:t>.36?600:400;
+  opening.leadStyle=style;
+  opening.leadMeasure=copyMeasure(style.font,style.weight,style.tracking)
+ }
  const units=groups.length;
  const intro=units>1?1:0,tail=units>1?units-1:0,mid=units>1?Math.ceil(units/2):0;
- const sections=[];
- // Each row occupies a span of the same 10-module grid. At small powers
- // the measures stay close together. Pairs of columns get the full width.
+ // Short measures open up more white space as the wide ones approach
+ // the trim. One setting can never flatten the other end of the scale.
  function zone(start,end,x,span,cols=false,drop=0){
   if(start>=end)return;
   const items=groups.slice(start,end).flat();
-  const dual=cols&&!shifted&&items.some(q=>q.role==='body')&&!items.some(q=>q.role==='image')&&
+  const dual=cols&&!shifted&&items.some(q=>q.role==='body')&&!items.some(q=>q.role==='image'||q.lead)&&
    items.reduce((a,q)=>a+(q.text?.length||0),0)>420;
-  const width=dual?live:clamp(stageLerp(.715,live*span/10,.4+.60*t)+(seed-.5)*t*.105,.50,live);
-  const edge=span===10?0:x/(10-span);
-  const left=margin+(live-width)*edge;
-  if(title)sections.push({items,left:margin+rail+gutter,width:live-rail-gutter,dual:false,drop:0});
-  else sections.push({items,left,width,dual,drop:drop*t})
+  const narrow=(span-8)*.102,drift=(seed-.5)*(.067+.10*t);
+  const lead=items.some(b=>b.lead);
+  const width=justPhotos?live*(.53+.47*t):
+   dual?live:clamp(.752+narrow*(.48+1.18*t)+drift+(lead?.105*t:0),lead?.64:.48,live);
+  const align=justPhotos?edge:span===10?0:x/(10-span);
+  const left=margin+(live-width)*align;
+  sections.push({items,left,width,dual,drop:drop*t})
  }
- switch(scheme){
+ // Group adjacent photographs on the same baseline. A large original
+ // and its smaller studies get separate columns, captions stay attached.
+ const picture=g=>g.find(b=>b.role==='image');
+ if(photos>1){
+  for(let i=0;i<units;){
+   let j=i+1;
+   const photo=picture(groups[i]);
+   while(j<units&&!!picture(groups[j])===!!photo)j++;
+   if(photo&&j>i+1){
+    const pile=groups.slice(i,j);
+    const main=photo.h*photo.w>2*Math.max(...pile.slice(1).map(g=>picture(g).h*picture(g).w));
+    const columns=main?[pile[0],pile.slice(1).flat()]:[];
+    if(!main){
+     const perLane=Math.ceil(pile.length/3);
+     for(let k=0;k<pile.length;k+=perLane)columns.push(pile.slice(k,k+perLane).flat())
+    }
+    const laneGap=.028+.023*t;
+    const free=live-laneGap*(columns.length-1);
+    const share=main?.49+(.15+.12*rand(3))*t:(1+.46*t)/columns.length;
+    const right=edge===1;
+    let offset=margin;
+    const lanes=columns.map((items,k)=>{
+     const width=free*(k?(1-share)/(columns.length-1):share);
+     const left=right?1-offset-width:offset;
+     const count=items.filter(q=>q.role==='image').length;
+     const lane={items,left,width,limit:(.275+.22*t)/count};
+     offset+=width+laneGap;
+     return lane
+    });
+    sections.push({lanes})
+   }else if(photo&&j<units&&photo.h>.22&&photo.w*(wide?2:1)<photo.h){
+    // A portrait followed by its commentary can share a horizontal band.
+    // This leaves the following figure and article at a readable size.
+    const w=live*(.24+(.10+seed*.12)*t);
+    const lanes=[{items:groups[i],left:margin,width:w,limit:.41},
+     {items:groups[j],left:margin+w+gutter,width:live-w-gutter}];
+    sections.push({lanes});j++
+   }else zone(i,j,edge?0:2,8);
+   i=j
+  }
+ }else switch(scheme){
   case 0:zone(0,mid,0,7);zone(mid,units,0,9);break;
   case 1:zone(0,intro,0,9);zone(intro,units,2,8,true);break;
   case 2:zone(0,units,0,10,true,.047);break;
@@ -136,36 +227,61 @@ function bookLeaf(copy,input,s,opt,page,side,wide){
   case 11:zone(0,intro,2,8);zone(intro,tail,0,7);zone(tail,units,2,8);break
  }
  const smallGap=groups.length>12?.36:.55+.47*air*t;
- const lift=keys?.[5] ? .62*rand(keys[5]) : scheme===4||scheme===7 ? .62 : scheme===8 ? .28 : .05;
+ const lift=keys?.[5] ? .62*rand(5) : scheme===4||scheme===7 ? .62 : scheme===8 ? .28 : .05;
  const minimum=Math.max(2,s.widows||1);
- function rows(items,width,size){
+ const titleScale=1.38+(4.95+1.7*type)*t;
+ function rows(items,width,size,limit){
   const list=[];
   for(const [i,b] of items.entries()){
    const prev=items[i-1];
    if(b.role==='image'){
     const ratio=b.w*(wide?2:1)/b.h;
-    const photoScale=keys?.[3] ? .77+.52*rand(keys[3]) : .93+.25*t;
-    const height=Math.min(width/ratio,.51/Math.sqrt(photos),Math.max(.165,b.h*photoScale))*Math.min(1,size/target);
-    list.push({b,height,width:ratio*height,gap:prev?smallGap*size/H:0});
+    const maxHeight=limit??Math.min(.78,Math.max(.17,b.h)*(.68+(.76+rand(3)*.42)*t)/Math.sqrt(photos));
+    const height=Math.min(width/ratio,justPhotos?.39+.42*t:maxHeight)*Math.min(1,size/target);
+    const dx=(width-height*ratio)*(limit?.5:edge);
+    list.push({b,height,width:ratio*height,dx,gap:prev?smallGap*size/H:0});
     continue
    }
-   const {edit,head,note,measure}=b;
-   const pt=edit.size||size*(head?titleScale:note?.78:1);
-   const advance=pt/H*Math.max(1.065,(edit.leading||(head?110:note?118:leading))/100);
+   const {edit,head,note}=b;
    const width1=Math.min(edit.width||width,width);
-   const tokens=bookTokens(b.tokens,width1*W/pt,measure);
+   const secondary=head?1.12+(b.text.length<60?1.25:.64)*t:note ? .76 : 1;
    let gap=smallGap;
    if(!prev||b.role==='body'&&prev.role==='body'&&/^\p{Ll}/u.test(b.text))gap=0;
    else if(prev.head)gap=.41;
-   else if(note&&prev.role==='image')gap=.29;
-   let cursor=0,n=0;
+   else if((note||limit)&&prev.role==='image')gap=.29;
+   let n=0;
    const start=list.length;
-   do{
-    const indent=n?0:edit.indent||0;
-    const line=breakWords(tokens,cursor,width1*(1-indent)*W/pt,measure);
-    list.push({b,pt,height:advance,gap:n?0:gap*size/H,text:line.text,last:line.last,n:n++,width:width1*(1-indent),dx:width1*indent});
-    cursor=line.next
-   }while(cursor<tokens.length);
+   const parts=b.lead&&b.lead<b.tokens.length?[b.tokens.slice(0,b.lead),b.tokens.slice(b.lead)]:[b.tokens];
+   for(const [p,words] of parts.entries()){
+    const lead=p===0&&b.lead;
+    const style=lead?b.leadStyle:b.style,measure=lead?b.leadMeasure:b.measure;
+    const measurePt=width1*W*(1-(n?0:edit.indent||0));
+    let pt=size*(lead?b.leadScale:secondary)*(head?factor:1);
+    if(b===number){
+     pt=measurePt/Math.max(1,measure(b.text))*(.4+.60*t)*Math.sqrt(Math.min(1,size/target))*factor
+    }else if(b===hero){
+     pt=size*titleScale*factor;
+     if(display){
+      const full=measurePt/Math.max(1,measure(b.text));
+      pt=Math.max(pt,Math.min(H*.30,full)*(.25+.75*t*(1.36-.36*t))*Math.sqrt(Math.min(1,size/target))*factor)
+     }
+    }
+    if((head||lead)&&!edit.size){
+     const longest=words.reduce((m,w)=>Math.max(m,measure(w)),.01);
+     pt=Math.min(pt,measurePt/longest)
+    }
+    pt=edit.size||pt;
+    const advance=pt/H*Math.max(1.065,(edit.leading||(head?107:lead?111:note?118:leading))/100);
+    const tokens=bookTokens(words,width1*W/pt,measure);
+    let cursor=0;
+    do{
+     const indent=n?0:edit.indent||0;
+     const line=breakWords(tokens,cursor,width1*(1-indent)*W/pt,measure);
+     const space=n?(cursor?0:.62*t):gap;
+     list.push({b,style,measure,pt,height:advance,gap:space*size/H,text:line.text,last:line.last,n:n++,width:width1*(1-indent),dx:width1*indent});
+     cursor=line.next
+    }while(cursor<tokens.length)
+   }
    for(let j=start;j<list.length;j++)list[j].count=n
   }
   return list
@@ -189,20 +305,27 @@ function bookLeaf(copy,input,s,opt,page,side,wide){
   const strips=[],frames=[],lines=[],images=[];
   let height=0;
   for(const [i,section] of sections.entries()){
-   const {items,dual,left,width,drop}=section;
-   let width1=dual?(width-gutter)/2:width;
-   let a=rows(items,width1,size),b=[];
-   if(dual){
-    const cut=divide(a,drop);
-    if(cut)b=a.splice(cut);
-    else{width1=width;a=rows(items,width1,size)}
+   let lanes;
+   if(section.lanes){
+    lanes=section.lanes.map(({items,left,width,limit})=>({left,width,list:rows(items,width,size,limit)}))
+   }else{
+    const {items,dual,drop}=section;
+    // Before reducing the reading size, spend the unused outer measure.
+    const recover=clamp((.89-size/body)*3.2,0,.92);
+    const width=stageLerp(section.width,live,recover);
+    const left=stageLerp(section.left,margin,recover);
+    const column=(width-gutter)/2;
+    const a=rows(items,dual?column:width,size);
+    const cut=dual&&divide(a,drop);
+    if(cut){
+     const b=a.splice(cut);
+     lanes=[{left,width:column,list:a},{left:left+column+gutter,width:column,list:b,drop}]
+    }else lanes=[{left,width,list:dual?rows(items,width,size):a}]
    }
-   const h=Math.max(span(a),b.length?span(b)+drop:0);
-   const gap=i?size/H*(.95+t*(1.3+air)):0;
-   strips.push({left,width:width1,a,b,h,gap,drop});height+=gap+h
+   const h=Math.max(...lanes.map(q=>span(q.list)+(q.drop||0)));
+   const gap=i?size/H*(.85+t*(1.1+air)):0;
+   strips.push({lanes,h,gap});height+=gap+h
   }
-  const sideTitle=title?rows([title],strips[0].left-margin-gutter,size):null;
-  if(sideTitle)height=Math.max(height,span(sideTitle));
   const extra=bottom-top-height;
   if(extra<0)return;
   if(!write)return true;
@@ -217,22 +340,19 @@ function bookLeaf(copy,input,s,opt,page,side,wide){
     const b=r.b;
     if(b.role==='image'){
      const from=b.image;
-     images.push({...input.images[from],from,x,y,w:r.width,h:r.height})
+     images.push({...input.images[from],from,x:x+r.dx,y,w:r.width,h:r.height})
     }else{
-     const q=layoutTextLine(r.text,{...b.style,size:r.pt},page,x+r.dx+(b.edit.dx||0),y+(b.edit.dy||0),r.width,r.last,b.measure);
+     const q=layoutTextLine(r.text,{...r.style,size:r.pt},page,x+r.dx+(b.edit.dx||0),y+(b.edit.dy||0),r.width,r.last,r.measure);
      Object.assign(q,{blockId:b.rows[0],rowNo:r.n,frameNo:fi,role:b.role,printLeading:r.height*H*100/r.pt});
      lines.push(q)
     }
     y+=r.height
    }
   }
-  if(sideTitle)place(sideTitle,margin,y,strips[0].left-margin-gutter);
   for(const [i,strip] of strips.entries()){
-   const {a,b,left,width,drop,gap,h}=strip;
-   y+=gap+(i?pads:0);
-   place(a,left,y,width);
-   if(b.length)place(b,left+width+gutter,y+drop,width);
-   y+=h
+   y+=strip.gap+(i?pads:0);
+   for(const lane of strip.lanes)place(lane.list,lane.left,y+(lane.drop||0),lane.width);
+   y+=strip.h
   }
   return {frames,lines,images,size}
  }

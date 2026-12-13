@@ -6,6 +6,27 @@ const key=run('pinKey');
 const swatch=(side,hex)=>{tap('[data-bg-side="'+side+'"]');input('#bgHex',hex)};
 (async()=>{
  await ready();
+ // The opening demo has a grain plate above both paper colours.
+ const paper=run(`(()=>{
+  const u=clone(current());setPageColor(u,0,'#ede24b');setPageColor(u,1,'#e6eef8');
+  const c=material(buffer,u,740);
+  return [0,.5].map(x=>[...c.getContext('2d').getImageData(x*c.width+2,2,1,1).data])
+ })()`);
+ for(const [j,rgb] of [[0,[237,226,75]],[1,[230,238,248]]]){
+  assert(rgb.every((n,i)=>Math.abs(n-paper[j][i])<16))
+ }
+ tap('#shuffleLayout');await frame();
+ const roll=run('st().variant');
+ assert(roll&&run('st().power')===100);
+ const peak=()=>Math.max(...texts().filter(q=>q.role==='head').map(q=>q.px));
+ const measure=peak();
+ input('#power',25);assert(measure>peak()*1.45);
+ input('#input12',200);await frame();
+ assert(peak()>measure*1.2);
+ tap('[data-at12="0"]');assert.equal(run('st().power'),0);
+ tap('[data-at12="100"]');await frame();
+ assert.equal(roll,run('st().variant'));assert.equal(peak(),measure);
+ tap('#restoreLayout');await frame();
  tap('#allstyles');tap('[data-edition="61"]');await frame();
  const target=run("spreadTargets().find(t=>t.liveId?.includes('@text.')&&t.role==='body'&&t.w>.08)");
  const id=target.liveId,group=key(id);

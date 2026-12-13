@@ -170,7 +170,7 @@ function renderMaterial(buf,u,edge,out,original=false,clear=false){
    g.beginPath();g.rect(j?seam:0,0,j?W-seam:seam,H);g.clip()
   }
   if(color){g.fillStyle=color;g.fillRect(0,0,W,H)}
-  const dark=color?paperLuma(color)<.18:s.paper==='color'&&Number.parseInt(s.tone.slice(1,3),16)*.3+Number.parseInt(s.tone.slice(3,5),16)*.59+Number.parseInt(s.tone.slice(5,7),16)*.11<102;
+  const dark=color?graphicLight(color)<.18:s.paper==='color'&&Number.parseInt(s.tone.slice(1,3),16)*.3+Number.parseInt(s.tone.slice(3,5),16)*.59+Number.parseInt(s.tone.slice(5,7),16)*.11<102;
   if(dark)g.filter='invert(1)';
   g.globalCompositeOperation=dark?'screen':'multiply';g.drawImage(sheet,...pos);
   g.restore()

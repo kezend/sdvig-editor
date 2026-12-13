@@ -249,7 +249,7 @@ function faultFinal(u,buf,state,list,k){
  const replay=faultPlateReplay(e,ratio,paper,fx);
  const {bitmap,generated}=replay(mask);
  rememberPlate(bitmap,mask,replay);
- const bg={type:'image',bitmap,generated,separateArt:paper!=='#ffffff'&&paper!=='#fff',x:0,y:0,w:1,h:1,background:true,opacity:s.paper==='vellum'?.36:1};
+ const bg={type:'image',bitmap,generated,printBacking:true,separateArt:paper!=='#ffffff'&&paper!=='#fff',x:0,y:0,w:1,h:1,background:true,opacity:s.paper==='vellum'?.36:1};
  if(k<1){
   for(const q of list){
    if(q.uid&&q.role!=='accent')continue;

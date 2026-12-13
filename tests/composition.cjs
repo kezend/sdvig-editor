@@ -66,6 +66,48 @@ for(const power of [3,27,100,200]){
  }
  assert.equal(layouts.size,12);assert(measures.size>=6)
 }
+// Change the master on the same roll. The high end must still move the
+// actual glyph sizes, measures and line breaks, not just the percentage.
+for(const shapeMode of ['book','blocks'])for(let variant=1;variant<=12;variant++){
+ const u={...base,s:{...recipe(1),keep:true,shapeMode,variant}};
+ const at=power=>{u.s.power=power;return verify(u)};
+ const low=at(25),mid=at(100),high=at(200);
+ const title=rows=>Math.max(...rows.filter(q=>q.role==='head').map(q=>q.px));
+ assert(title(mid)>title(low)*1.42);
+ assert(title(high)>title(mid)*1.13);
+ const body=rows=>rows.filter(q=>q.role==='body').map(q=>q.text);
+ assert.notDeepEqual(body(mid),body(high));
+ assert.equal(stamp(mid),stamp(at(100)));
+}
+const bare={...left,s:{...recipe(1),shapeMode:'book',variant:7,keep:true}};
+const textOnly={input:{canvas:createCanvas(800,1120),images:[],lines:[]},cache:new Map()};
+for(let i=0;i<7;i++)textOnly.input.lines.push({text:words,x:.08,y:.09+i*.02,w:.73,h:.017});
+const justPhoto={input:{...textOnly.input,lines:[],images:[{...input.images[0],x:.1,w:.8,h:.44}]},cache:new Map()};
+function compose(buf,power){
+ bare.s.power=power;
+ return sourceEdition(bare,buf).leaves[0]
+}
+const lead=compose(textOnly,100),strong=compose(textOnly,200);
+assert.equal(norm(lead.lines.map(q=>q.text).join('')),norm(words.repeat(7)));
+assert(strong.lines[0].px>lead.lines[0].px*1.25);
+assert(compose(justPhoto,200).images[0].w>compose(justPhoto,100).images[0].w*1.1);
+// Numbered headings and labels above a series of photos stay in
+// separate frames. Each label must follow its image across a new roll.
+const plates={input:{canvas:createCanvas(800,1120),lines:[],images:[]},cache:new Map()};
+for(const [x,y,w,h,text] of [[.06,.06,.1,.08,'01'],[.30,.08,.53,.05,'Поле'],
+ [.06,.26,.34,.011,'Рис. 1. Первая работа'],[.55,.26,.34,.011,'Рис. 2. Вторая работа']]){
+ plates.input.lines.push({x,y,w,h,text})
+}
+for(const x of [.06,.55])plates.input.images.push({x,y:.32,w:.36,h:.27,bitmap:createCanvas(20,20)});
+const plate=compose(plates,150);
+assert.equal(plate.lines.length,4);
+assert.equal(plate.lines[0].y,plate.lines[1].y);
+for(const [i,pic] of plate.images.entries()){
+ const label=plate.lines.find(q=>q.text.startsWith('Рис. '+(i+1)));
+ assert(label.y+label.h<=pic.y&&label.frameX<=pic.x&&label.frameX+label.frameW>=pic.x+pic.w-1e-6)
+}
+bare.s.placement='below';
+assert.notEqual(compose(textOnly,200).lines[0].frameW,compose(textOnly,100).lines[0].frameW);
 for(const id of [0,1,29,40,61,68])verify({...base,s:{...recipe(id),power:67,shapeMode:'book',variant:2}});
 const one={...base,s:{...recipe(1),power:5,keep:true}};
 const rightBefore=stamp(liveScene(one,buf).stock.filter(q=>q.side===1));

@@ -40,7 +40,7 @@ function sourceEdition(u,buf){
   const manual=s.comps||[];
   const auto=s.pattern?bodyBlocks(input).filter(b=>b.rows.length>=3&&!manual.some(c=>b.rows.some(k=>c.rows.includes(k)))).map(b=>({...s.pattern,rows:b.rows})):[];
   const blocks=detectTextBlocks(input);
-  const flow=s.layout&&(blocks.length&&input.lines.some(q=>q.text?.trim())||reflowId(s.layout)>=60&&input.images?.length);
+  const flow=s.layout&&(blocks.length&&input.lines.some(q=>q.text?.trim())||(bookRoll(s.layout)||reflowId(s.layout)>=60)&&input.images?.length);
   const before=flow?{...input,lines:input.lines.map((q,i)=>s.titles?.[i]?{...q,text:s.titles[i]}:q)}:
    retouchInput(recolourMarks(input,s.inkArt),{...s,comps:auto});
   let printed=flow?composePresetPage(before,input,blocks,s.layout,s.env):identifyRows(before,blocks);
