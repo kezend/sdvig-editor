@@ -20,7 +20,7 @@ function artList11(u,scene){
   const side=u.spread?((q.clip?.[0]??q.x??q.points?.[0]?.[0]??0)>=.49?1:0):2;
   const s=u.prev?.[side]?.local?u.prev[side].s:u.s;
   const root=(s.a||0)+'-'+(s.b||0)+'-'+side+'-'+q.type,slot=ids.get(root)||0;
-  ids.set(root,slot+1);list.push({i,q,key:root+'-'+slot})
+  ids.set(root,slot+1);list.push({i,q,key:q.artKey16?.slice(6)||root+'-'+slot})
  }
  return list
 }

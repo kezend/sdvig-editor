@@ -338,7 +338,7 @@ function joinUnits(a,b){
  return pair
 }
 function rememberPair(u){
- if(u.prev)pairStorage.set(originKey(u),clone({s:u.s,work11:u.work11,itemPower:u.itemPower,objects:u.objects||[],textMoves15:u.textMoves15,typePoints:u.typePoints,typeBands:u.typeBands,story:u.story,timeline:u.timeline,stock:u.stock,alt:u.alt,tree:u.tree,smart:u.smart,proType:u.proType,lockBook:u.lockBook,pins:u.pins,locked:u.locked}));
+ if(u.prev)pairStorage.set(originKey(u),clone({s:u.s,work11:u.work11,itemPower:u.itemPower,objects:u.objects||[],textMoves15:u.textMoves15,layerMoves16:u.layerMoves16,typePoints:u.typePoints,typeBands:u.typeBands,story:u.story,timeline:u.timeline,stock:u.stock,alt:u.alt,tree:u.tree,smart:u.smart,proType:u.proType,lockBook:u.lockBook,pins:u.pins,locked:u.locked}));
 }
 function regroup(first,last,mode){
  const old=current(),target=leavesOf(old)[0],leaves=allLeaves();

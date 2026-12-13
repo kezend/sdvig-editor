@@ -92,7 +92,7 @@ function liveApplyEdits(input,objects,page,u){
   if(source&&o.erase!=='none')items[pos]=null;
   if(o.hide)continue;
   const opacity=clamp((o.alpha??100)/100);
-  const fields={uid:original.liveId||original.lockId,manual:true,customInk:o.customInk,opacity,x:o.x,y:o.y,w:o.w,h:o.h,angle:o.angle||0};
+  const fields={uid:original.liveId||original.lockId,layerId16:original.layerId16,manual:true,customInk:o.customInk,opacity,x:o.x,y:o.y,w:o.w,h:o.h,angle:o.angle||0};
   if(o.kind==='image'){
    const asset=o.asset&&typeof assets!=='undefined'?assets[o.asset]:source?.sourceBitmap||source?.bitmap;
    const bitmap=livePhoto(asset,o,aspect);
@@ -108,7 +108,7 @@ function liveApplyEdits(input,objects,page,u){
     const plan=localTypePlan(moved,d,aspect);
     Object.assign(moved,personalType(moved,plan,Math.min(1,plan.scale)))
    }
-   add.push({...moved,manual:true,angle:(source.angle||0)+(o.angle||0),opacity});
+   add.push({...moved,layerId16:original.layerId16,manual:true,angle:(source.angle||0)+(o.angle||0),opacity});
    continue
   }
   const font=families.includes(o.font)?o.font:'Onest',weight=o.weight14||(o.bold?700:400);
@@ -421,10 +421,10 @@ function pagePresetScene13(u,buf,clear,parts){
  const stock=scenes.flatMap((s,j)=>half(s.stock,j,gutter(u),page.w/page.h));
  const readReport=scenes.flatMap((s,j)=>s.readReport?.filter(r=>(r.side??0)===j)||[]);
  const pointReport13=scenes.map((s,j)=>(s.pointReport13||nativePoints13(u,s))[j]);
- return {...first,items,stock,readReport,pointReport13}
+ return {...first,items,stock,readReport,pointReport13,readFrames16:scenes.map((s,j)=>s.readFrames16?.[j])}
 }
 function liveScene(u,buf,clear=false){
- return movedScene15(u,composeBeforeMoves15(u,buf,clear))
+ return orderedScene16(u,movedScene15(u,composeBeforeMoves15(u,buf,clear)))
 }
 function composeBeforeMoves15(u,buf,clear){
  const parts=spreadParts(u);
@@ -457,7 +457,7 @@ function baseLiveScene(u,buf,clear=false){
  if(typeof treePrepare==='function')u=treePrepare(u);
  const s=u.s;
  if(!buf||buf.printReady)return null;
- const active=u.renderSide13!=null||hasMoves15(u)||hasTypePoints13(u)||hasLineTools(u)||layeredRead(s.read)||s.readSides?.some(a=>layeredRead(a?.read))||uniformOn(u)&&!readingOn(s)||pubPartsActive(u)||u.itemPower||u.prev?.some(c=>c.itemPower)||(u.work11?.mount?.length||u.prev?.some(p=>p.work11?.mount?.length))&&nativeMount11(u).length||u.smart||u.alt||u.proType||(u.prev||u.halves)?.some(c=>c.smart||c.alt||c.proType)||graphicMask(s)||s.hideAccents||hasSourceEdits(u)||s.keep||s.noDup||s.variant||s.power&&(reflowId(s)===12||s.flow!=='warp'&&!readingOn(s)&&reflowId(s))||usesFrames(s)||u.prev?.some(c=>c.s.keep||c.s.noDup||c.s.variant||usesFrames(c.s));
+ const active=u.renderSide13!=null||hasLayerMoves16(u)||hasMoves15(u)||hasTypePoints13(u)||hasLineTools(u)||layeredRead(s.read)||s.readSides?.some(a=>layeredRead(a?.read))||uniformOn(u)&&!readingOn(s)||pubPartsActive(u)||u.itemPower||u.prev?.some(c=>c.itemPower)||(u.work11?.mount?.length||u.prev?.some(p=>p.work11?.mount?.length))&&nativeMount11(u).length||u.smart||u.alt||u.proType||(u.prev||u.halves)?.some(c=>c.smart||c.alt||c.proType)||graphicMask(s)||s.hideAccents||hasSourceEdits(u)||s.keep||s.noDup||s.variant||s.power&&(reflowId(s)===12||s.flow!=='warp'&&!readingOn(s)&&reflowId(s))||usesFrames(s)||u.prev?.some(c=>c.s.keep||c.s.noDup||c.s.variant||usesFrames(c.s));
  if(!active||!buf.input?.lines?.length&&!buf.input?.images?.some(p=>p.bitmap))return null;
  if(u.story?.some(t=>typeof t==='string')||u.prev?.some(l=>l.story?.some(t=>typeof t==='string')))return null;
  const page=baseSize(u),size=dimensions(u);

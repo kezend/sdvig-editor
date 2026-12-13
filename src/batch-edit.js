@@ -106,7 +106,7 @@ function batchEdits(headings=false){
    const child=parts[job.side];
    if(!child.local&&eff(root.s)&&!eff(child.s)){
     const own=child.s;child.s=clone(root.s);
-    for(const key of ['swaps','protectPhotos','variant','shapeMode'])if(own[key]!=null)child.s[key]=clone(own[key]);
+    for(const key of ['swaps','protectPhotos','variant','shapeMode','typeRoll16'])if(own[key]!=null)child.s[key]=clone(own[key]);
     child.s.size=null;child.s.paper='white';child.s.ink=''
    }
    Object.assign(child.s,values);child.local=true

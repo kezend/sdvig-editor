@@ -16,7 +16,7 @@ function pageStyle(u,j){
  return sideVisible(u,leaf)?leaf.s:u.s
 }
 function hasPersonalDesign(u){
- return !!(uniformOn(u)||hasTypePoints13(u)||hasDirect14(u)||hasMoves15(u)||u.itemPower||u.pageColors||u.prev?.some(c=>c.itemPower||c.pageColors))
+ return !!(uniformOn(u)||hasTypePoints13(u)||hasDirect14(u)||hasMoves15(u)||hasLayerMoves16(u)||u.itemPower||u.pageColors||u.prev?.some(c=>c.itemPower||c.pageColors))
 }
 function readPersonalDesign(u,x){
  readMoves15(u,x);

@@ -33,7 +33,7 @@ function mountLive(scene){
  for(const q of scene.items){
   if(q.background||q.opacity===0)continue;
   const x=q.x*W,y=q.y*H,width=q.w*W,height=q.h*H,fill=q.color||'#171718';
-  const meta={'data-unit':q.uid,opacity:q.opacity??1};
+  const meta={'data-unit':q.layerId16||q.uid,opacity:q.opacity??1};
   let g=group;
   if(q.clip){
    const key=q.clip.join(',');

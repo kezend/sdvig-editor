@@ -115,6 +115,7 @@ function renderProps(){
   props.innerHTML='<p>Элемент закреплён. Его положение и оформление сохраняются при смене пресета.</p><button class="soft" id="unpinObject">'+lockGlyph(true)+'Снять защиту</button>';
   click('#unpinObject',()=>togglePin(current(),{obj:o}));return
  }
+ layerButtons16(o);
  if(o?.scope15){movePanel15(o,props);return}
  if(o?.rows12){renderRowPanel12(o,props);return}
  if(o?.art11){artPanel11(o);return}
@@ -259,7 +260,7 @@ function renderProps(){
  }
  click('#removeObj',()=>{if(o.source)changeElement(a=>a.hide=!a.hide,true);else del()});
  click('#copyObj',()=>{
-  let n=clone(o);delete n.lockId;delete n.lineSet;delete n.lineOrder;delete n.lineView;n.x=clamp(n.x+.038,-.9*n.w,.93);n.y=clamp(n.y+.046,-.9*n.h,.93);n.erase='none';n.hide=false;
+  let n=clone(o);delete n.layerId16;delete n.lockId;delete n.lineSet;delete n.lineOrder;delete n.lineView;n.x=clamp(n.x+.038,-.9*n.w,.93);n.y=clamp(n.y+.046,-.9*n.h,.93);n.erase='none';n.hide=false;
   record();
   if(o.freeLine||!o.liveId&&o.lockId){
    const style=current().typeBands?.[o.liveId||o.lockId]||current().typeBands?.[pinKey(o.liveId)];

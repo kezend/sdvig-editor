@@ -107,7 +107,7 @@ function inspectAt11(x,y,uid,down=false,band=false){
  if(fresh)activateObjects(true,true);
  if(!objectMode)return;
  inspectorState11.inline=true;
- let o=uid&&objects().find(a=>!a.hide&&(a.liveId||a.lockId)===uid);
+ let o=uid&&objects().find(a=>!a.hide&&(a.layerId16||a.liveId||a.lockId)===uid);
  const row=uid&&targets.find(t=>t.liveId===uid);
  if(!o&&row)o=elementOf(row);
  if(!o){

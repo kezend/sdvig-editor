@@ -31,14 +31,14 @@ function validateReading(a,s){
   if(parts.some(Boolean))a.readSides=parts
  }
 }
-function readLiveBlocks(u,buf,scene){
+function readLiveBlocks(u,buf,scene,simple=new Set()){
  const groups=new Map(),frozen=new Set();
  const raw=buf.input.lines,part=partKey(u.part);
  for(const q of scene.items){
   if(q.type!=='text'||!q.uid?.includes('@text.')||q.role==='accent')continue;
   const key=pinKey(q.uid);
   if(q.locked||q.manual||q.pinned||q.bookFurniture||q.timelineAnchor||q.generated||q.gaps||
-     isPinnedUid(u,q.uid)||q.role==='folio'||q.role==='head'&&q.px>.029||
+     isPinnedUid(u,q.uid)||q.role==='folio'||q.role==='head'&&q.px>.029&&!simple.has(q.side??0)||
      q.sourceFolio&&/^[0-9IVX.\s–-]{1,8}$/u.test(q.text.trim())){
    frozen.add(key);continue
   }
@@ -182,10 +182,13 @@ function readComposition(blocks,s,W,H,j,requested){
 function readPosition(plan,kind,W,H,j,center,obstacles){
  const {width,h}=plan;
  const band=kind==='ribbon',outer=kind==='margin',cut=kind==='cut';
- const dx=.044*W,dy=.045*H,travelX=Math.max(0,W-2*dx-width),travelY=Math.max(0,.927*H-h-dy);
+ const draw=plan.draw;
+ const dx=draw?.036*W:.044*W,dy=draw?.035*H:.045*H;
+ const travelX=Math.max(0,W-2*dx-width),travelY=Math.max(0,(draw?.944:.927)*H-h-dy);
  const x0=outer?dx+travelX*j:band?(W-width)/2:cut?center.x-width/2:dx+travelX*(j?.33:.67);
  const y0=band?dy+travelY*.93:outer?dy+travelY*(j?.24:.74):cut?center.y-h/2:dy+travelY*(j?.73:.27);
- const left=clamp(x0,dx,dx+travelX),top=clamp(y0,dy,dy+travelY);
+ const left=draw?dx+travelX*(outer?(j?1-draw.x*.12:draw.x*.12):draw.x):clamp(x0,dx,dx+travelX);
+ const top=draw?dy+travelY*(band?.06+.88*draw.y:draw.y):clamp(y0,dy,dy+travelY);
  const xs=[left],ys=[top];
  for(let k=0;k<=10;k++){
   if(!band)xs.push(dx+travelX*(outer?(j?1-k*.014:k*.014):k*.1));
@@ -199,7 +202,8 @@ function readPosition(plan,kind,W,H,j,center,obstacles){
  let best=Infinity,result={left,top};
  for(const x of new Set(xs))for(const y of new Set(ys)){
   let score=(cut?2.6:1.55)*Math.abs(x-left)/W+(cut?1.7:band?.55:.82)*Math.abs(y-top)/H;
-  if(band)score+=Math.min(y-dy,dy+travelY-y)/H;
+  if(draw)score+=draw.strength*(7*Math.abs(x-left)/W+5*Math.abs(y-top)/H);
+  else if(band)score+=Math.min(y-dy,dy+travelY-y)/H;
   for(const b of obstacles){
    const area=overlap(x-5,x+width+5,b.x,b.x+b.w)*overlap(y-5,y+h+5,b.y,b.y+b.h);
    if(area)score+=area*b.rank/Math.max(1,Math.min(b.w*b.h,width*h));
@@ -212,24 +216,37 @@ function readPosition(plan,kind,W,H,j,center,obstacles){
 function readingScene(u,buf,scene){
  if(!scene||!scene.stock||!buf?.input||u.special)return scene;
  const sides=u.spread?[0,1]:[0],styles=sides.map(j=>readingStyle(u,j));
- if(!styles.some(s=>s.power&&layeredRead(s.read)))return scene;
- const blocks=readLiveBlocks(u,buf,scene);
+ const draws=styles.map((s,j)=>textRoll16(u,j,s));
+ if(!styles.some((s,j)=>s.power&&(layeredRead(s.read)||draws[j])))return scene;
+ const simple=new Set(sides.filter(j=>styles[j].read==='on'&&draws[j]));
+ const blocks=readLiveBlocks(u,buf,scene,simple);
  const page=baseSize(u),[ox,oy,fw,fh]=containBox(page.w,page.h,scene.w,scene.h,u.s.fit==='cover'?'contain':u.s.fit);
- const plans=[],moved=new Set(),labels=[],inserts=[],report=[];
+ const plans=[],moved=new Set(),labels=[],inserts=[],report=[],readFrames16=[];
+ const variant=j=>u.prev?.[j].s.variant??styles[j].variant??0;
  for(const j of sides){
   const s=styles[j];
-  if(!s.power||!layeredRead(s.read)||!blocks[j].length)continue;
+  const draw=draws[j];
+  if(!s.power||!layeredRead(s.read)&&!draw||!blocks[j].length)continue;
   const fold=u.spread?gutter(u):1,offset=ox+(j?fold*fw:0),W=fw*(j?1-fold:fold);
-  const plan=readComposition(blocks[j],s,W,fh,j,s.bodyPt||13);
+  const compose=pt=>draw?rollComposition16(blocks[j],s,W,fh,j,pt,draw):readComposition(blocks[j],s,W,fh,j,pt);
+  const plan=compose(s.bodyPt||13);
   if(!plan)continue;
-  plans.push({plan,s,W,j,offset});
+  // A dense right page can determine both the size and entry point on
+  // the left. When only one side rolls, preserve the other side's frame.
+  const other=u.prev?.[1-j]?.s,f=other?.typeRoll16?.facing;
+  const kept=f&&other.variant===other.typeRoll16.key&&f.key===variant(j)&&
+   f.mode===s.read&&f.lead===s.lead&&f.bodyPt===s.bodyPt&&f.W===W&&f.H===fh?f:null;
+  plans.push({plan,s,W,j,offset,compose,kept});
   for(const b of blocks[j])moved.add(b.key)
  }
  if(!plans.length)return scene;
  const [a,b]=plans;
- if(b&&u.s.syncSize!==false&&a.s.read===b.s.read&&a.s.bodyPt===b.s.bodyPt){
+ const match=(p,pt)=>{if(p.plan.pt>pt)p.plan=p.compose(pt)||p.plan};
+ if(plans.some(p=>p.kept)){
+  for(const p of plans)if(p.kept&&!p.plan.draw?.fixed)match(p,p.kept.pt)
+ }else if(b&&!a.plan.draw?.fixed&&!b.plan.draw?.fixed&&u.s.syncSize!==false&&a.s.read===b.s.read&&a.s.bodyPt===b.s.bodyPt){
   const pt=Math.min(a.plan.pt,b.plan.pt);
-  for(const p of plans)if(p.plan.pt>pt)p.plan=readComposition(blocks[p.j],p.s,p.W,fh,p.j,pt)||p.plan
+  for(const p of plans)match(p,pt)
  }
  const keep=q=>{
   // Remove the old, now empty knockouts only on the newly typeset leaf.
@@ -237,8 +254,8 @@ function readingScene(u,buf,scene){
   return !q.uid||!moved.has(pinKey(q.uid))
  };
  const base=scene.items.filter(keep);
- for(const {plan,s,W,j,offset} of plans){
-  const kind=s.read,band=kind==='ribbon',H=fh;
+ for(const {plan,s,W,j,offset,kept} of plans){
+  const kind=s.read,band=kind==='ribbon',H=fh,plain=plan.draw?.plain;
   const center={x:0,y:0},obstacles=[];
   let n=0;
   for(const block of blocks[j])for(const q of block.rows){
@@ -255,7 +272,8 @@ function readingScene(u,buf,scene){
    if(x>=W||x+w<=0||!w||!h)continue;
    obstacles.push({x,y,w,h,rank:rank*(q.opacity??1)})
   }
-  const {left,top}=readPosition(plan,kind,W,H,j,center,obstacles);
+  const {left,top}=kept&&kept.left+plan.width<=W&&kept.top+plan.h<=H?kept:readPosition(plan,kind,W,H,j,center,obstacles);
+  readFrames16[j]={pt:plan.pt,mode:s.read,lead:s.lead,bodyPt:s.bodyPt,key:variant(j),left,top,W,H};
   const paper=pageColor(u,j)||livePaper(s),black='#101012',white='#ffffff';
   // The white reveal still carries a trace of the original plate. On
   // coloured paper, use solid ink so contrast stays independent of the art.
@@ -277,19 +295,20 @@ function readingScene(u,buf,scene){
   for(const r of plan.rows){
    const d=r.block,q=d.rows[Math.min(r.i,d.rows.length-1)];
    const x=left+r.x,y=top+r.y+(r.h-r.size)*.45;
-   const color=!band&&contrast(q.color)>=(opacity===1?5:7)?q.color:ink;
+   const color=plain?q.color:!band&&contrast(q.color)>=(opacity===1?5:7)?q.color:ink;
    const line=layoutTextLine(r.text,{font:d.family,weight:d.weight,color,size:r.size,tracking:0},scene,
     (offset+x)/scene.w,(oy+y)/scene.h,plan.col/scene.w,true,d.measure);
    const row={...q,...line,uid:d.key+r.i,rowNo:r.i,frameNo:r.col,colX:line.frameX,colW:line.frameW,
-    readForm:kind,printLeading:plan.lead*100,clip,angle:0,opacity:1,stroke:0};
+    readForm:plain?undefined:kind,printLeading:plan.lead*100,clip,angle:0,opacity:1,stroke:0};
    delete row.gaps;
-   if(!band){
+   if(!band&&!plain){
     const width=kind==='margin'?plan.col:line.w*scene.w;
     const before=!r.i||!r.y?vpad*.6:.035,after=r.last?vpad*.6:.035;
     mask(x-pad,top+r.y-before,width+pad*2,r.h+before+after,[row.uid])
    }
    labels.push(row);areas.push({x:line.x,y:line.y,w:line.w,h:line.h})
   }
+  if(plain)continue;
   const sizes=plan.rows.map(r=>r.size);
   report.push({side:u.spread?j:null,pt:plan.pt,minPt:Math.min(...sizes),mode:kind,areas,
    words:blocks[j].reduce((n,d)=>n+d.words.length,0),lines:plan.rows.length,override:!!u.s.readSides?.[j]})
@@ -297,7 +316,7 @@ function readingScene(u,buf,scene){
  // Text and its knockouts are vector objects. Convert live coordinates
  // back to source space for click targets, editable layers and pinning.
  const toSource=q=>livePlace(q,-ox/fw,-oy/fh,scene.w/fw,scene.h/fh);
- return {...scene,items:[...base,...inserts,...labels],stock:[...scene.stock.filter(keep),...inserts.map(toSource),...labels.map(toSource)],readReport:report}
+ return {...scene,items:[...base,...inserts,...labels],stock:[...scene.stock.filter(keep),...inserts.map(toSource),...labels.map(toSource)],readReport:report,readFrames16}
 }
 
 // The switch is a view of the same edition. Preserve art, custom shapes,

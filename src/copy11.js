@@ -3,7 +3,7 @@
 let clipboard11=null;
 function clearClipboard11(){clipboard11=null}
 const groupsCopy11={
- layout:['edition','style','a','b','mix','method','power','seed','flow','variant','shapeMode','placement','mask','read','readLast','readSides','noPaperBands',...stackKeys,...mapKeys.filter(k=>!['mapDot','mapInk'].includes(k))],
+ layout:['edition','style','a','b','mix','method','power','seed','flow','variant','shapeMode','typeRoll16','placement','mask','read','readLast','readSides','noPaperBands',...stackKeys,...mapKeys.filter(k=>!['mapDot','mapInk'].includes(k))],
  type:[...typeKeys.filter(k=>k!=='headWord'),'headSpace','applyHead','applyBody','bodyPt','lead','glue'],
  colors:['paper','tone','ink','inkBody','inkHead','inkArt','mapDot','mapInk','swaps','show'],
  fx:['v','on','noDup','protectPhotos',...graphicsKeys]

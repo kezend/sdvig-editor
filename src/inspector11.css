@@ -169,3 +169,8 @@
 .movePad15 button:hover{color:var(--p);background:var(--pale)}
 .move15 small{color:var(--muted);line-height:1.45;font-size:12px}
 .move15 p:first-of-type{margin-top:5px;border-top:1px solid var(--line);padding-top:13px}
+#layerOrder16{display:grid;grid-template-columns:minmax(0,1fr) 30px 30px minmax(0,1fr);align-items:center;gap:3px;flex:none;background:#f4f4f6;border-radius:11px;padding:3px;margin:9px 0 5px}
+#layerOrder16 button{display:flex;justify-content:center;align-items:center;gap:5px;font-size:12px;letter-spacing:-.015em;min-height:30px;min-width:0;border-radius:8px;padding:0;background:transparent;color:#35343b;white-space:nowrap}
+#layerOrder16 button:hover,#layerOrder16 button:focus-visible{color:var(--accent,#6043ec);background:white;box-shadow:0 1px 4px #14102412}
+#layerOrder16 button:active{background:#e9e4ff}
+#layerOrder16 kbd{font:600 12px ui-monospace,monospace;color:#746e86}

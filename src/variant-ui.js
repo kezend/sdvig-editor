@@ -2,7 +2,7 @@
 // shared spread; zero means this side has explicitly returned to its preset.
 function classicSettings(s){
  if(s.variant==null)return s;
- const copy={...s};delete copy.variant;delete copy.shapeMode;return copy
+ const copy={...s};delete copy.variant;delete copy.shapeMode;delete copy.typeRoll16;return copy
 }
 function clearTreeSelection(u){
  if(!u)return;
@@ -11,8 +11,8 @@ function clearTreeSelection(u){
 }
 function clearPresetVariation(u){
  clearTreeSelection(u);
- delete u.s.variant;delete u.s.shapeMode;
- for(const c of spreadParts(u)||[]){clearTreeSelection(c);delete c.s.variant;delete c.s.shapeMode}
+ delete u.s.variant;delete u.s.shapeMode;delete u.s.typeRoll16;
+ for(const c of spreadParts(u)||[]){clearTreeSelection(c);delete c.s.variant;delete c.s.typeRoll16;delete c.s.shapeMode}
 }
 function hasLayoutVariant(u,side){
  if(!u.prev)return !!u.s.variant;
@@ -36,7 +36,7 @@ function restoreLayouts(jobs){
    const c=u.prev[side];
    if(!sideVisible(u,c)&&u.s.variant)c.s.variant=0;
    else delete c.s.variant;
-   delete c.s.shapeMode;
+   delete c.s.typeRoll16;delete c.s.shapeMode;
    if(!hasLayoutVariant(u))clearPresetVariation(u)
   }else clearPresetVariation(u)
  }
@@ -78,7 +78,7 @@ function syncShuffleScope(u){
  $('#restoreLayout').hidden=!u||!hasLayoutVariant(u,focusSide);
  btn.classList.toggle('wideAction',wide);
  btn.querySelector('span').textContent=wide?'Рандом всего листа':'Рандом';
- btn.title=wide?'Одна страница PDF. Для раздельной вёрстки разрежь лист в меню «Развороты».':'Изменить композицию при той же смелости · Shift + R'
+ btn.title=wide?'Одна страница PDF. Для раздельной вёрстки разрежь лист в меню «Развороты».':'Перестроить текст и графику с той же смелостью · Shift + R'
 }
 function shuffleCardButton(i,u){
  const target=u.spread?'разворот':'страницу';
@@ -135,6 +135,8 @@ function shuffleLayouts(jobs,extra=false){
  for(const {u,i,side} of jobs){
   const children=u.prev,partial=side===0||side===1;
   const inherited=[],independent=[];
+  const facing=partial&&children&&view==='edit'&&u===current()&&buffer?
+   liveScene(u,buffer)?.readFrames16?.[1-side]:undefined;
   if(children){
    children.forEach((child,j)=>{
     if(partial&&j!==side)return;
@@ -144,7 +146,7 @@ function shuffleLayouts(jobs,extra=false){
   }
   const assign=(source,targets,count)=>{
    if(!source.power){frozen+=count;return}
-   draws.push({source,targets});affected.add(i);turned+=count
+   draws.push({source,targets,u,facing});affected.add(i);turned+=count
   };
   if(!children)assign(u.s,[u.s],1);
   else{
@@ -168,7 +170,7 @@ function shuffleLayouts(jobs,extra=false){
   }
  }
  let last=0;
- for(const {source,targets} of draws){
+ for(const {source,targets,u,facing} of draws){
   // A fresh batch visits all the grids before repeating. Re-rolling an
   // individual page also steps away from its current grid.
   const old=targets[0].variant??source.variant;
@@ -179,7 +181,8 @@ function shuffleLayouts(jobs,extra=false){
   let key=native?nextFaultSheet(old,last,!!old&&prior.shapeMode!==mode):nextLayoutVariant(old||last);
   if(!native&&last&&(key-1)%bookPatterns.length===(last-1)%bookPatterns.length)key=nextLayoutVariant(key);
   last=key;
-  for(const s of targets){s.variant=key;s.shapeMode=mode}
+  const points=[0,1].map(j=>pagePoint(u,j));
+  for(const s of targets){s.variant=key;s.shapeMode=mode;s.typeRoll16={key,points,facing}}
  }
  if(view==='edit'){
   // Avoid noteStyle resetting the independent half of a spread.

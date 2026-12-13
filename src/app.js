@@ -729,6 +729,15 @@ function validatedState(s){
  if(!s||typeof s!=='object')throw Error('Не удалось прочитать параметры');
  for(let key of ['a','b','mix','seed','power','show','back','style'])if(Number.isFinite(s[key]))a[key]=s[key];
  if(Number.isInteger(s.variant)&&s.variant>=0&&(s.variant<=0x7fffffff||nativeFaultRoll(s)&&faultSheetKey(s.variant)))a.variant=s.variant;
+ if(a.variant&&s.typeRoll16?.key===a.variant&&Array.isArray(s.typeRoll16.points)){
+  const points=[0,1].map(j=>Number.isFinite(s.typeRoll16.points[j])?clamp(s.typeRoll16.points[j],1,96):null);
+  const f=s.typeRoll16.facing;
+  let facing;
+  if(f&&typeof f.mode==='string'&&[f.pt,f.lead,f.bodyPt,f.key,f.left,f.top,f.W,f.H].every(Number.isFinite)&&
+   f.pt>0&&f.pt<=96&&f.left>=0&&f.top>=0&&f.left<f.W&&f.top<f.H)
+   facing={pt:f.pt,mode:f.mode,lead:f.lead,bodyPt:f.bodyPt,key:f.key,left:f.left,top:f.top,W:f.W,H:f.H};
+  a.typeRoll16={key:a.variant,points,facing}
+ }
  for(let k in PARAMS)if(Number.isFinite(s.v?.[k])){a.v[k]=clamp(s.v[k],-100,100);a.on[k]=!!s.on?.[k]}
  for(let [key,allowed] of [['paper',['white','cream','color','vellum']],['fit',['contain','cover','stretch']],['method',['move','cut','fade','seam']],['read',['auto','on','off']],['placement',['auto','outside','center','two','below']]])if(allowed.includes(s[key]))a[key]=s[key];
  for(let key of ['tone','ink'])if(/^#[a-f0-9]{6}$/i.test(s[key]))a[key]=s[key];
@@ -815,6 +824,7 @@ async function loadFiles(files,add,isDemo,project){
     if(!state.editableType&&!x.story?.some(t=>typeof t==='string'))u.s.keep=true;
     if(Array.isArray(x.objects))u.objects=x.objects.map(o=>{
      if(!o||!['text','image'].includes(o.kind)||![o.x,o.y,o.w,o.h,o.alpha,o.angle,o.size,o.leading,o.gray,o.contrast,o.grain,o.panX,o.panY,o.crop,o.tracking].every(Number.isFinite)||Math.max(o.w,o.h)>10||o.w<=0||o.h<=0)throw Error('Ошибка элемента');
+     if(typeof o.layerId16!=="string"||!/^manual@\d+-\d+$/.test(o.layerId16))delete o.layerId16;
      if(o.home15!==0&&o.home15!==1)delete o.home15;
      if(!Number.isFinite(o.weight14)||o.weight14<1||o.weight14>1000)delete o.weight14;
      if(o.asset&&!newAssets[o.asset])throw Error('Нет фото');
@@ -833,7 +843,7 @@ async function loadFiles(files,add,isDemo,project){
      if(!Array.isArray(x.prev)||x.prev.length!==2)throw Error('Ожидаются две страницы');
      u.right=part(x.right);u.prev=x.prev.map(el=>unit(el,depth+1))
     }else if(x.halves?.length===2)u.halves=x.halves.map(el=>unit(el,depth+1))
-    readPersonalDesign(u,x);readLineTools12(u,x);
+    readPersonalDesign(u,x);readLineTools12(u,x);readLayerMoves16(u,x);
     if(typeof readLocks==='function')readLocks(u,x);
     if(x.timeline&&typeof readTimeline==='function')u.timeline=readTimeline(x.timeline);
 
@@ -883,6 +893,7 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();if(!e.repeat)(e.shiftKey?splitSelection12:joinSelection12)();return
  }
  if(modal.open||!units.length||e.target.matches('input:not([type=range]),textarea,select'))return;
+ if(layerShortcut16(e))return;
  const mac=e.metaKey||e.ctrlKey;
  if(mac&&e.code==='KeyA'&&objectMode&&selection?.kind==='text'&&!isUnitLocked(current())){
   e.preventDefault();selectMove15(current().spread?'both':'left',selection);return
