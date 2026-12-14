@@ -243,10 +243,10 @@ click('#random',()=>{
 
 function updateMeta(){
  const u=current(),{w,h}=dimensions(u),f=pubLabel(u);
- $('#layout span').textContent='Развороты';
+ $('#layout span').textContent='Страницы и развороты';
  $('#paper span').textContent=(u.s.paper==='vellum'?'Калька · ':'Бумага · ')+mm(w).toFixed(1).replace('.0','')+' × '+mm(h).toFixed(1).replace('.0','')+' мм';
  syncPaperDot(u);syncUniformBody(u);
- $('#paper').title='Формат и бумага';$('#name').textContent=(demo&&!u.special&&!created18(u)?'Демо':f.replace(/\.pdf$/i,''))+' · '+leafLabel(index)+' / '+num(pubIndex().faces.length);$('#name').title=f;
+ $('#paper').title='Формат и бумага';$('#name').textContent=(demo&&!u.special&&!created18(u)?'Демо':f.replace(/\.pdf$/i,''))+' · '+leafLabel(index)+' / '+num(pubIndex().faces.length);$('#name').title=f;$('#pageIndex20').textContent=leafLabel(index)+' / '+num(pubIndex().faces.length);
  $('#prev').disabled=stepIndex(-1)===index;$('#next').disabled=stepIndex(1)===index;
  if(typeof pressGuides==='function')pressGuides();if(typeof syncLocks==='function')syncLocks();
  $('#qty').textContent=pubIndex().faces.length;$('#nSaved').textContent=saved.length;syncWorkspace11(true)
@@ -278,8 +278,10 @@ function requestPaint(moving=false){
   if(!buffer||view!=='edit')return;
   try{
    const preview=moving&&!objectMode&&!compare&&zoom<=1.4?fastBuffer(buffer):buffer;
+   const wasFitted=!!buffer.edgeTargets20?.size;
    material(preview,current(),preview.edge,sheet);
-   if(preview!==buffer){buffer.readReport=preview.readReport;buffer.pointReport13=preview.pointReport13;buffer.photoReport19=preview.photoReport19}
+   if(objectMode&&selection?.kind==='text'&&(wasFitted||buffer.edgeTargets20?.size))markBox(selection);
+   if(preview!==buffer){buffer.readReport=preview.readReport;buffer.pointReport13=preview.pointReport13;buffer.photoReport19=preview.photoReport19;buffer.edgeReport20=preview.edgeReport20}
    syncReadUI();fit();if(compare)drawCompare();
    if(moving)return;
    syncWorkspace11(false);
@@ -348,12 +350,12 @@ holder.onpointerup=e=>{
   return pickAnotherRow12(start)
  }
  if(objectMode){
-  const word=grab&&!grab.moved?grab.word12:null;
-  objectUp();choosePlateWord12(word);return
+  const band=grab&&!grab.moved&&grab.band12,word=band?grab.word12:null;
+  objectUp();choosePlateWord12(word,band);return
  }
  if(e&&drag&&!selMode&&!compare&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4){
   const {start,uid,band,word}=drag;drag=null;
-  if(typeof inspectAt11==='function'){inspectAt11(...start,uid,false,band);choosePlateWord12(word)}
+  if(typeof inspectAt11==='function'){inspectAt11(...start,uid,false,band);choosePlateWord12(word,band)}
   else openTextAt(...start,false,'','block',uid);
   return
  }

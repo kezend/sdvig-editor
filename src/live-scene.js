@@ -94,6 +94,10 @@ function liveApplyEdits(input,objects,page,u){
   if(o.hide)continue;
   const opacity=clamp((o.alpha??100)/100);
   const fields={uid:original.liveId||original.lockId,layerId16:original.layerId16,manual:true,customInk:o.customInk,opacity,x:o.x,y:o.y,w:o.w,h:o.h,angle:o.angle||0};
+  if(u&&hasEdgeFit20(u)&&o.kind==='text'){
+   fields.edgeIndex20=u.objects?.indexOf(original);
+   fields.edgeSide20=o.home15??(u.prev?o.liveSide:null)??+(u.spread&&(o.source||o).x+(o.source||o).w/2>=gutter(u))
+  }
   if(original.paragraph12){fields.join17=original.paragraph12;fields.order17=original.order12}
   if(o.kind==='image'){
    const asset=o.asset&&typeof assets!=='undefined'?assets[o.asset]:source?.sourceBitmap||source?.bitmap;
@@ -111,6 +115,7 @@ function liveApplyEdits(input,objects,page,u){
     Object.assign(moved,personalType(moved,plan,Math.min(1,plan.scale)))
    }
    if(original.paragraph12){moved.join17=original.paragraph12;moved.order17=original.order12}
+   if(fields.edgeSide20!=null){moved.edgeSide20=fields.edgeSide20;moved.edgeIndex20=fields.edgeIndex20}
    add.push({...moved,layerId16:original.layerId16,manual:true,angle:(source.angle||0)+(o.angle||0),opacity});
    continue
   }
@@ -429,7 +434,8 @@ function pagePresetScene13(u,buf,clear,parts){
 }
 function liveScene(u,buf,clear=false){
  const scene=orderedScene16(u,movedScene15(u,composeBeforeMoves15(u,buf,clear)));
- return u.photoFocus&&scene?photoScene19(u,buf,scene,clear):scene
+ const composed=u.photoFocus&&scene?photoScene19(u,buf,scene,clear):scene;
+ return edgeScene20(u,composed)
 }
 function composeBeforeMoves15(u,buf,clear){
  const parts=spreadParts(u);

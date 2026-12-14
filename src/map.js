@@ -164,6 +164,8 @@ function material(buf,u,edge,out,original=false,clear=false){
  if(original)return renderMaterial(buf,u,edge,out,original,clear);
  const scene=liveScene(u,buf,clear);
  buf.photoReport19=scene?.photoReport19;
+ buf.edgeReport20=scene?.edgeReport20;
+ buf.edgeTargets20=scene?.edgeTargets20;
  if(scene){
   buf.readReport=scene.readReport||[];
   if(out&&typeof sheet!=='undefined'&&out===sheet){
@@ -186,9 +188,9 @@ function material(buf,u,edge,out,original=false,clear=false){
   b.freeze=buf.freeze;b.skipStories=buf.skipStories;b.vector=buf.vector;
   if(!buf.freeze)delete b.frozen
  }
- b.pointReport13=null;
+ b.pointReport13=null;b.edgeReport20=null;b.edgeTargets20=null;
  const im=renderMaterial(b,u,edge,out,false,clear);
- if(b!==buf){buf.readReport=b.readReport;buf.pointReport13=b.pointReport13}
+ if(b!==buf){buf.readReport=b.readReport;buf.pointReport13=b.pointReport13;buf.edgeReport20=b.edgeReport20;buf.edgeTargets20=b.edgeTargets20}
  if(typeof pubPaintFallback==='function')pubPaintFallback(u,im,buf);
  return im
 }

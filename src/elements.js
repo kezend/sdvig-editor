@@ -13,8 +13,21 @@ function elementOf(t,existing=true){
  return {kind,x,y,w,h,liveId:t.liveId,liveRole:t.role,liveBlock:t.blockId,liveRow:t.rowNo,liveSide:t.side,source:src,follow:!t.shifted15&&(!existing||!!t.type),anchor:stageAnchor(current().s),
  origin:existing&&t.type?{kind,text:t.text||'',crop:t.crop}:null,alpha:100,angle:0,uw:t.uw,uh:t.uh,baseAngle:t.angle||0,hide:false,erase:'auto',rewrite:!existing,text:t.text||'',color:t.color||'#131313',font:t.font||'sans',bold:!!t.bold,align:'left',size:t.fontSize||h*.87,leading:1.08,tracking:(t.tracking||0)/100,fit:true,contrast:100,gray:t.gray||0,crop:100,panX:0,panY:0,grain:0}
 }
+function edgePick20(a){
+ const fitted=buffer?.edgeTargets20;
+ if(!a||!fitted?.size||a.kind!=='text')return a;
+ if(a.rows12){
+  const rows12=a.rows12.map(edgePick20);
+  return {...a,rows12,...blockEnvelope(rows12)}
+ }
+ const box=fitted.get(objects().indexOf(a));
+ return box?{...a,angle:0,...box}:a
+}
 function hit(x,y){
- const has=a=>rr(x,a.x-.002,a.w+.004)&&rr(y,a.y-.002,a.h+.004);
+ const has=a=>{
+  const b=edgePick20(a);
+  return rr(x,b.x-.002,b.w+.004)&&rr(y,b.y-.002,b.h+.004)
+ };
  const test=a=>objectTool==='pick'||objectTool===a.kind;
  if(selection&&!selection.rows12&&!selection.art11&&!selection.para11&&!selection.hide&&test(selection)&&has(selection))return selection;
  const live=[...objects()].reverse().find(a=>!a.hide&&test(a)&&has(a));if(live)return live;
@@ -22,9 +35,11 @@ function hit(x,y){
  return src?elementOf(src):null
 }
 function markBox(a,hover=false){
+ const original=a;
+ a=edgePick20(a);
  paintRowMarks12(a);mark.classList.toggle('movingGroup15',!!a?.scope15);
  if(!objectMode||!a||a.hide||!buffer){mark.hidden=true;return}
- if(a.itemPower!=null)a=personalObject(a,pageStyle(current(),itemSide(current(),a)).power);
+ if(a===original&&a.itemPower!=null)a=personalObject(a,pageStyle(current(),itemSide(current(),a)).power);
  const src=buffer.input.canvas;
  let [x,y,w,h]=containBox(src.width,src.height,sheet.width,sheet.height,keepSource(st())&&st().fit==='cover'?'contain':st().fit);
  mark.hidden=false;mark.classList.toggle('ipArt11',!!a.art11);mark.classList.toggle('hover',hover);

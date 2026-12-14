@@ -30,7 +30,10 @@ function paintRowMarks12(o){
  }
 }
 function rowUnder12(x,y,uid){
- const inside=r=>rr(x,r.x-.001,r.w+.002)&&rr(y,r.y-.001,r.h+.002);
+ const inside=row=>{
+  const r=edgePick20(row);
+  return rr(x,r.x-.001,r.w+.002)&&rr(y,r.y-.001,r.h+.002)
+ };
  const obj=objects().slice().reverse().find(r=>r.kind==='text'&&!r.hide&&(uid?rowUid12(r)===uid:inside(r)));
  if(obj)return obj;
  const t=targets.find(t=>t.type==='text'&&(uid?t.liveId===uid:inside(t)));

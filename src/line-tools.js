@@ -323,6 +323,7 @@ function textPanel12(o,root,before){
   $('#joinLines12').onclick=joinSelection12
  }
  titleControls17(area,o);
+ const plateLabel=foldPlate20(area);
  const buttons=area.querySelectorAll('[data-band-mode]');
  const reset=$('#resetBand12');
  const wordMenu=$('#bandWord12');
@@ -338,6 +339,7 @@ function textPanel12(o,root,before){
  });
  let last=null;
  function update(){
+  plateLabel.textContent=({word:'По словам',line:'По строкам',off:'Нет',fill:'Цвет',auto:auto?'Из макета':'Нет'})[style.mode];
   for(const btn of buttons){
    const yes=btn.dataset.bandMode===style.mode;
    btn.classList.toggle('chosen',yes);btn.setAttribute('aria-pressed',String(yes))

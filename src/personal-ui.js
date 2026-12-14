@@ -218,7 +218,7 @@ function pointHint13(u,sides){
 function syncUniformBody(u){
  const btn=$('#uniformBody'),field=$('#uniformPt13');
  if(!btn||!u)return;
- syncLeadingUI17(u);
+ syncLeadingUI17(u);syncEdge20(u);
  const sides=uniformSides(u),on=sides.filter(j=>uniformMode(u,j)).length;
  const active=sides.length===2?sides.every(j=>uniformMode(u,j)==='spread'):!!on;
  const mixed=!active&&!!on;
@@ -374,7 +374,7 @@ function updateLeading17(pct,remember=true){
  if(remember)record();
  applyPageLead17(u,null,pct);
  delete buffer.frozen;
- syncLeadingUI17(u);requestPaint();
+ syncLeadingUI17(u);syncEdge20(u);requestPaint();
  if(objectMode){
   const o=selection;
   cancelAnimationFrame(inspectorState11.paint);

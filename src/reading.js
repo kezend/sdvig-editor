@@ -349,6 +349,11 @@ function placeStories(buf,u,g,W,H){
    row.x+=pts(x);row.y+=pts(y)
   }
  }
+ if(typeof hasEdgeFit20==='function'&&hasEdgeFit20(u)){
+  buf.edgeReport20??=edgeReport20();
+  edgeStories20(u,layouts,ptW,ptH,buf.edgeReport20);
+  for(const [j,l] of layouts.entries())if(l.plan&&edgeFit20(u,j))buf.pointReport13[j].overflow=false
+ }
  // Sample the actual artwork to catch intrusions caused by an extreme type
  // setting, a photo, a mix or a custom page ratio without whitening clean grain.
  const z=Math.min(1,1080/Math.max(W,H)),test=canvas(W*z,H*z),probe=test.getContext('2d');

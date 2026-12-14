@@ -164,7 +164,7 @@ function renderParagraph11(o){
   field('ipColor11','Цвет текста','<input id="ipColor11" type="color" value="'+(/^#[0-9a-f]{6}$/i.test(spec.color)?spec.color:'#171719')+'">')+'</div>'+
   '<button class="soft" id="ipLayout11">'+icon('grid',16)+'Композиции абзаца</button>'+
   '<button class="link" id="ipUndo11">Сбросить правки абзаца</button>';
- textPanel12(o,props,$('#ipCopy11'));textStyles14(o,props);movePanel15(o,props);
+ textPanel12(o,props,$('#ipCopy11'));textStyles14(o,props);movePanel15(o,props);orderParagraph20(props);
  const input=$('#ipCopy11');input.value=copy;
  if(isTitle){
   const controls=props.querySelector('.titleActions17');

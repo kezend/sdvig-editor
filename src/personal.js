@@ -20,6 +20,9 @@ function hasPersonalDesign(u){
 }
 function readPersonalDesign(u,x){
  readLeading17(u,x);
+ if(Array.isArray(x.edgeFit20))for(const j of u.spread?[0,1]:[0]){
+  if(x.edgeFit20[j]===true)setEdgeFit20(u,j,true)
+ }
  if(x.photoFocus&&typeof x.photoFocus==='object')u.photoFocus=photoSettings19(x.photoFocus);
  for(const [id,text] of Object.entries(x.titleLines17||{}).slice(0,10000)){
   if(/^\d{1,6}$/.test(id)&&typeof text==='string')setTitle17(u,+id,text.slice(0,20000))
@@ -432,7 +435,8 @@ function uniformScene(u,scene){
    if(local&&local.order>order){pt=local.pt;order=local.order}
    if(run?.style.pt&&run.order>order)pt=run.style.pt;
    if(screen&&q.readForm&&pagePt)layout.set(j,pagePt);
-   return run?styledRun14(q,run,pt?pt/H:q.px,aspect):pt?sizeRun13(q,pt/H,aspect):q
+   const sized=run?styledRun14(q,run,pt?pt/H:q.px,aspect):pt?sizeRun13(q,pt/H,aspect):q;
+   return sized!==q&&hasEdgeFit20(u)?{...sized,edgeSide20:j}:sized
   });
   const sized=applyLeading17(u,scaled,fold,aspect);
   for(const [i,r] of sized.entries()){

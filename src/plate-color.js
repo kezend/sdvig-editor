@@ -43,7 +43,11 @@ function bindPlatePicker12(id,hexId,change,end){
  show(value);
  return show
 }
-function choosePlateWord12(word){
+function choosePlateWord12(word,band){
+ if(band&&$('#plateFields20')){
+  const wrap=$('#plateFields20');
+  wrap.open=true;wrap.scrollIntoView?.({block:'nearest'})
+ }
  const menu=$('#bandWord12');
  if(word==null||!menu||menu.hidden||!menu.querySelector('option[value="'+word+'"]'))return;
  menu.value=word;menu.onchange()

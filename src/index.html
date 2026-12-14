@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Сдвиг 12.19 — генератор книжных разворотов</title>
+<title>Сдвиг 12.20 — генератор книжных разворотов</title>
 <style>
 @font-face{font-family:Onest;src:url(data:font/ttf;base64,{{REG}});font-weight:400}
 @font-face{font-family:Onest;src:url(data:font/ttf;base64,{{MED}});font-weight:500}
@@ -13,9 +13,9 @@
 <body>
 <header class="panel">
  <div class="flex">
- <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor"><path d="M10 2h21v5H10zM7 8h21v5H7zM3 14h21v5H3zM0 20h21v5H0zM9 26h14v4H9z"/></svg>Сдвиг<button class="buildID" type="button" id="help11" title="Как работать в Сдвиге · ?" aria-label="Как работать в Сдвиге">12.19  ?</button></div>
+ <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor"><path d="M10 2h21v5H10zM7 8h21v5H7zM3 14h21v5H3zM0 20h21v5H0zM9 26h14v4H9z"/></svg>Сдвиг<button class="buildID" type="button" id="help11" title="Как работать в Сдвиге · ?" aria-label="Как работать в Сдвиге">12.20  ?</button></div>
  <i class="sep"></i>
- <button id="open" class="soft" title="Открыть один или несколько PDF либо проект"><i data-i="open"></i><span>Открыть PDF</span></button>
+ <button id="open" class="soft" aria-label="Открыть PDF" title="Открыть один или несколько PDF либо проект"><i data-i="open"></i><span>Открыть PDF</span></button>
  <button type="button" title="Книга и новые инструменты" id="pubOpen" class="soft"><i data-i="library"></i><span>Книга</span><i data-i="chev"></i></button>
  <input id="files" type="file" accept=".pdf,.sdvig,application/pdf" multiple hidden>
  </div>
@@ -29,9 +29,9 @@
  <button class="icon" id="redo" title="Вернуть ⇧⌘Z" disabled><i data-i="redo"></i></button>
  <i class="sep"></i>
  <button class="icon" id="saveFile" title="Сохранить проект с исходными PDF и настройками ⌘S"><i data-i="save"></i></button>
- <button type="button" class="soft" id="squeeze" title="Сжать PDF"><i data-i="compress"></i><span>Сжать PDF</span></button>
+ <button type="button" class="soft" id="squeeze" aria-label="Сжать PDF" title="Сжать PDF"><i data-i="compress"></i><span>Сжать PDF</span></button>
  <button id="pressOpen" class="soft" title="Подготовка к печати" aria-label="Подготовка к печати"><i data-i="printer"></i><span>В печать</span></button>
- <button id="export" class="dark"><i data-i="down"></i><span>Экспорт</span></button>
+ <button id="export" class="dark" aria-label="Экспорт"><i data-i="down"></i><span>Экспорт</span></button>
  </div>
 </header>
 <main>
@@ -42,31 +42,41 @@
   <div id="list" class="scroll"></div>
  </aside>
  <section id="workspace">
-  <div id="meta">
-   <div class="flex modes"><button id="layout"><i data-i="book"></i><span>Разворот</span><i data-i="chev"></i></button>
-   <button id="multiEdit" title="Заголовки, шрифты и фон на нескольких страницах"><i data-i="layers"></i><span>Правки</span></button>
-   <button type="button" id="pageBg" title="Фон страницы"><i id="paperDot"></i>Фон</button>
+  <div id="meta" class="panel" role="group" aria-label="Настройки страницы">
+   <div class="drop20">
+    <button id="pageMenu20" type="button" aria-controls="pageTools20" aria-expanded="false" title="Страница, бумага и нумерация" aria-label="Страница"><i data-i="paper"></i><span>Страница</span><i data-i="chev"></i></button>
+    <div id="pageTools20" class="fly20" role="group" aria-label="Страница" hidden>
+     <div id="name"></div>
+     <button id="layout"><i data-i="book"></i><span>Страницы и развороты</span></button>
+     <button type="button" id="pageBg" title="Фон страницы"><i id="paperDot"></i>Фон страницы</button>
+     <button id="paper" title="Формат и бумага"><i data-i="paper"></i><span>Формат и бумага</span></button>
+     <button type="button" id="pageNumbers" title="Номера страниц во всей книге" aria-label="Номера страниц"><b>№</b><span>Номера страниц</span></button>
+     <button id="multiEdit" title="Заголовки, шрифты и фон на нескольких страницах"><i data-i="layers"></i><span>Правки нескольких страниц</span></button>
+     <button class="link" id="inherit" hidden>Вернуть общий эффект</button>
+     <label class="checks" title="Применить ко всем незаблокированным страницам книги"><input id="edgeAll20" type="checkbox">Без обрезки во всей книге</label>
+    </div>
+   </div>
+   <div id="scopeRow" hidden><div id="sideSwitch" role="group" aria-label="Применить к" class="switch">
+    <button data-side="0">Левая</button><button data-side="both" aria-label="Весь разворот">Разворот</button><button data-side="1">Правая</button>
+   </div></div>
+   <div id="typeTools20">
    <div id="uniformTool13">
-    <button type="button" id="uniformBody" aria-pressed="false" title="Один кегль">Один кегль</button>
+    <button type="button" id="uniformBody" aria-pressed="false" title="Один кегль" aria-label="Один кегль"><span><span class="long20">Один </span>кегль</span></button>
     <label><input type="text" id="uniformPt13" inputmode="decimal" autocomplete="off" aria-label="Кегль в пунктах" aria-describedby="uniformWarn13" placeholder="—"><span>пт</span></label>
     <small id="uniformWarn13" role="status" hidden></small>
    </div>
    <div id="uniformLeadTool17">
-    <button type="button" id="uniformLeading17" aria-pressed="false" title="Один интерлиньяж">Один интерлиньяж</button>
+    <button type="button" id="uniformLeading17" aria-pressed="false" title="Один интерлиньяж" aria-label="Один интерлиньяж"><span><span class="long20">Один </span>интерлиньяж</span></button>
     <label><input type="text" id="uniformPct17" inputmode="decimal" autocomplete="off" maxlength="6" aria-label="Интерлиньяж в процентах" aria-describedby="uniformWarn17" placeholder="—"><span>%</span></label>
     <small id="uniformWarn17" role="status" hidden></small>
    </div>
-   <button type="button" id="pageNumbers" title="Номера страниц во всей книге" aria-label="Номера страниц"><b>№</b><span>Номера</span></button>
-   <button id="paper" title="Формат и бумага"><i data-i="paper"></i><span>Формат и бумага</span><i data-i="chev"></i></button></div>
-   <div class="flex pages">
-   <button class="icon" id="prev" title="Предыдущая страница ←"><i data-i="left"></i></button>
-   <div id="name"></div>
-   <button class="icon" id="next" title="Следующая страница →"><i data-i="right"></i></button>
-  </div></div>
-  <div id="scopeRow" hidden><div id="sideSwitch" class="switch">
-   <button data-side="0">Левая</button><button data-side="both">Весь разворот</button><button data-side="1">Правая</button></div>
-   <button class="link panel" id="inherit" hidden>Вернуть общий эффект</button></div>
-  <div id="workbar11"></div>
+    <label id="edgeLabel20" class="checks" title="Сдвинуть текст внутрь страницы, включая край у сгиба"><input type="checkbox" id="edgeFit20" aria-label="Без обрезки"><span>Без обрезки</span></label>
+   </div>
+   <div class="drop20">
+    <button id="moreMenu20" type="button" aria-controls="workbar11" aria-expanded="false" title="Инструменты, заметки, просмотр и проверка" aria-label="Ещё"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><circle cx="3" cy="9" r="1.55"/><circle cx="9" cy="9" r="1.55"/><circle cx="15" cy="9" r="1.55"/></svg><span>Ещё</span></button>
+    <div id="workbar11" class="fly20" role="group" aria-label="Ещё" hidden></div>
+   </div>
+  </div>
   <div id="stageWrap11"><div id="neighbors11" hidden></div>
   <div id="stage">
    <div id="holder">
@@ -76,17 +86,23 @@
   </div>
   </div>
   <div id="tools">
-   <div class="panel bar">
+   <div class="panel bar" id="zoomTools20">
    <button id="minus" class="icon" title="Уменьшить"><i data-i="minus"></i></button>
    <button id="fit" title="Вписать в окно">100%</button>
    <button id="plus" class="icon" title="Увеличить"><i data-i="plus"></i></button>
    <button id="expand" class="icon" title="Скрыть панели · F"><i data-i="expand"></i></button>
-   <i class="sep"></i>
+   </div>
+   <div class="panel bar" id="editTools20">
    <button type="button" id="liveLayers" title="Список абзацев, акцентов и изображений"><i data-i="stack"></i><span>Слои</span></button>
    <button id="textLayouts" title="Редактировать абзац или одну строку, выбрать композицию"><i data-i="type"></i><span>Текст</span></button>
    <button id="elements" title="Изменить текст или фото · E"><i data-i="edit"></i><span>Элементы</span></button>
    <button id="region" title="Выделить область или защитить якорь"><i data-i="mask"></i><span>Область</span></button>
    <button id="compare" title="Сравнить с оригиналом · C"><i data-i="compare"></i><span>До / после</span></button>
+   </div>
+   <div class="panel bar pages" id="pager20">
+    <button class="icon" id="prev" title="Предыдущая страница ←" aria-label="Предыдущая страница"><i data-i="left"></i></button>
+    <span id="pageIndex20" aria-live="polite"></span>
+    <button class="icon" id="next" title="Следующая страница →" aria-label="Следующая страница"><i data-i="right"></i></button>
    </div>
   </div>
   <div id="hint" class="panel" hidden></div>
@@ -178,7 +194,7 @@
 
    </div>
   </div>
-  <div id="commit"><button id="variant" class="accent"><i data-i="plus"></i>Сохранить вариант</button><button id="batch" class="soft"><i data-i="layers"></i>Серия страниц</button></div>
+  <div id="commit"><button id="variant" class="accent"><i data-i="plus"></i>Сохранить вариант</button><button id="batch" class="soft" title="Серия страниц" aria-label="Серия страниц"><i data-i="layers"></i>Серия</button></div>
  </section>
  <section class="panel" id="objectPanel" hidden></section>
 </main>

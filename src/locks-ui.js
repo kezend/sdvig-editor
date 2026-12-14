@@ -46,7 +46,7 @@ function syncLocks(){
  for(const el of $$('#bookPresets > :not(#lockPage),#master12,#presets > :not(#bookPresets),#settings > :not(#commit,#headShortcut,#inkShortcuts),#redToBlack,#pageBg,#uniformBody,#uniformLeading17,#paper,#elements,#region,#inherit')){
   el.classList.toggle('lockMuted',active);el.inert=active
  }
- for(const id of ['random','reset','power','shuffleLayout','uniformBody','uniformPt13','uniformLeading17','uniformPct17','earlier','later','elements'])if($('#'+id))$('#'+id).disabled=active
+ for(const id of ['random','reset','power','shuffleLayout','edgeFit20','uniformBody','uniformPt13','uniformLeading17','uniformPct17','earlier','later','elements'])if($('#'+id))$('#'+id).disabled=active
 }
 function describeLayer(item,all,u){
  if(item.n!=null){

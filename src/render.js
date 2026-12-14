@@ -142,8 +142,9 @@ function renderMaterial(buf,u,edge,out,original=false,clear=false){
   sheet=overlayLeaves(sheet,buf,u,clear);
   if(buf.freeze)buf.frozen=sheet;
   }
-  if(u.objects?.length)sheet=window.drawObjects(sheet,projectEdits(buf,u).map(o=>{
+  if(u.objects?.length)sheet=window.drawObjects(sheet,projectEdits(buf,u).map((o,i)=>{
    o=personalObject(o,pageStyle(u,itemSide(u,o)).power);
+   if(typeof edgeFree20==='function')o=edgeFree20(u,o,buf,i);
    const ink=o.kind==='text'?(o.size>.024?s.inkHead:s.inkBody):o.kind==='rect'?s.inkArt:'';
    return ink?{...o,color:ink}:o
   }),assets);

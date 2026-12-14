@@ -97,6 +97,7 @@ async function physicalHalves(u){
     if(a||b)putMove15(c,'left'+suffix,[0,1].map(i=>(a?.[i]||0)+(b?.[i]||0)))
    }
   }
+  if(u.edgeFit20)setEdgeFit20(c,0,edgeFit20(u,draft.halves.indexOf(c)));
   if(u.pageLeads17)setPageLead17(c,0,pageLead17(u,draft.halves.indexOf(c)));
   for(const [key,p] of Object.entries(u.typeLeads17||{})){
    if(key.startsWith(partKey(c.part)+'@'))(c.typeLeads17??={})[key]={...p}
@@ -137,8 +138,16 @@ function sideUI(){
  $('#sideBorder').style.width=(focusSide?100-split:split)+'%';
  $$('[data-side]').forEach(b=>{
   let i=b.dataset.side;
-  b.classList.toggle('chosen',i===String(focusSide??'both'));
-  if(i!=='both')b.textContent=(i==='0'?'Левая':'Правая')+(u.prev?' · '+num((pubPosition(u)?.idx||startNumber(index))+Number(i)):'')
+  const chosen=i===String(focusSide??'both');
+  b.classList.toggle('chosen',chosen);b.setAttribute('aria-pressed',String(chosen));
+  if(i!=='both'){
+   const side=i==='0'?'Левая':'Правая',n=u.prev?' · '+num((pubPosition(u)?.idx||startNumber(index))+Number(i)):'';
+   b.textContent=side;
+   if(n){
+    const number=document.createElement('span');number.textContent=n;b.appendChild(number)
+   }
+   b.title=side+n
+  }
  });
  $('#inherit').hidden=!(child?.local&&(child.pagePreset13||eff(u.s)));
  $('#inherit').textContent=eff(u.s)?'Вернуть общий эффект':'Вернуть оригинал';
@@ -438,7 +447,7 @@ function layoutDialog(){
      pair.itemPower=Object.fromEntries(Object.entries(pair.itemPower).filter(([key])=>key.includes('#')));
      if(!Object.keys(pair.itemPower).length)delete pair.itemPower
     }
-    delete pair.pageColors;delete pair.textMoves15;delete pair.uniformBody;delete pair.pagePoints;delete pair.pageLeads17;delete pair.pointRules;delete pair.stock;delete pair.halves;delete pair.titles;delete pair.comps;delete pair.textEdits;
+    delete pair.edgeFit20;delete pair.pageColors;delete pair.textMoves15;delete pair.uniformBody;delete pair.pagePoints;delete pair.pageLeads17;delete pair.pointRules;delete pair.stock;delete pair.halves;delete pair.titles;delete pair.comps;delete pair.textEdits;
     return pair
    });
   }
