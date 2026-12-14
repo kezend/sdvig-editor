@@ -1,0 +1,23 @@
+dialog.insert18{width:478px}
+.insert18 .form{gap:16px}
+.kinds18,.place18,.actions18{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.kinds18 button{gap:13px;justify-content:flex-start;min-height:68px;background:var(--soft);border:1.5px solid transparent;text-align:left}
+.kinds18 button:hover{border-color:var(--line)}
+.kinds18 button[aria-pressed=true]{background:var(--pale);color:var(--p);border-color:var(--p)}
+.kinds18 small{display:block;color:#666572;font-size:12px;font-weight:400;margin-top:2px}
+.kinds18 i{width:17px;height:23px;border:1.5px solid currentColor;border-radius:3px;position:relative}
+.kinds18 [data-insert18=pair] i{width:32px}
+.kinds18 [data-insert18=pair] i:after,.paper18.fold18:after{content:"";position:absolute;inset:0 auto 0 50%;border-left:1px solid currentColor}
+.place18{grid-template-columns:1fr 1.48fr .78fr .6fr}
+.place18 .field{min-width:0}
+#strip18{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:12px;background:var(--soft);border-radius:14px}
+.tile18{display:flex;align-items:center;justify-content:flex-end;flex-direction:column;gap:8px;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;min-height:88px}
+.paper18{position:relative;display:grid;place-items:center;max-width:94%;background:white;box-shadow:0 2px 5px #17122e16,0 0 0 1px #19191e0c;color:#19191e24;border-radius:2px}
+.paper18 img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.paper18.skeleton18{background:white repeating-linear-gradient(transparent 0 3px,#e6e6ec 3px 4px) center/76% 68% no-repeat}
+.inserted18{color:var(--p);font-weight:550}
+.inserted18 .paper18{box-shadow:0 2px 6px #6046ee22,0 0 0 2px var(--p);color:#6046ee70}
+.paper18 b{background:var(--p);color:white;font-size:13px;line-height:22px;text-align:center;border-radius:16px;padding:0 5px;min-width:22px;font-weight:500;z-index:1}
+#hint18{color:#62616b}
+.actions18{grid-template-columns:1fr 1.45fr}
+@media(max-width:470px){.place18{grid-template-columns:1fr 1fr}.kinds18 button{gap:7px;padding:0 7px;font-size:13px}.actions18{grid-template-columns:1fr}.actions18 .accent{grid-row:1}}

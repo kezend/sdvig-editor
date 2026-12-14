@@ -111,10 +111,10 @@ function copyDialog11(){
   const button=$('#copyRun11');
   try{
    if(!parts.size)throw Error('Выбери, что скопировать.');
-   const pages=scope==='range'?parseRanges($('#copyRange11').value,allLeaves().length):new Set();
+   const pages=scope==='range'?leavesInRange18($('#copyRange11').value):new Set();
    const indices=units.map((u,i)=>i).filter(i=>{
     const u=units[i];if(u.special||originKey(u)===src.id||isUnitLocked(u))return false;
-    return scope==='book'||(scope==='current'?i===index:scope==='next'?i===next:scope==='selected'?hasPicked(u):leavesOf(u).some((_,j)=>pages.has(startNumber(i)+j)))
+    return scope==='book'||(scope==='current'?i===index:scope==='next'?i===next:scope==='selected'?hasPicked(u):leavesOf(u).some(leaf=>pages.has(leaf)))
    });
    if(!indices.length)throw Error('Выбери другой макет без защиты.');
    const manual=parts.has('manual')&&(src.slots.some(v=>v.length)||src.photos.some(Boolean));

@@ -20,7 +20,7 @@ function openFonts(){
  const isNew=ds.a>=31&&ds.mix<100||ds.b>=31&&ds.mix>0;
  const hasWord=isNew||ds.a===12&&ds.mix<100||ds.b===12&&ds.mix>0;
  const spreads=units.filter(root=>root.spread&&hasPicked(root));
- const scopes=[['here',side!=null?side?'Правая полоса':'Левая полоса':u.spread?'Текущий разворот':'Текущая страница'],...(pickedCount()?[['pick','Выбранные страницы · '+pickedCount()]]:[]),...(spreads.length?[['spreads','Выбранные развороты · '+spreads.length]]:[]),['book','Вся книга · '+allLeaves().length]];
+ const scopes=[['here',side!=null?side?'Правая полоса':'Левая полоса':u.spread?'Текущий разворот':'Текущая страница'],...(pickedCount()?[['pick','Выбранные страницы · '+pickedFaces18()]]:[]),...(spreads.length?[['spreads','Выбранные развороты · '+spreads.length]]:[]),['book','Вся книга · '+pubIndex().faces.length]];
  const knob=(k,label,min,max,step=1)=>'<div class="readControl"><div class="row"><label for="tp-'+k+'">'+label+'</label><output></output></div><input type="range" min="'+min+'" max="'+max+'" step="'+step+'" id="tp-'+k+'"></div>';
  const groups=[['Гротески',['Onest','Golos Text','Manrope','Geologica Auto','Montserrat','Unbounded']],['Моноширинные',['JetBrains Mono','Anonymous Pro','Sdvig Ribbon']],['Акцидентные',['Poiret One','Ysabeau SC','Sdvig Script']],['Антиквы',['Literata','Noto Serif Italic','Forum','Alice']]];
  function choices(){

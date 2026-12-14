@@ -4,7 +4,12 @@ const allLeaves=()=>units.flatMap(leavesOf);
 const pickedCount=()=>allLeaves().filter(x=>x.picked).length;
 const hasPicked=u=>leavesOf(u).some(x=>x.picked);
 function startNumber(i){let n=1;for(let k=0;k<i&&k<units.length;k++)n+=units[k].prev?2:1;return n}
-function leafLabel(i){let n=startNumber(i);return num(n)+(units[i]?.prev?'–'+num(n+1):'')}
+// Selection indices still address source sheets. Labels follow physical folios,
+// including a PDF containing an unsplit spread as a single source sheet.
+function leafLabel(i){
+ const u=units[i],n=u&&pubIndex().byObject.get(u)?.idx||startNumber(i);
+ return num(n)+(u?.spread?'–'+num(n+1):'')
+}
 let onlyPicked=false,picking=false,lastPick=0,focusHash='',pairStorage=new Map();
 function stepIndex(dir){
  for(let i=index+dir;i>=0&&i<units.length;i+=dir)if(!onlyPicked||hasPicked(units[i]))return i;
@@ -133,7 +138,7 @@ function sideUI(){
  $$('[data-side]').forEach(b=>{
   let i=b.dataset.side;
   b.classList.toggle('chosen',i===String(focusSide??'both'));
-  if(i!=='both')b.textContent=(i==='0'?'Левая':'Правая')+(u.prev?' · '+num(startNumber(index)+Number(i)):'')
+  if(i!=='both')b.textContent=(i==='0'?'Левая':'Правая')+(u.prev?' · '+num((pubPosition(u)?.idx||startNumber(index))+Number(i)):'')
  });
  $('#inherit').hidden=!(child?.local&&(child.pagePreset13||eff(u.s)));
  $('#inherit').textContent=eff(u.s)?'Вернуть общий эффект':'Вернуть оригинал';
@@ -466,8 +471,15 @@ click('#layout',layoutDialog);
 click('#batch',()=>openSeries());
 
 
+// A pair of independent pages can be picked one half at a time. Both
+// folios of an unsplit source refer to the same editable sheet.
+function pickedFaces18(){return pubIndex().faces.filter(f=>f.leaf.picked).length}
+function leavesInRange18(text){
+ const {faces}=pubIndex(),numbers=parseRanges(text,faces.length);
+ return new Set([...numbers].map(n=>faces[n-1].leaf))
+}
 function rangesOfPicked(){
- const ranges=[],ls=allLeaves();
+ const ranges=[],ls=pubIndex().faces.map(f=>f.leaf);
  for(let i=0;i<ls.length;i++)if(ls[i].picked){
   let start=i+1;while(ls[i+1]?.picked)i++;
   ranges.push(start===i+1?start:start+'–'+(i+1))
@@ -485,13 +497,16 @@ function parseRanges(text,n){
  return set
 }
 function togglesFor(u,j){
- const start=startNumber(j);
- return '<div class="leafChecks">'+leavesOf(u).map((c,k)=>'<button role="checkbox" aria-label="Страница '+(start+k)+'" aria-checked="'+!!c.picked+'" data-leaf="'+(start+k)+'"><i>'+icon('tick',12)+'</i>'+num(start+k)+'</button>').join('')+'</div>'
+ const start=startNumber(j),first=pubPosition(u).idx;
+ return '<div class="leafChecks">'+leavesOf(u).map((c,k)=>{
+  const wide=u.spread&&!u.prev,label=wide?leafLabel(j):num(first+k);
+  return '<button role="checkbox" aria-label="'+(wide?'Разворот '+label:'Страница '+(first+k))+'" aria-checked="'+!!c.picked+'" data-leaf="'+(start+k)+'"><i>'+icon('tick',12)+'</i>'+label+'</button>'
+ }).join('')+'</div>'
 }
 function showSelection(rewrite=true){
- const ls=allLeaves(),count=ls.filter(x=>x.picked).length;
+ const ls=allLeaves(),count=pickedFaces18();
  if(!count)onlyPicked=false;
- $('#picked').textContent='Выбрано '+count+' из '+ls.length;
+ $('#picked').textContent='Выбрано '+count+' из '+pubIndex().faces.length;
  $('#editPicked').disabled=!count;
  syncShuffleBook(count);
  if(rewrite)$('#pickRanges').value=rangesOfPicked();$('#pickRanges').removeAttribute('aria-invalid');
@@ -529,16 +544,16 @@ function setupPicker(){
  click('#bookHeadings',()=>batchEdits(true));click('#bookEdits',()=>batchEdits());click('#seriesButton',()=>openSeries());click('#bookSetup',layoutDialog);click('#editPicked',editSelection);
  $('#rangeForm').onsubmit=e=>{
   e.preventDefault();try{
-   const set=parseRanges($('#pickRanges').value,allLeaves().length);
-   setSelected((u,i)=>set.has(i))
+   const set=leavesInRange18($('#pickRanges').value);
+   setSelected(u=>set.has(u))
   }catch(e){$('#pickRanges').setAttribute('aria-invalid','true');notify(e.message)}
  };
  const ranges=$('#pickRanges');
  ranges.oninput=()=>{
   const raw=ranges.value;
   try{
-   const values=parseRanges(raw,allLeaves().length);
-   setSelected((u,i)=>values.has(i),false)
+   const values=leavesInRange18(raw);
+   setSelected(u=>values.has(u),false)
   }catch{
    ranges.setAttribute('aria-invalid','true');
    $('#restoreBookLayout').disabled=$('#shuffleBook').disabled=$('#seriesButton').disabled=$('#editPicked').disabled=true
@@ -549,7 +564,7 @@ function setupPicker(){
 }
 function pickerFilm(){
  const btn=$('#pickedFilm');if(!btn)return;
- const n=pickedCount();
+ const n=pickedFaces18();
  btn.hidden=!n;btn.classList.toggle('active',onlyPicked);
  btn.textContent=onlyPicked?'Показать все':'Выбрано · '+n;
  btn.onclick=()=>{

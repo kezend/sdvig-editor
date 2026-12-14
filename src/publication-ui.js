@@ -26,9 +26,10 @@ function pubToolbox(){
    ['press','printer','В печать','Проверка полос, цвет и PDF'],
    ['idml','layers','В InDesign','IDML и связанные изображения']]]];
  const cards=menu.map(([section,rows])=>'<div><h3>'+section+'</h3>'+rows.map(([k,ic,name,sub])=>'<button type="button" data-pub="'+k+'">'+(ic==='lock'?lockGlyph(true):icon(ic,20))+'<span>'+name+'<small>'+sub+'</small></span></button>').join('')+'</div>').join('');
- showDialog('Книга','<div id="pubTools">'+cards+'</div><div class="pubCount"><button type="button" class="link" id="bookGuide11">Как работать в Сдвиге</button><span>Полос · '+count+'</span><span>Защищено листов · '+units.filter(isUnitLocked).length+'</span><span>Вариантов · '+saved.length+'</span></div>',true);
+ showDialog('Книга','<div id="pubTools">'+cards+'</div><div class="pubCount"><button type="button" class="link" id="pubCreate18">'+icon('plus',16)+'Создать страницу</button><button type="button" class="link" id="bookGuide11">Как работать в Сдвиге</button><span>Полос · '+count+'</span><span>Защищено листов · '+units.filter(isUnitLocked).length+'</span><span>Вариантов · '+saved.length+'</span></div>',true);
  modal.classList.add('pubMenu');
  click('#bookGuide11',guide11);
+ click('#pubCreate18',()=>{openInsert18();pubBack()});
  const commands={direction:()=>openDirection(),stock:()=>openStock(),evolution:()=>openEvolution(),tree:()=>openTree(),smart:()=>openSmart(),pro:()=>openProType(),idml:()=>openIdml(),order:openOrder,masters:openMasters,toc:openContents,pairs:layoutDialog,timeline:openTimeline,locks:openLocks,search:openBookSearch,widows:openWidows,versions:openVersions,check:openCollate,cover:openJacket,press:()=>pressDialog()};
  for(const b of $$('[data-pub]'))b.onclick=()=>{
   commands[b.dataset.pub]();
@@ -49,7 +50,7 @@ function pubCommit(why,fn,full=true){
  record();fn();pubRefreshIndex();
  if(objectMode)activateObjects(false);
  onlyPicked=false;focusSide=null;picking=false;lastPick=0;PAGE_CACHE.clear();
- modal.close();changeView('edit')
+ modal.close();return changeView('edit')
 }
 // Remap explicit backing references and saved variant indices when the book changes.
 function pubReorder(next,active){
@@ -76,7 +77,7 @@ function openOrder(){
   '<div id="pubOrder"><div class="pubFlex"><button type="button" id="pubInsert" class="soft">'+icon('plus',15)+'Пустая полоса</button>'+
   '<select id="pubAt"><option value="after">После выбранного</option><option value="before">Перед выбранным</option></select>'+
   '<input type="number" min="1" max="64" id="pubQty" value="1" aria-label="Число полос"></div>'+
-  '<p>Перетаскивай строки или укажи новое место. Пара перемещается целиком. Удалить здесь можно только добавленные пустые полосы.</p>'+
+  '<p>Перетаскивай строки или укажи новое место. Пара перемещается целиком. Корзина убирает добавленные страницы и развороты. Нажми «Применить», чтобы сохранить порядок.</p>'+
   '<div id="pubList" class="scroll"></div><div class="row"><span id="pubSummary"></span><button type="button" class="accent" id="pubApplyOrder">Применить</button></div></div>',true);
  modal.classList.add('pubOrderDialog');pubBack();
  const list=$('#pubList');
@@ -90,9 +91,9 @@ function openOrder(){
   list.innerHTML=draft.map((u,i)=>{
    const a=n;n+=u.spread?2:1;
    return '<div draggable="true" data-order="'+i+'" class="pubSort '+(u===active?'picked':'')+'"><span class="pubHandle">⠿</span><b>'+num(a)+(a<n-1?'–'+num(a+1):'')+'</b>'+
-    '<span class="pubFile">'+escapeText(pubLabel(u))+(u.special?'':' · '+(u.part.i+1))+'</span>'+
+    '<span class="pubFile">'+escapeText(pubLabel(u))+(u.special||created18(u)?'':' · '+(u.part.i+1))+'</span>'+
     (isUnitLocked(u)?lockGlyph(true):'')+
-    (u.special==='blank'?'<button type="button" class="icon" data-forget aria-label="Удалить пустую полосу">'+icon('trash',16)+'</button>':'')+
+    ((u.special==='blank'||created18(u))&&!isUnitLocked(u)&&draft.length>1?'<button type="button" class="icon" data-forget aria-label="Удалить '+(u.spread?'разворот':'страницу')+' '+num(a)+'">'+icon('trash',16)+'</button>':'')+
     '<button class="icon" data-up title="Выше" '+(i?'':'disabled')+'>'+icon('chev',15)+'</button><button class="icon" data-down title="Ниже" '+(i===draft.length-1?'disabled':'')+'>'+icon('chev',15)+'</button>'+
     '<input type="number" aria-label="Место в списке" min="1" max="'+draft.length+'" value="'+(i+1)+'"></div>'
   }).join('');
@@ -249,7 +250,7 @@ async function pubDetectHeads(faces,step){
  let failed=0;
  for(const [i,f] of faces.entries()){
   if(!step(i,failed))return null;
-  if(f.leaf.special||seen.has(f.leaf))continue;
+  if(f.leaf.part.special||seen.has(f.leaf))continue;
   seen.add(f.leaf);
   const leaf=f.leaf,p=leaf.part;
   try{

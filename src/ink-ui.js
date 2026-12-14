@@ -49,7 +49,7 @@ function pageColorDialog(grid=false){
  const here=current(),jobs=selectedJobs(),ref=grid&&jobs.length?jobs[0]:{u:here,i:index,side:focusSide};
  const all=units.map((u,i)=>({u,i}));
  const scopes=[['here',here.spread?'Текущий разворот':'Текущая страница'],...(here.spread?[['left','Левая полоса'],['right','Правая полоса']]:[]),
- ...(jobs.length?[['pick','Выбранные страницы · '+pickedCount()]]:[]),['book','Вся книга · '+allLeaves().length]];
+ ...(jobs.length?[['pick','Выбранные страницы · '+pickedFaces18()]]:[]),['book','Вся книга · '+pubIndex().faces.length]];
  const range=grid?jobs.length?'pick':'book':focusSide===0?'left':focusSide===1?'right':'here';
  const picker=(id,label,color)=>'<div class="inkPicker"><label for="'+id+'">'+label+'</label><div><input type="color" id="'+id+'" value="'+color+'"><input type="text" id="'+id+'Hex" maxlength="7" value="'+color+'" aria-label="'+label+' в HEX" spellcheck="false"></div></div>';
  form('Замена цвета',select('inkScope','Применить к',scopes,range)+

@@ -17,7 +17,7 @@ const clone=o=>o===undefined?o:JSON.parse(JSON.stringify(o));
 const mm=n=>Math.round(n*25.4/72*100)/100;
 const pts=n=>n*72/25.4;
 const eff=s=>!!s.stack?.length||!!s.parts12||s.power>0&&(s.variant||readingOn(s)||Object.keys(s.on).some(k=>s.on[k]&&s.v[k])||s.a&&s.mix<100||s.b&&s.mix>0);
-const changed=u=>!!(hasPersonalDesign(u)||hasLineTools(u)||u.work11?.art||u.work11?.mount?.length||u.prev?.some(c=>c.work11?.mount?.length)||u.alt||u.proType||u.smart||(u.prev||u.halves)?.some(c=>c.smart||c.alt||c.proType)||u.special||u.timeline||u.pins?.length||u.prev?.some(c=>c.special)||u.prev?.some(c=>!!c.s.variant)||hasSourceEdits(u)||eff(u.s)||u.s.size||u.s.ink||u.s.paper!=='white'||u.objects?.length||u.part.cut||spreadParts(u)?.some(c=>sideVisible(u,c)&&changed(c)));
+const changed=u=>!!(hasPersonalDesign(u)||hasLineTools(u)||u.work11?.art||u.work11?.mount?.length||u.prev?.some(c=>c.work11?.mount?.length)||u.alt||u.proType||u.smart||(u.prev||u.halves)?.some(c=>c.smart||c.alt||c.proType)||u.part.special||u.right?.special||u.timeline||u.pins?.length||u.prev?.some(c=>c.special)||u.prev?.some(c=>!!c.s.variant)||hasSourceEdits(u)||eff(u.s)||u.s.size||u.s.ink||u.s.paper!=='white'||u.objects?.length||u.part.cut||spreadParts(u)?.some(c=>sideVisible(u,c)&&changed(c)));
 const countOn=s=>Object.keys(s.on).filter(k=>s.on[k]&&PARAMS[k]).length;
 const nextFrame=()=>new Promise(r=>requestAnimationFrame(()=>r()));
 const PAGE_CACHE=new Map();

@@ -65,7 +65,7 @@ function reader11(){
   pos=clamp(to,0,units.length-1);const i=pos,ticket=++serial;
   clearTimeout(timer);get('Seek').value=String(i);rangeFill(get('Seek'));
   get('Prev').disabled=!i;get('Next').disabled=i===units.length-1;
-  get('Count').textContent=leafLabel(i)+' / '+num(allLeaves().length);
+  get('Count').textContent=leafLabel(i)+' / '+num(pubIndex().faces.length);
   stage.setAttribute('aria-busy','true');
   try{
    const url=await preview11(i,Math.max(1408,Math.min(2368,Math.max(stage.clientWidth||0,stage.clientHeight||0)*1.55)));

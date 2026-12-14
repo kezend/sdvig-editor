@@ -54,7 +54,13 @@ function readPublicationLeaf(u,x){
  if(u.locked&&Array.isArray(x.lockBook?.faces))u.lockBook=pubLockedData(x.lockBook);
  if(typeof x.pubRef==='string'&&/^pg[a-z0-9]+$/.test(x.pubRef))u.pubRef=x.pubRef
 }
+// A user canvas has its own empty source but behaves like an ordinary
+// editable page. Only the generated contents and spacers use u.special.
+function created18(u){
+ return !!(u?.part?.special&&!u.special&&(!u.right||u.prev?.every(c=>c.part.special&&!c.special)))
+}
 function pubLabel(u){
+ if(created18(u))return u.spread?'Свой разворот':'Своя страница';
  return u.special==='blank'?'Пустая полоса':u.special==='toc'?publication.tocName:docs[u.part.d]?.name||'Книга'
 }
 function pubSpecial(kind,base,idx=0,format){
@@ -140,7 +146,7 @@ function pubContents(o=publication){
  }).filter(v=>v.idx).sort((a,b)=>a.idx-b.idx)
 }
 function pubRelevant(u,o=publication){
- return !!(u.special||o.folioLayout||u.lockBook?.faces?.some(f=>f.number||f.use||f.folioLayout)||u.prev?.some(q=>q.special)||o.numbers||o.master||u.masterId||u.sideMasters||u.prev?.some(q=>q.masterId))
+ return !!(u.part?.special||u.right?.special||o.folioLayout||u.lockBook?.faces?.some(f=>f.number||f.use||f.folioLayout)||u.prev?.some(q=>q.special)||o.numbers||o.master||u.masterId||u.sideMasters||u.prev?.some(q=>q.masterId))
 }
 function pubParts(u,o=publication){
  const heads=pubPosition(u),all=pubIndex().faces;

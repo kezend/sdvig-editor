@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Сдвиг 12.15 — генератор книжных разворотов</title>
+<title>Сдвиг 12.16 — генератор книжных разворотов</title>
 <style>
 @font-face{font-family:Onest;src:url(data:font/ttf;base64,{{REG}});font-weight:400}
 @font-face{font-family:Onest;src:url(data:font/ttf;base64,{{MED}});font-weight:500}
@@ -13,7 +13,7 @@
 <body>
 <header class="panel">
  <div class="flex">
- <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor"><path d="M10 2h21v5H10zM7 8h21v5H7zM3 14h21v5H3zM0 20h21v5H0zM9 26h14v4H9z"/></svg>Сдвиг<button class="buildID" type="button" id="help11" title="Как работать в Сдвиге · ?" aria-label="Как работать в Сдвиге">12.15  ?</button></div>
+ <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor"><path d="M10 2h21v5H10zM7 8h21v5H7zM3 14h21v5H3zM0 20h21v5H0zM9 26h14v4H9z"/></svg>Сдвиг<button class="buildID" type="button" id="help11" title="Как работать в Сдвиге · ?" aria-label="Как работать в Сдвиге">12.16  ?</button></div>
  <i class="sep"></i>
  <button id="open" class="soft" title="Открыть один или несколько PDF либо проект"><i data-i="open"></i><span>Открыть PDF</span></button>
  <button type="button" title="Книга и новые инструменты" id="pubOpen" class="soft"><i data-i="library"></i><span>Книга</span><i data-i="chev"></i></button>
@@ -36,7 +36,7 @@
 </header>
 <main>
  <aside class="panel" id="film">
-  <div class="row sideTitle"><h3>Страницы</h3><button class="icon sm" id="add" title="Добавить PDF"><i data-i="plus"></i></button></div>
+  <div class="row sideTitle"><h3>Страницы</h3><button class="icon sm" id="add" aria-label="Создать страницу или разворот" title="Создать страницу или разворот"><i data-i="plus"></i></button></div>
   <section id="chapter11"><button type="button" id="manage11" class="soft" title="Главы и разделы книги"><i data-i="book"></i>Главы<span>＋</span></button><div id="progress11"></div><select id="filter11" aria-label="Фильтр статусов"></select></section>
   <button id="pickedFilm"  class="soft" hidden></button>
   <div id="list" class="scroll"></div>

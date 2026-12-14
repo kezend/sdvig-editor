@@ -246,10 +246,10 @@ function updateMeta(){
  $('#layout span').textContent='Развороты';
  $('#paper span').textContent=(u.s.paper==='vellum'?'Калька · ':'Бумага · ')+mm(w).toFixed(1).replace('.0','')+' × '+mm(h).toFixed(1).replace('.0','')+' мм';
  syncPaperDot(u);syncUniformBody(u);
- $('#paper').title='Формат и бумага';$('#name').textContent=(demo&&!u.special?'Демо':f.replace(/\.pdf$/i,''))+' · '+leafLabel(index)+' / '+num(allLeaves().length);$('#name').title=f;
+ $('#paper').title='Формат и бумага';$('#name').textContent=(demo&&!u.special&&!created18(u)?'Демо':f.replace(/\.pdf$/i,''))+' · '+leafLabel(index)+' / '+num(pubIndex().faces.length);$('#name').title=f;
  $('#prev').disabled=stepIndex(-1)===index;$('#next').disabled=stepIndex(1)===index;
  if(typeof pressGuides==='function')pressGuides();if(typeof syncLocks==='function')syncLocks();
- $('#qty').textContent=allLeaves().length;$('#nSaved').textContent=saved.length;syncWorkspace11(true)
+ $('#qty').textContent=pubIndex().faces.length;$('#nSaved').textContent=saved.length;syncWorkspace11(true)
 }
 function fit(){
  if(!units.length||!stage.clientWidth)return;
@@ -561,8 +561,8 @@ function renderList(){
 function gallery(){
  const isSave=view==='saved';
  $('#gTop h1').textContent=isSave?'Варианты':'Все страницы';
- $('.controls').innerHTML=(!isSave?'<button class="panel" type="button" id="bookBg">Фон</button><button class="panel" id="bookInks" type="button">'+icon('inks',16)+'Цвета</button><select id="rollBook" aria-label="Режим рандома">'+opts([['book','Композиция'],['blocks','Сдвиг блоков']],rollMode)+'</select><button class="panel" id="shuffleBook" type="button">'+icon('shuffle',16)+'<span>Рандом · вся книга</span></button><button class="panel" id="restoreBookLayout" type="button" hidden>Вернуть</button>'+check('filterEdited','Только изменённые',modifiedOnly):'')+'<button id="smaller" class="icon panel">'+icon('minus')+'</button><button id="bigger" class="icon panel">'+icon('plus')+'</button>'+(isSave?'':'<button id="append" class="panel">'+icon('plus')+'Добавить PDF</button>');
- if(!isSave){click('#bookBg',()=>pageBackgroundDialog(true));click('#append',()=>openPicker(true));$('#filterEdited').onchange=e=>{modifiedOnly=e.target.checked;gallery()}}
+ $('.controls').innerHTML=(!isSave?'<button class="panel" type="button" id="bookBg">Фон</button><button class="panel" id="bookInks" type="button">'+icon('inks',16)+'Цвета</button><select id="rollBook" aria-label="Режим рандома">'+opts([['book','Композиция'],['blocks','Сдвиг блоков']],rollMode)+'</select><button class="panel" id="shuffleBook" type="button">'+icon('shuffle',16)+'<span>Рандом · вся книга</span></button><button class="panel" id="restoreBookLayout" type="button" hidden>Вернуть</button>'+check('filterEdited','Только изменённые',modifiedOnly):'')+'<button id="smaller" class="icon panel">'+icon('minus')+'</button><button id="bigger" class="icon panel">'+icon('plus')+'</button>'+(isSave?'':'<button id="createPage18" class="panel">'+icon('plus',16)+'Создать</button><button id="append" class="panel">'+icon('open',16)+'Добавить PDF</button>');
+ if(!isSave){click('#bookBg',()=>pageBackgroundDialog(true));click('#append',()=>openPicker(true));click('#createPage18',openInsert18);$('#filterEdited').onchange=e=>{modifiedOnly=e.target.checked;gallery()}}
  const wall=$('#wall'),setSize=delta=>{wallSize=clamp(wallSize+delta,200,780);wall.style.setProperty('--tile',wallSize+'px')};
  click('#smaller',()=>setSize(-72));click('#bigger',()=>setSize(72));setSize(0);
  wall.innerHTML=(isSave?saved:units).map((a,j)=>{
@@ -682,7 +682,7 @@ function saveProject(){
 click('#saveFile',saveProject);
 click('#export',()=>{
  const edited=units.filter(changed).length;
- const ranges=[['current',current().spread?'Текущий разворот':'Текущий лист'],...(sideTarget()?[['side',focusSide?'Правая полоса':'Левая полоса']]:[]),...(pickedCount()?[['selected','Выбранные страницы · '+pickedCount()]]:[]),['all','Вся книга · '+allLeaves().length],...(edited?[['edited','Только изменённые · '+edited]]:[]),...(saved.length?[['saved','Варианты · '+saved.length]]:[])];
+ const ranges=[['current',current().spread?'Текущий разворот':'Текущий лист'],...(sideTarget()?[['side',focusSide?'Правая полоса':'Левая полоса']]:[]),...(pickedCount()?[['selected','Выбранные страницы · '+pickedFaces18()]]:[]),['all','Вся книга · '+pubIndex().faces.length],...(edited?[['edited','Только изменённые · '+edited]]:[]),...(saved.length?[['saved','Варианты · '+saved.length]]:[])];
  const initial=view==='saved'&&saved.length?'saved':view==='grid'?(modifiedOnly&&edited?'edited':pickedCount()?'selected':'all'):sideTarget()?'side':'current';
  form('Экспорт',
   '<button type="button" class="soft" id="indesignLink">'+icon('layers',17)+'В InDesign · IDML и папка Links</button>'+
@@ -723,7 +723,7 @@ function openPicker(add=false){
  if(opening)return;
  appendFiles=add;$('#files').value='';$('#files').click()
 }
-click('#open',()=>openPicker(false));click('#add',()=>openPicker(true));
+click('#open',()=>openPicker(false));click('#add',openInsert18);
 function validatedState(s){
  const a=fresh();
  if(!s||typeof s!=='object')throw Error('Не удалось прочитать параметры');

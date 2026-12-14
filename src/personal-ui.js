@@ -89,8 +89,8 @@ function pageBackgroundDialog(fromGallery=false){
  if(!u)return;
  const pick=selectedJobs(),book=units.map((u,i)=>({u,i}));
  const scopes=[['here',(u.spread?'Разворот ':'Страница ')+leafLabel(index)]];
- if(pick.length)scopes.push(['pick','Выбранные страницы · '+pickedCount()]);
- scopes.push(['book','Вся книга · '+allLeaves().length+' стр.']);
+ if(pick.length)scopes.push(['pick','Выбранные страницы · '+pickedFaces18()]);
+ scopes.push(['book','Вся книга · '+pubIndex().faces.length+' стр.']);
  const palette=['#ffffff','#faf7ef','#f1e9da','#e7e7e5','#e6eef8','#e2ebdf','#eee8fc','#fbe4e6','#ede24b','#f55235','#543af0','#19191b'];
  const initial=fromGallery&&pick.length?'pick':'here';
  const sides=[['0','Левая'],['both','Разворот'],['1','Правая']];

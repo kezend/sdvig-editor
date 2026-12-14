@@ -461,12 +461,13 @@ function baseLiveScene(u,buf,clear=false){
  const s=u.s;
  if(!buf||buf.printReady)return null;
  const active=u.renderSide13!=null||hasLayerMoves16(u)||hasMoves15(u)||hasTypePoints13(u)||hasLineTools(u)||layeredRead(s.read)||s.readSides?.some(a=>layeredRead(a?.read))||hasTitles17(u)||(uniformOn(u)||hasLeading17(u))&&!readingOn(s)||pubPartsActive(u)||u.itemPower||u.prev?.some(c=>c.itemPower)||(u.work11?.mount?.length||u.prev?.some(p=>p.work11?.mount?.length))&&nativeMount11(u).length||u.smart||u.alt||u.proType||(u.prev||u.halves)?.some(c=>c.smart||c.alt||c.proType)||graphicMask(s)||s.hideAccents||hasSourceEdits(u)||s.keep||s.noDup||s.variant||s.power&&(reflowId(s)===12||s.flow!=='warp'&&!readingOn(s)&&reflowId(s))||usesFrames(s)||u.prev?.some(c=>c.s.keep||c.s.noDup||c.s.variant||usesFrames(c.s));
- if(!active||!buf.input?.lines?.length&&!buf.input?.images?.some(p=>p.bitmap))return null;
+ const emptySource=created18(u);
+ if(!emptySource&&(!active||!buf.input?.lines?.length&&!buf.input?.images?.some(p=>p.bitmap)))return null;
  if(u.story?.some(t=>typeof t==='string')||u.prev?.some(l=>l.story?.some(t=>typeof t==='string')))return null;
  const page=baseSize(u),size=dimensions(u);
- const b=u.renderSide13==null?sourceEdition(u,buf):buf;
+ const b=!emptySource&&u.renderSide13==null?sourceEdition(u,buf):buf;
  const key=JSON.stringify([u.renderSide13,u.titles,u.comps,u.textEdits,s,typeof publication!=='undefined'?[publication.widows,pubNumber(u)]:null,...(u.prev||u.halves||[]).map(c=>[c.s,c.local,c.titles,c.textEdits,c.comps])]);
- if(!b.printScene||b.printScene.key!==key)b.printScene={key,stock:u.renderSide13==null?composedStock(u,buf,b,page):pagePresetStock13(u,buf,u.renderSide13)};
+ if(!b.printScene||b.printScene.key!==key)b.printScene={key,stock:emptySource?[]:u.renderSide13==null?composedStock(u,buf,b,page):pagePresetStock13(u,buf,u.renderSide13)};
  const stock=personalStock(u,b.printScene.stock,page);
  let local=stock;
  if(u.prev?.some(c=>c.objects?.length)){

@@ -14,9 +14,9 @@ function batchEdits(headings=false){
  const spreads=book.filter(({u})=>u.spread&&hasPicked(u));
  const targets={here:[book[index]],pick,spreads,book};
  const scopes=[['here',here.spread?'Текущий разворот':'Текущая страница']];
- if(pick.length)scopes.push(['pick','Выбранные страницы · '+pickedCount()]);
+ if(pick.length)scopes.push(['pick','Выбранные страницы · '+pickedFaces18()]);
  if(spreads.length)scopes.push(['spreads','Выбранные развороты · '+spreads.length]);
- scopes.push(['book','Вся книга · '+allLeaves().length+' стр.']);
+ scopes.push(['book','Вся книга · '+pubIndex().faces.length+' стр.']);
  const imported={};
  const fonts=bulkFontChoices();
  const loadingFonts=new Set();
