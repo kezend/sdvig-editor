@@ -16,10 +16,13 @@ function pageStyle(u,j){
  return sideVisible(u,leaf)?leaf.s:u.s
 }
 function hasPersonalDesign(u){
- return !!(u.photoFocus||uniformOn(u)||hasTypePoints13(u)||hasDirect14(u)||hasTitles17(u)||hasLeading17(u)||hasMoves15(u)||hasLayerMoves16(u)||u.itemPower||u.pageColors||u.prev?.some(c=>c.itemPower||c.pageColors))
+ return !!(hasFilters21(u)||u.photoFocus||uniformOn(u)||hasTypePoints13(u)||hasDirect14(u)||hasTitles17(u)||hasLeading17(u)||hasMoves15(u)||hasLayerMoves16(u)||u.itemPower||u.pageColors||u.prev?.some(c=>c.itemPower||c.pageColors))
 }
 function readPersonalDesign(u,x){
  readLeading17(u,x);
+ if(Array.isArray(x.filters21))for(const j of u.spread?[0,1]:[0]){
+  if(x.filters21[j])setFilter21(u,j,x.filters21[j])
+ }
  if(Array.isArray(x.edgeFit20))for(const j of u.spread?[0,1]:[0]){
   if(x.edgeFit20[j]===true)setEdgeFit20(u,j,true)
  }

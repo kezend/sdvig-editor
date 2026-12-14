@@ -406,7 +406,7 @@ function miniDelay(){
 }
 function miniKey(u,i){
  const under=u.s.paper==='vellum'||spreadParts(u)?.some(c=>c.s.paper==='vellum');
- return JSON.stringify([i,u,under?originKey(backing(u,i)):null,publication.widows,pubNumber(u),pubRelevant(u)?[publication.templates,publication.numbers,publication.master,publication.toc,publication.folioLayout,publication.first,publication.start,publication.style,publication.skipBlank,publication.replace,publication.excludeLocked]:null],previewReplacer11)
+ return JSON.stringify([i,u,under?originKey(backing(u,i)):null,publication.widows,pubNumber(u),hasFilters21(u,'running')||hasFilters21(u,'folio')?pubParts(u).map(p=>[p.master.top,p.idx]):null,pubRelevant(u)?[publication.templates,publication.numbers,publication.master,publication.toc,publication.folioLayout,publication.first,publication.start,publication.style,publication.skipBlank,publication.replace,publication.excludeLocked]:null],previewReplacer11)
 }
 function rememberMini(key,image,edge){
  const old=miniCache.get(key);

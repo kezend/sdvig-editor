@@ -1,0 +1,49 @@
+#pageFilters21{margin-top:8px}
+#pageFilters21 [hidden]{display:none!important}
+#filterToggle21{width:100%;min-height:35px;padding:0 11px;gap:7px;border-radius:10px;font-size:13px;letter-spacing:-.025em;background:transparent;border:1px solid var(--line);justify-content:flex-start}
+#filterToggle21 svg:first-child{color:var(--p)}
+#filterToggle21:is(:hover,[aria-expanded=true]){color:var(--p);background:var(--pale);border-color:transparent}
+#filterToggle21[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+#count21{margin-left:auto;color:var(--p);font-size:11px;max-width:39%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#filters21{padding:5px 1px 0;font-size:12px;line-height:1.35}
+#filters21 .filterRow21,#filters21 label{display:flex;align-items:center;gap:7px;margin:0;min-height:28px;letter-spacing:-.02em;cursor:pointer}
+#scope21{color:var(--muted)}
+#filters21 .link{min-height:25px;padding:0 2px;font-size:12px;gap:6px;letter-spacing:-.02em}
+#filters21 .filterRow21{gap:4px;white-space:nowrap;margin-bottom:3px}
+#filters21 #range21{margin-left:auto}
+#filters21 #reset21{min-height:24px;width:24px;min-width:24px;padding:0;border-radius:7px;color:var(--muted)}
+#reset21 svg{width:15px;height:15px}
+#forms21,#layers21{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#forms21 button{min-width:0;display:flex;flex-direction:column;gap:3px;border-radius:9px;padding:5px 1px 4px;line-height:1.2;background:var(--soft);font-size:11px;letter-spacing:-.025em;font-weight:500;white-space:nowrap}
+#forms21 button svg{height:28px;width:36px;flex-shrink:0}
+#forms21 button:is(:hover,[aria-pressed=true],[aria-pressed=mixed]){background:var(--pale);color:var(--p)}
+#forms21 button[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px currentColor}
+#forms21 button[aria-pressed=mixed]{outline:1px dashed currentColor;outline-offset:-1px}
+#filters21 :is(#glyphField21,#shiftField21){margin-top:6px}
+#filters21 input[type=text]{min-width:0;border-radius:8px;padding:4px 8px;font-size:12px;min-height:30px;height:30px;border:1px solid var(--line);background:white}
+#letter21{margin-left:auto;text-align:center;width:70px}
+#label21{margin:4px 0;width:100%}
+#delta21{margin:0;min-width:0;flex:1}
+#mm21{min-width:42px;text-align:right;font-size:12px;color:var(--p)}
+#hint21{margin:6px 0 7px;font-size:11.5px;line-height:1.36;letter-spacing:-.01em;color:var(--muted)}
+#hint21.warn21{color:#a04a13}
+#layers21{border-top:1px solid var(--line);padding:6px 0 2px;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 4px}
+#layers21 input{margin:0;flex:none;width:15px;height:15px;accent-color:var(--p)}
+#layers21 i{width:8px;height:8px;border-radius:50%;background:#5838ef}
+#filterList21{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#filterList21 .checks{margin:0}
+#msgRange21{margin:0;color:var(--muted);font-size:13px;line-height:1.45}
+#msgRange21.warn21{color:#a04a13}
+#filterTurn21{flex:1;text-align:center;white-space:nowrap;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+#master12 .rollChoice:has(#filterTurn21:not([hidden])) #shuffleLayout{min-width:38%}
+#master12 .rollChoice #restoreLayout{font-size:11.5px}
+@media(max-height:790px){
+ #master12:has(#filters21:not([hidden])){padding-top:8px}
+ #master12:has(#filters21:not([hidden])) #ticks12{margin-bottom:5px}
+ #filters21{padding-top:2px}
+ #forms21 button{padding:4px 1px;gap:2px}
+ #forms21 button svg{height:22px}
+ #hint21{margin:5px 0}
+ #layers21{padding:3px 0 0}
+ #layers21 label{min-height:25px}
+}

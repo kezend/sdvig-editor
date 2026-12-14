@@ -5,14 +5,15 @@ function photoState19(){
  const u=current(),report=buffer?.photoReport19;
  const pages=photoPages19(u,report?.plates||[]).slice();
  const tab=photoTabs19.get(u);
- const first=pages.findIndex((mode,k)=>mode&&report?.pages[k]?.key);
- const j=!u.spread?0:focusSide??(pages[tab]?tab:first>=0?first:pages[0]?0:1);
+ const first=pages.findIndex((mode,k)=>mode&&!filter21(u,k).form&&report?.pages[k]?.key);
+ const j=!u.spread?0:focusSide??(pages[tab]&&!filter21(u,tab).form?tab:first>=0?first:pages[0]&&!filter21(u,0).form?0:1);
  return {pages,j,report}
 }
-function setPhoto19(pages,save=true){
+function setPhoto19(pages,save=true,replace=[]){
  const u=current();
  if(!buffer||!u||isUnitLocked(u))return;
  if(save)record();
+ for(const j of replace)if(filter21(u,j).form)setFilter21(u,j,{...filter21(u,j),form:null});
  if(pages.some(Boolean))u.photoFocus=photoSettings19({pages});
  else delete u.photoFocus;
  if(objectMode)activateObjects(false);
@@ -22,27 +23,31 @@ function setPhoto19(pages,save=true){
 function adjustPhoto19(patch,j=photoState19().j,save=true){
  const {pages}=photoState19();
  pages[j]=photoPage19({...pages[j],...patch});
- photoTabs19.set(current(),j);setPhoto19(pages,save)
+ photoTabs19.set(current(),j);setPhoto19(pages,save,[j])
 }
 function startPhoto19(object){
  const u=current();
  if(!buffer||!u||isUnitLocked(u))return;
- const {pages}=photoState19();
+ const {pages}=photoState19(),replace=[];
  if(object){
   const key=photoKey19(object);
   const seen=buffer.photoReport19?.plates.find(p=>p.key===key);
   const scene=!seen&&liveScene({...u,photoFocus:{pages:[null,null]}},buffer);
   const found=seen||scene?.photoReport19?.plates.find(p=>p.key===key);
   if(!found)return notify('Выбери отдельную фотографию на странице.');
-  photoTabs19.set(u,found.side);
+  photoTabs19.set(u,found.side);replace.push(found.side);
   pages[found.side]=photoPage19({montage:true,...pages[found.side],key,pan:50})
  }else{
   const scope=u.spread&&focusSide==null?[0,1]:[focusSide??0];
-  const off=scope.some(j=>pages[j]);
-  for(const j of scope)pages[j]=off?null:photoPage19({montage:true});
+  const off=scope.some(j=>pages[j]&&!filter21(u,j).form);
+  if(!off)replace.push(...scope);
+  for(const j of scope){
+   if(off&&filter21(u,j).form)continue;
+   pages[j]=off?null:pages[j]||photoPage19({montage:true})
+  }
   photoTabs19.delete(u)
  }
- setPhoto19(pages);
+ setPhoto19(pages,true,replace);
  pane12('mix');$('#scroll12').scrollTop=0
 }
 function insertPhoto19(asset,im){
@@ -108,7 +113,7 @@ $('#photoForms19').innerHTML=photoForms19.map((title,i)=>{
 }).join('');
 for(const b of $$('[data-form19]'))b.onclick=()=>adjustPhoto19({form:+b.dataset.form19,used:0});
 function inPhoto19(u,side){
- return !!u?.photoFocus&&(side==null||!u.photoFocus.pages||!!u.photoFocus.pages[side])
+ return !!u?.photoFocus&&!formSides21(u,side).length&&(side==null||!u.photoFocus.pages||!!u.photoFocus.pages[side])
 }
 function photoChanged19(u,side){
  return !!u.photoFocus?.pages?.some((p,j)=>(side==null||side===j)&&(p?.form!=null||p?.end))
@@ -151,7 +156,7 @@ function photoThumb19(img){
  smallPhoto19.set(img,url);return url
 }
 function syncPhotoFocus19(){
- const u=current(),{pages,j,report}=photoState19(),mode=pages[j],page=report?.pages[j];
+ const u=current(),{pages,j,report}=photoState19(),mode=filter21(u,j).form?null:pages[j],page=report?.pages[j];
  const button=$('#photoFocus'),panel=$('#photoOptions19'),list=$('#photoList19');
  const locked=isUnitLocked(u);
  button.disabled=locked||!buffer;
@@ -162,7 +167,7 @@ function syncPhotoFocus19(){
  const choose=(b,on)=>{
   b.disabled=locked;b.classList.toggle('chosen',on);b.setAttribute('aria-pressed',String(on))
  };
- $('#photoSides19').hidden=!(u.spread&&focusSide==null&&pages.every(Boolean));
+ $('#photoSides19').hidden=!(u.spread&&focusSide==null&&pages.every((p,k)=>p&&!filter21(u,k).form));
  for(const [i,id] of ['Left','Right'].entries()){
   const b=$('#photo'+id+'19'),n=report?.pages[i]?.count||0;
   b.textContent=(i?'Правая':'Левая')+' · '+n;

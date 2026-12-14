@@ -397,6 +397,7 @@ function photoLines19(scene,u,page,layout){
 function photoScene19(u,buf,scene){
  const {plates,copy,homes,paper}=photoSources19(u,buf,scene);
  const pages=photoPages19(u,plates),W=scene.w,H=scene.h;
+ const forms=new Set(),back=[],over=[];
  const report={pages:[],plates:plates.map(p=>({key:p.key,side:p.side,source:p.source}))};
  const blocks=photoBlocks19(u,buf,scene,copy,homes);
  const furniture=scene.items.filter(photoFurniture19);
@@ -405,20 +406,22 @@ function photoScene19(u,buf,scene){
  const custom=u.story?.some(t=>typeof t==='string')||u.prev?.some(p=>p.story?.some(t=>typeof t==='string'));
  const stories=custom?getStories(buf.input,u):[];
  for(const j of u.spread?[0,1]:[0]){
-  const config=pages[j],photos=plates.filter(p=>p.side===j),local=blocks.filter(d=>d.side===j);
+  const f=filter21(u,j),form21=f.form;
+  const config=form21?{...pages[j],pan:pages[j]?.pan??[50,32,63,18,81,45][(f.turn||0)%6],montage:false,contain:false}:pages[j],photos=plates.filter(p=>p.side===j),local=blocks.filter(d=>d.side===j);
   const status=report.pages[j]={count:photos.length};
   const left=j?fold:0,right=j?1:fold,clip=[left,0,right-left,1];
   const belongs=q=>homes.get(q)===j||!homes.has(q)&&(q.side??pointLeaf13(u,q,fold,W/H))===j;
   if(u.special==='toc'||u.prev?.[j]?.special==='toc')status.reason='У оглавления свой макет.';
   else if(scene.items.some(q=>(q.pinned||q.locked||q.timelineAnchor)&&belongs(q)))
    status.reason='На этой странице есть закреплённые элементы. Их положение сохранено.';
-  else if(!photos.length){
+  else if(form21&&form21!=='bleed'&&!photos.length&&!local.length)status.reason='На странице нет отдельных текстов или фото.';
+  else if(!photos.length&&(!form21||form21==='bleed')){
    status.reason='На этой странице нет отдельных фото. Добавь снимок.';status.canAdd=true
   }
   if((!config||status.reason)&&!stories[j]?.custom)continue;
-  const active=config&&!status.reason;
+  const active=config&&!status.reason&&(!form21||form21==='bleed');
   const main=active&&(photos.find(p=>p.key===config.key)||photos.reduce((a,b)=>a.area>=b.area?a:b));
-  const other=active?photos.filter(p=>p!==main):[];
+  const other=active?photos.filter(p=>p!==main):form21?photos:[];
   const form=active?config.form??photoForm19(main,j,config.montage):0;
   const s=pageStyle(u,j),color=pageColor(u,j)||livePaper(s);
   let top=.018,bottom=.982;
@@ -429,10 +432,20 @@ function photoScene19(u,buf,scene){
   }
   const width=(right-left)*W;
   const page={side:j,x:left*W+.018*width,y:top*H,w:.964*width,h:(bottom-top)*H,color,clip};
-  const layout=photoPlan19(page,local,other,config||{},form,s.power,main);
+  const layout=form21&&!status.reason?faultPlan21(u,scene,page,local,other):
+   photoPlan19(page,local,other,config||{},form,s.power,main);
   if(!layout){status.reason='Текст не помещается. Проверь формат страницы.';continue}
   const {plan,frame}=layout;
-  if(active){
+  if(layout.filter21){
+   forms.add(j);back.push(...layout.extra);over.push(...layout.front);
+   status.form21=form21;
+   if(active){
+    heroes.push(photoPlacement19(main,frame,scene,true,config.pan,true));
+    status.key=main.key
+   }
+   newItems.push(...photoGallery19(scene,other,layout));
+   for(const p of photos)selected.add(p.q)
+  }else if(active){
    const hero=layout.montage?photoMontageHero19(main,layout,scene,config):
     photoPlacement19(main,frame,scene,!config.contain,config.pan,true);
    heroes.push(hero);
@@ -500,9 +513,11 @@ function photoScene19(u,buf,scene){
  const native={...scene,items:additions,stock:additions.map(toStock)};
  const edited=typeBandScene12(u,native);
  if(layers.length)preserve.splice(preserve.findLastIndex(q=>q.background)+1,0,...layers);
- const items=preserve.concat(edited.items.filter(q=>q.photoHero19),art,edited.items.filter(q=>!q.photoHero19));
+ const items=cutFault21(preserve,forms,fold).concat(back,edited.items.filter(q=>q.photoHero19),
+  cutFault21(art,forms,fold),over,edited.items.filter(q=>!q.photoHero19));
  const keepIds=new Set([...retired,...[...selected].map(q=>q.uid).filter(Boolean)]);
- const stock=scene.stock.filter(q=>!keepIds.has(q.uid)&&!keepIds.has(q.bandFor)&&!q.bandRows?.some(k=>keepIds.has(k))).concat(edited.stock);
+ const stock=cutFault21(scene.stock.filter(q=>!keepIds.has(q.uid)&&!keepIds.has(q.bandFor)&&!q.bandRows?.some(k=>keepIds.has(k))),forms,
+   u.spread?gutter(u):1).concat(edited.stock);
  const result={...scene,items,stock,readReport:scene.readReport?.filter(r=>!focused.has(r.side))||[],
   readFrames16:null,pointReport13:null,photoReport19:report};
  if(u.s.noPaperBands||[...focused].some(j=>pageStyle(u,j).noPaperBands))

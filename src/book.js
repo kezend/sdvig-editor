@@ -97,6 +97,7 @@ async function physicalHalves(u){
     if(a||b)putMove15(c,'left'+suffix,[0,1].map(i=>(a?.[i]||0)+(b?.[i]||0)))
    }
   }
+  if(u.filters21)setFilter21(c,0,filter21(u,draft.halves.indexOf(c)));
   if(u.edgeFit20)setEdgeFit20(c,0,edgeFit20(u,draft.halves.indexOf(c)));
   if(u.pageLeads17)setPageLead17(c,0,pageLead17(u,draft.halves.indexOf(c)));
   for(const [key,p] of Object.entries(u.typeLeads17||{})){
@@ -447,7 +448,7 @@ function layoutDialog(){
      pair.itemPower=Object.fromEntries(Object.entries(pair.itemPower).filter(([key])=>key.includes('#')));
      if(!Object.keys(pair.itemPower).length)delete pair.itemPower
     }
-    delete pair.edgeFit20;delete pair.pageColors;delete pair.textMoves15;delete pair.uniformBody;delete pair.pagePoints;delete pair.pageLeads17;delete pair.pointRules;delete pair.stock;delete pair.halves;delete pair.titles;delete pair.comps;delete pair.textEdits;
+    delete pair.filters21;delete pair.edgeFit20;delete pair.pageColors;delete pair.textMoves15;delete pair.uniformBody;delete pair.pagePoints;delete pair.pageLeads17;delete pair.pointRules;delete pair.stock;delete pair.halves;delete pair.titles;delete pair.comps;delete pair.textEdits;
     return pair
    });
   }

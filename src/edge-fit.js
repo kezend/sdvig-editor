@@ -84,7 +84,7 @@ function edgeScene20(u,scene){
  const groups=new Map(),edits=new Map(),byId=new Map(),home=new Map();
  const report=edgeReport20();
  for(const q of scene.items){
-  if(q.type!=='text'||!q.text?.trim()||!q.px||q.opacity===0||q.background)continue;
+  if(q.type!=='text'||!q.text?.trim()||!q.px||q.opacity===0||q.background||q.display21)continue;
   const accent=q.role==='accent'&&!q.manual;
   const block=q.join17||q.manualLead17||(!q.detached&&!q.manual&&pinKey(q.uid))||q.uid;
   const group=block&&[block,q.frameNo??''].join('/');

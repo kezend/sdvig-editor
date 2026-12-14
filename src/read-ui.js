@@ -83,7 +83,7 @@ function syncReadUI(){
  if(!current())return;
  const s=readingStyle(current(),focusSide),enabled=readingEnabled(s);
  syncPointControls(current());
- syncPhotoFocus19();
+ syncPhotoFocus19();syncFilters21();
  $('#typeLabel').textContent=s.headFamily===s.bodyFamily?s.headFamily:s.headFamily+' / '+s.bodyFamily;
  $('#readToggle').checked=enabled;
  const root=current(),all=[root,...(spreadParts(root)||[])];

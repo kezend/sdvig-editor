@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Сдвиг 12.20 — генератор книжных разворотов</title>
+<title>Сдвиг 12.21 — генератор книжных разворотов</title>
 <style>
 @font-face{font-family:Onest;src:url(data:font/ttf;base64,{{REG}});font-weight:400}
 @font-face{font-family:Onest;src:url(data:font/ttf;base64,{{MED}});font-weight:500}
@@ -13,7 +13,7 @@
 <body>
 <header class="panel">
  <div class="flex">
- <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor"><path d="M10 2h21v5H10zM7 8h21v5H7zM3 14h21v5H3zM0 20h21v5H0zM9 26h14v4H9z"/></svg>Сдвиг<button class="buildID" type="button" id="help11" title="Как работать в Сдвиге · ?" aria-label="Как работать в Сдвиге">12.20  ?</button></div>
+ <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor"><path d="M10 2h21v5H10zM7 8h21v5H7zM3 14h21v5H3zM0 20h21v5H0zM9 26h14v4H9z"/></svg>Сдвиг<button class="buildID" type="button" id="help11" title="Как работать в Сдвиге · ?" aria-label="Как работать в Сдвиге">12.21  ?</button></div>
  <i class="sep"></i>
  <button id="open" class="soft" aria-label="Открыть PDF" title="Открыть один или несколько PDF либо проект"><i data-i="open"></i><span>Открыть PDF</span></button>
  <button type="button" title="Книга и новые инструменты" id="pubOpen" class="soft"><i data-i="library"></i><span>Книга</span><i data-i="chev"></i></button>
@@ -124,8 +124,27 @@
     </div>
     <input type="range" min="0" max="200" id="power" step="0.1" value="100" title="Общая сила выбранных эффектов">
     <div id="ticks12"><button data-at12="0">0</button><button data-at12="100">100</button><button data-at12="200">200</button></div>
-    <div class="rollChoice"><button id="shuffleLayout" type="button" title="Изменить вёрстку при той же смелости · Shift + R" aria-keyshortcuts="Shift+R"><i data-i="shuffle"></i><span>Рандом</span></button><select id="rollMode" aria-label="Что менять при нажатии на Рандом"><option value="book">Композиция</option><option value="blocks">Сдвиг блоков</option></select></div>
+    <div class="rollChoice"><button id="shuffleLayout" type="button" title="Изменить вёрстку при той же смелости · Shift + R" aria-keyshortcuts="Shift+R"><i data-i="shuffle"></i><span>Рандом</span></button><span hidden id="filterTurn21"></span><select id="rollMode" aria-label="Что менять при нажатии на Рандом"><option value="book">Композиция</option><option value="blocks">Сдвиг блоков</option></select></div>
     <div class="rollRestore12"><button id="extraFault" type="button" class="link" title="Ещё 12 композиций «Разлома» при той же смелости" hidden>Разрезы 13–24</button><span id="rollName" hidden></span><button type="button" id="restoreLayout" hidden title="Вернуть вёрстку пресета и сохранить смелость и правки">Вернуть</button></div>
+    <section id="pageFilters21" aria-label="Фильтры страницы">
+     <button type="button" id="filterToggle21" aria-controls="filters21" aria-expanded="false"><i data-i="tear"></i>Фильтры страницы<span id="count21"></span><i data-i="chev"></i></button>
+     <div id="filters21" hidden>
+      <div class="filterRow21"><strong>Разлом</strong><span id="scope21"></span>
+       <button type="button" class="link" id="range21" title="Применить фильтры на другие страницы" aria-label="На другие страницы…">На страницы…</button>
+       <button type="button" id="reset21" title="Сбросить все фильтры страницы" aria-label="Сбросить все фильтры страницы"><i data-i="reset"></i></button></div>
+      <div id="forms21" role="group" aria-label="Композиция Разлома"></div>
+      <label id="glyphField21" hidden>Свой знак<input id="letter21" type="text" maxlength="2" placeholder="Авто" autocomplete="off"></label>
+      <label id="shiftField21" hidden>Сдвиг<input id="delta21" type="range" min="-3" max="3" step="1" value="0"><output id="mm21">0 мм</output></label>
+      <p id="hint21" role="status"></p>
+      <div id="layers21">
+       <label title="Привязать блоки к шести колонкам, сохранив кегль и ручные правки"><input type="checkbox" id="axis21">Общая сетка</label>
+       <label title="Номер внизу у внешнего края по нумерации книги"><input type="checkbox" id="folio21">Колонцифра</label>
+       <label title="Название главы сверху у внешнего края"><input type="checkbox" id="running21">Колонтитул</label>
+       <label title="Повторить фиолетовый в акцентах и метке на обрезе"><input type="checkbox" id="violet21">Фиолетовый<i></i></label>
+      </div>
+      <input id="label21" hidden type="text" maxlength="100" placeholder="Авто · название главы" aria-label="Свой колонтитул. Пустое поле берёт название главы" autocomplete="off">
+     </div>
+    </section>
     <section id="photoMode19" aria-label="Композиция с фотографией">
      <button id="photoFocus" type="button" aria-pressed="false" aria-controls="photoOptions19" title="Увеличить фото на своей странице. Повторное нажатие вернёт прежнюю композицию."><i data-i="photo"></i>Акцент на фото<span aria-hidden="true"></span></button>
      <div id="photoOptions19" hidden>

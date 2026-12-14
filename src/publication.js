@@ -146,7 +146,7 @@ function pubContents(o=publication){
  }).filter(v=>v.idx).sort((a,b)=>a.idx-b.idx)
 }
 function pubRelevant(u,o=publication){
- return !!(u.part?.special||u.right?.special||o.folioLayout||u.lockBook?.faces?.some(f=>f.number||f.use||f.folioLayout)||u.prev?.some(q=>q.special)||o.numbers||o.master||u.masterId||u.sideMasters||u.prev?.some(q=>q.masterId))
+ return !!(hasFilters21(u,'running')||hasFilters21(u,'folio')||u.part?.special||u.right?.special||o.folioLayout||u.lockBook?.faces?.some(f=>f.number||f.use||f.folioLayout)||u.prev?.some(q=>q.special)||o.numbers||o.master||u.masterId||u.sideMasters||u.prev?.some(q=>q.masterId))
 }
 function pubParts(u,o=publication){
  const heads=pubPosition(u),all=pubIndex().faces;
@@ -166,7 +166,8 @@ function pubParts(u,o=publication){
   out.push({idx,leaf,j,x:left,w:width,master:t||o.templates[0],use:!skip&&!!t,
    folioLayout:skip?null:o.folioLayout,
    number:!skip&&o.numbers&&idx>=o.start&&(o.folioLayout?!o.folioLayout.hidden:(!t||t.folio)&&key!=='none'),right:count===2?j===1:!!(idx%2),
-   face:all[idx-1]})
+   face:all[idx-1]});
+  if(!skip)furniture21(out.at(-1),filter21(u,j),o)
  }
  return out
 }
@@ -176,6 +177,7 @@ function pubFurnish(u,size,o=publication,faces=null){
  const {w:W,h:H}=size,items=[],rows=pubContents(o),parts=faces||pubParts(u,o);
  for(const part of parts){
   const {idx,leaf,master:m,right}=part,X=part.x*W,A=part.w*W;
+  const settings=filter21(u,part.j);
   const flag={generated:true,bookFurniture:true,side:part.j,clip:[part.x,0,part.w,1]};
   const rect=(x,y,w,h,color)=>items.push({...flag,type:'rect',x:(X+x)/W,y:y/H,w:w/W,h:h/H,color});
   function text(str,x,y,max,pt,font,color,align='left',weight=400,extra={}){
@@ -215,7 +217,7 @@ function pubFurnish(u,size,o=publication,faces=null){
   }
   if(!part.use&&!part.number)continue;
   const margin=Math.min(A*.2,H*.17,pts(m.inset)),fs=Math.min(m.size,A*.09,H*.045);
-  const top=margin+.65*fs,bottom=H-margin;
+  const top=settings.running?Math.min(H*.17,pts(8))+.82*fs:margin+.65*fs,bottom=H-margin;
   const f=part.folioLayout,place=f||m;
   const align=place.slot==='middle'?'center':(place.slot==='inside'?right:!right)?'left':'right';
   const num=part.number?(part.printed??pubPage(idx,o)):'';
@@ -239,15 +241,25 @@ function pubFurnish(u,size,o=publication,faces=null){
     if(free&&align==='center'){if(right)r=A*.44;else l=A*.56}
     if(free&&align==='left')l+=Math.min(.26*A,fs*4);
     if(free&&align==='right')r-=Math.min(.26*A,fs*4);
-    text(expand(f?withoutFolio(txt):txt),l,y,r-l,fs,m.font,m.color,right?'left':'right',500)
+    const running=up&&settings.running;
+    const label=expand(f?withoutFolio(txt):txt);
+    let name=label;
+    if(running&&r>l){
+     const measure=copyMeasure(m.font,500,0);
+     if(measure(label)*fs>r-l){
+      while(name.length&&measure(name+'…')*fs>r-l)name=name.slice(0,-1);
+      name=name.trimEnd()+'…'
+     }
+    }
+    text(name,l,y,r-l,fs,m.font,m.color,running?(right?'right':'left'):(right?'left':'right'),500,running?{navigation21:'title'}:{})
    }
   }
   if(num&&f){
    const pt=Math.min(f.size,H*.1,A*.18),x=Math.min(A*.42,pts(f.inset)),y=Math.min(H*.42,pts(f.vertical));
-   text(num,x,f.atTop?y+.82*pt:H-y-.26*pt,A-2*x,pt,f.font,f.color,align,600,{pageNumber:true,customInk:!f.autoInk})
+   text(num,x,f.atTop?y+.82*pt:H-y-.26*pt,A-2*x,pt,f.font,f.color,align,600,{pageNumber:true,customInk:!f.autoInk,...(settings.folio?{navigation21:'number'}:{})})
   }else if(num&&!(part.use&&(m.atTop?m.top:m.bottom).includes('{номер}')))text(num,margin,m.atTop?top:bottom,A-2*margin,fs,m.font,m.color,align,600)
  }
- return items
+ return frameInk21(u,items)
 }
 function publicationScene(u,buf,scene,clear){
  if(!pubRelevant(u))return scene;
@@ -260,12 +272,14 @@ function publicationScene(u,buf,scene,clear){
  if(!scene)return null;
  let items=scene.items;
  const replacedFolios=[];
- if((publication.excludeLocked&&u.locked&&u.lockBook)?u.lockBook.replace:publication.folioLayout||publication.numbers&&publication.replace){
+ const globalReplace=(publication.excludeLocked&&u.locked&&u.lockBook)?u.lockBook.replace:publication.folioLayout||publication.numbers&&publication.replace;
+ if(globalReplace||hasFilters21(u,'folio')){
   items=items.filter(q=>{
    if(q.type!=='text'||q.manual||q.generated||q.pinned||q.locked||q.timelineAnchor)return true;
    const n=q.text?.trim()||'';
    if(!/^(?:стр\.?\s*)?[–—(\[]?\s*(?:[0-9]{1,5}|[ivxlcdm]{1,8})\s*[)\]–—]?$/iu.test(n)||q.px>.06)return true;
    const part=parts.find(p=>q.x+q.w/2>=p.x&&q.x+q.w/2<p.x+p.w);
+   if(!globalReplace&&(!part||!filter21(u,part.j).folio))return true;
    if(part?.folioLayout){
     // A section index can also be a short number. Check the source margin
     // before shuffle moved it, and favour an actual footer on the same leaf.

@@ -185,9 +185,9 @@ function editSection11(i=index){
  $('#chapterStart11').onchange=e=>editSection11(+e.target.value);
  $('#chapterForm11').onsubmit=e=>{
   e.preventDefault();const title=$('#chapterName11').value.trim();if(!title)return;
-  record();field11(u).section={title,level:+$('#chapterLevel11').value};reveal11(i);modal.close();renderList();$('#chapterbtn11-'+i)?.scrollIntoView({block:'nearest'})
+  record();field11(u).section={title,level:+$('#chapterLevel11').value};reveal11(i);modal.close();renderList();requestPaint();$('#chapterbtn11-'+i)?.scrollIntoView({block:'nearest'})
  };
- if(section)click('#removeSection11',()=>{record();delete u.work11.section;folded11.delete(u);modal.close();renderList()});
+ if(section)click('#removeSection11',()=>{record();delete u.work11.section;folded11.delete(u);modal.close();renderList();requestPaint()});
  $$('[data-gosec11]').forEach(b=>b.onclick=()=>goto11(+b.dataset.gosec11));
  $$('[data-editsec11]').forEach(b=>b.onclick=()=>editSection11(+b.dataset.editsec11));
  $$('[data-choose11]').forEach(b=>b.onclick=()=>{

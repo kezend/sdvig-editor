@@ -15,6 +15,8 @@ function clearPresetVariation(u){
  for(const c of spreadParts(u)||[]){clearTreeSelection(c);delete c.s.variant;delete c.s.typeRoll16;delete c.s.shapeMode}
 }
 function hasLayoutVariant(u,side){
+ const filtered=formSides21(u,side);
+ if(filtered.length)return filtered.some(j=>filter21(u,j).turn);
  if(u.photoFocus?.pages&&inPhoto19(u,side))return photoChanged19(u,side);
  if(!u.prev)return !!u.s.variant;
  if(side===0||side===1){
@@ -33,6 +35,11 @@ function restoreLayouts(jobs){
  if(jobs.length>1&&typeof versionCheckpoint==='function')versionCheckpoint('Массовые правки');
  record();
  for(const {u,side} of targets){
+  const filtered=formSides21(u,side);
+  if(filtered.length){
+   for(const j of filtered)rollFilter21(u,j,true);
+   continue
+  }
   if(u.photoFocus?.pages&&inPhoto19(u,side)){
    u.photoFocus.pages=u.photoFocus.pages.map((p,j)=>p&&(side==null||side===j)?photoDraw19(p,p.form,true):p);
    continue
@@ -51,7 +58,7 @@ function restoreLayouts(jobs){
  }else if(modifiedOnly&&targets.some(({u})=>!changed(u))){
   gallery()
  }else refreshShuffleCards(new Set(targets.map(t=>t.i)));
- notify('Вёрстка пресета восстановлена. Смелость и правки сохранены.')
+ notify('Исходная композиция восстановлена. Смелость и правки сохранены.')
 }
 
 // One reversible layout draw. Only the variation key changes; artwork seed,
@@ -64,9 +71,10 @@ function syncRollTools(){
  const leaf=focusSide==null?null:spreadParts(unit)?.[focusSide];
  const state=leaf&&(sideVisible(unit,leaf)||leaf.s.variant!=null&&!unit.alt)?leaf.s:unit.s;
  const photo=inPhoto19(current(),focusSide);
- const name=photo?'':randomFormName(state);
+ const filtered=formSides21(current(),focusSide);
+ const name=filtered.length||photo?'':randomFormName(state);
  label.textContent=name;label.hidden=!name;label.title='Сейчас · '+name;
- $('#extraFault').hidden=photo||rollShape(state,'book')!=='fault';
+ $('#extraFault').hidden=!!filtered.length||photo||rollShape(state,'book')!=='fault';
  $('#rollMode').value=rollMode
 }
 $('#rollMode').onchange=e=>{rollMode=e.target.value;syncRollTools()};
@@ -80,13 +88,25 @@ function nextLayoutVariant(previous){
 function syncShuffleScope(u){
  syncRollTools();syncInkTools();
  const photo=inPhoto19(u,focusSide);
- const wide=!photo&&!!(u?.spread&&!u.prev&&focusSide!=null);
+ const filtered=u?formSides21(u,focusSide):[];
+ const counter=$('#filterTurn21'),restore=$('#restoreLayout');
+ $('#rollMode').hidden=!!filtered.length;
+ counter.hidden=!filtered.length;
+ if($('#treeQuick'))$('#treeQuick').hidden=!!filtered.length;
+ if(filtered.length){
+  const values=filtered.map(j=>filter21(u,j));
+  const options=values.map(v=>v.form==='shift'?shiftPosition21(v)+' мм':'Вариант '+((v.turn||0)%6+1)+' / 6');
+  counter.textContent=options[0]===options.at(-1)?options[0]:'Две страницы'
+ }
+ const parent=$(filtered.length?'.rollChoice':'.rollRestore12');
+ if(restore.parentNode!==parent)parent.appendChild(restore);
+ const wide=!filtered.length&&!photo&&!!(u?.spread&&!u.prev&&focusSide!=null);
  const btn=$('#shuffleLayout');
  $('#restoreLayout').hidden=!u||!hasLayoutVariant(u,focusSide);
- $('#restoreLayout').title=photo?'Вернуть начальную композицию фото на выбранных страницах':'Вернуть вёрстку пресета и сохранить смелость и правки';
+ $('#restoreLayout').title=filtered.length?'Вернуть первый вариант композиции':photo?'Вернуть начальную композицию фото на выбранных страницах':'Вернуть вёрстку пресета и сохранить смелость и правки';
  btn.classList.toggle('wideAction',wide);
  btn.querySelector('span').textContent=wide?'Рандом всего листа':'Рандом';
- btn.title=photo?'Сменить композицию фото на выбранных страницах · Shift + R':wide?'Одна страница PDF. Для раздельной вёрстки открой «Страница» → «Страницы и развороты».':'Перестроить текст и графику с той же смелостью · Shift + R'
+ btn.title=filtered.length?'Другой вариант выбранной композиции · Shift + R':photo?'Сменить композицию фото на выбранных страницах · Shift + R':wide?'Одна страница PDF. Для раздельной вёрстки открой «Страница» → «Страницы и развороты».':'Перестроить текст и графику с той же смелостью · Shift + R'
 }
 function shuffleCardButton(i,u){
  const target=u.spread?'разворот':'страницу';
@@ -141,6 +161,15 @@ function shuffleLayouts(jobs,extra=false){
  const affected=new Set(),draws=[];
  let frozen=0,turned=0;
  for(const {u,i,side} of jobs){
+  const filtered=formSides21(u,side);
+  if(filtered.length){
+   for(const j of filtered){
+    const source=pageStyle(u,j);
+    if(!source.power){frozen++;continue}
+    draws.push({source,u,filter:j});affected.add(i);turned++
+   }
+   continue
+  }
   // A gallery roll must not move photos or copy through the spine either.
   if(u.photoFocus?.pages&&inPhoto19(u,side)){
    for(const [j,mode] of u.photoFocus.pages.entries()){
@@ -180,7 +209,7 @@ function shuffleLayouts(jobs,extra=false){
  if(!draws.length){notify('При смелости 0% сохраняется оригинал. Увеличь смелость, чтобы изменить вёрстку.');return}
  if(total>1&&typeof versionCheckpoint==='function')versionCheckpoint('Массовые правки');
  record();
- for(const {u,i,side} of jobs)if(affected.has(i)&&!(u.photoFocus?.pages&&inPhoto19(u,side))){
+ for(const {u,i,side} of jobs)if(affected.has(i)&&!formSides21(u,side).length&&!(u.photoFocus?.pages&&inPhoto19(u,side))){
   if(u.prev&&(side===0||side===1))clearTreeSelection(u.prev[side]);
   else{
    clearTreeSelection(u);
@@ -188,7 +217,8 @@ function shuffleLayouts(jobs,extra=false){
   }
  }
  let last=0;
- for(const {source,targets,u,facing,photo} of draws){
+ for(const {source,targets,u,facing,photo,filter} of draws){
+  if(filter!=null){rollFilter21(u,filter);continue}
   if(photo!=null){
    const mode=u.photoFocus.pages[photo];
    u.photoFocus.pages[photo]=photoDraw19(mode,mode.form??(photo?3:0));continue
@@ -213,7 +243,7 @@ function shuffleLayouts(jobs,extra=false){
  }else refreshShuffleCards(affected);
  const levels=new Set(draws.map(d=>d.source.power));
  const held=levels.size===1?'Смелость '+draws[0].source.power+'%':'Смелость сохранена';
- const result=jobs.length===1?(draws[0].photo!=null?'Новая фотокомпозиция':randomFormName(draws[0].targets[0])||'Новая вёрстка'):'Изменено страниц · '+turned;
+ const result=jobs.length===1?(draws[0].filter!=null?'Новый вариант · '+forms21[filter21(draws[0].u,draws[0].filter).form]:draws[0].photo!=null?'Новая фотокомпозиция':randomFormName(draws[0].targets[0])||'Новая вёрстка'):'Изменено страниц · '+turned;
  notify(result+'  ·  '+held+(total!==jobs.length?'  ·  Защищено · '+(total-jobs.length):'')+(frozen?'  ·  При 0% без изменений':'')+'  ·  Отменить ⌘Z')
 }
 click('#extraFault',()=>{
