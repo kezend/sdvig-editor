@@ -70,7 +70,7 @@ function collateInspect(u,buf,scene,jobSide=null){
   const known=new Set(entries.map(({leaf})=>partKey(leaf.part)));
   const actual=new Map();
   for(const q of scene.items){
-   if(!q||q.background||q.bookFurniture||(q.generated||q.timelineAnchor)&&!q.uid)continue;
+   if(!q||(q.background&&!q.photoPaper19)||q.bookFurniture||(q.generated||q.timelineAnchor)&&!q.uid)continue;
    if(q.role==='accent'||q.uid?.includes('#')){if(q.type==='text'&&q.opacity!==0)report.accents++;continue}
    if(!['text','image'].includes(q.type))continue;
    const match=/^(.*?)@(text|photo)\.(\d+)(?:\.(\d+))?$/u.exec(q.uid||'');

@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Сдвиг 12.16 — генератор книжных разворотов</title>
+<title>Сдвиг 12.17 — генератор книжных разворотов</title>
 <style>
 @font-face{font-family:Onest;src:url(data:font/ttf;base64,{{REG}});font-weight:400}
 @font-face{font-family:Onest;src:url(data:font/ttf;base64,{{MED}});font-weight:500}
@@ -13,7 +13,7 @@
 <body>
 <header class="panel">
  <div class="flex">
- <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor"><path d="M10 2h21v5H10zM7 8h21v5H7zM3 14h21v5H3zM0 20h21v5H0zM9 26h14v4H9z"/></svg>Сдвиг<button class="buildID" type="button" id="help11" title="Как работать в Сдвиге · ?" aria-label="Как работать в Сдвиге">12.16  ?</button></div>
+ <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor"><path d="M10 2h21v5H10zM7 8h21v5H7zM3 14h21v5H3zM0 20h21v5H0zM9 26h14v4H9z"/></svg>Сдвиг<button class="buildID" type="button" id="help11" title="Как работать в Сдвиге · ?" aria-label="Как работать в Сдвиге">12.17  ?</button></div>
  <i class="sep"></i>
  <button id="open" class="soft" title="Открыть один или несколько PDF либо проект"><i data-i="open"></i><span>Открыть PDF</span></button>
  <button type="button" title="Книга и новые инструменты" id="pubOpen" class="soft"><i data-i="library"></i><span>Книга</span><i data-i="chev"></i></button>
@@ -110,6 +110,19 @@
     <div id="ticks12"><button data-at12="0">0</button><button data-at12="100">100</button><button data-at12="200">200</button></div>
     <div class="rollChoice"><button id="shuffleLayout" type="button" title="Изменить вёрстку при той же смелости · Shift + R" aria-keyshortcuts="Shift+R"><i data-i="shuffle"></i><span>Рандом</span></button><select id="rollMode" aria-label="Что менять при нажатии на Рандом"><option value="book">Композиция</option><option value="blocks">Сдвиг блоков</option></select></div>
     <div class="rollRestore12"><button id="extraFault" type="button" class="link" title="Ещё 12 композиций «Разлома» при той же смелости" hidden>Разрезы 13–24</button><span id="rollName" hidden></span><button type="button" id="restoreLayout" hidden title="Вернуть вёрстку пресета и сохранить смелость и правки">Вернуть</button></div>
+    <section id="photoMode19" aria-label="Композиция с фотографией">
+     <button id="photoFocus" type="button" aria-pressed="false" aria-controls="photoOptions19" title="Увеличить фото и переверстать весь текст. Повторное нажатие вернёт прежнюю композицию."><i data-i="photo"></i>Акцент на фото<span aria-hidden="true"></span></button>
+     <div id="photoOptions19" hidden>
+      <div class="photoRow19"><span id="photoLabel19">Главное фото</span><button type="button" class="link" id="photoAdd19">+ Добавить</button></div>
+      <div id="photoList19" role="group" aria-label="Главное фото"></div>
+      <div id="photoFit19">
+       <div class="switch" role="group" aria-label="Положение фотографии"><button type="button" id="photoFirst19">Слева</button><button type="button" id="photoLast19">Справа</button></div>
+       <div class="switch" role="group" aria-label="Кадрирование"><button type="button" id="photoFill19">Заполнить</button><button type="button" id="photoWhole19">Целиком</button></div>
+       <label id="photoPan19"><span>Сдвиг кадра</span><input id="photoPosition19" type="range" min="0" max="100" value="50" aria-label="Сдвиг кадра"></label>
+      </div>
+      <div id="photoStatus19" role="status"></div>
+     </div>
+    </section>
    </div>
    <div id="presets">
     <div class="row" id="stackHeader"><strong id="stackTitle"></strong><button id="equal12" type="button" class="link">Поровну</button></div>

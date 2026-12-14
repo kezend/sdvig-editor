@@ -163,6 +163,7 @@ function warpRegions(input,s,u){
 function material(buf,u,edge,out,original=false,clear=false){
  if(original)return renderMaterial(buf,u,edge,out,original,clear);
  const scene=liveScene(u,buf,clear);
+ buf.photoReport19=scene?.photoReport19;
  if(scene){
   buf.readReport=scene.readReport||[];
   if(out&&typeof sheet!=='undefined'&&out===sheet){

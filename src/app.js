@@ -279,7 +279,7 @@ function requestPaint(moving=false){
   try{
    const preview=moving&&!objectMode&&!compare&&zoom<=1.4?fastBuffer(buffer):buffer;
    material(preview,current(),preview.edge,sheet);
-   if(preview!==buffer){buffer.readReport=preview.readReport;buffer.pointReport13=preview.pointReport13}
+   if(preview!==buffer){buffer.readReport=preview.readReport;buffer.pointReport13=preview.pointReport13;buffer.photoReport19=preview.photoReport19}
    syncReadUI();fit();if(compare)drawCompare();
    if(moving)return;
    syncWorkspace11(false);

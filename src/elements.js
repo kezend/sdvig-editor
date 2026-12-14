@@ -164,7 +164,7 @@ function renderProps(){
   propsSlider('size','Кегль, пт',1,Math.max(240,Math.ceil(pt)),+pt.toFixed(2),'',.5)+
   propsSlider('tracking','Трекинг',-15,75,Math.round(o.tracking*100),'%')+
   propsSlider('leading','Интерлиньяж',50,360,+pct.toFixed(2),'%')
- }else html+='<button class="soft" id="imgReplace">'+icon('photo')+'Заменить фото</button>'+
+ }else html+='<button type="button" class="soft" id="focusObject19">'+icon('photo')+'Сделать главным фото</button><button class="soft" id="imgReplace">'+icon('photo')+'Заменить фото</button>'+
   propsSlider('crop','Кадрирование',100,400,o.crop,'%')+propsSlider('panX','Внутри по X',-100,100,o.panX,'%')+propsSlider('panY','Внутри по Y',-100,100,o.panY,'%');
  html+='<hr>'+check('objFollow','Двигать вместе с макетом',!!o.follow)+'<h3>Положение, %</h3><div class="coords">'+['x','y','w','h'].map((k,i)=>field('o-'+k,['X','Y','Ш','В'][i],'<input id="o-'+k+'" type="number" step=".1" value="'+(+(o[k]*100).toFixed(2))+'">')).join('')+'</div>'+
   propsSlider('angle','Поворот',-180,180,o.angle,'°')+propsSlider('alpha','Непрозрачность',0,100,o.alpha,'%')+
@@ -224,6 +224,8 @@ function renderProps(){
   }
   click('#asOther',()=>imagePick('replace'))
  }else{
+  $('#focusObject19').hidden=!!(o.hide||!(o.liveId||o.asset||o.lockId)||lockedObject(o));
+  click('#focusObject19',()=>startPhoto19(o));
   click('#imgReplace',()=>imagePick('replace'));
   click('#asOther',()=>{changeElement(a=>{a.asset=null;a.kind='text';a.rewrite=true;a.text='Новый текст';delete a.gaps;a.size=a.h*.82;a.fit=true},true);$('#words').focus();$('#words').select()})
  }
@@ -307,6 +309,7 @@ $('#photoFile').onchange=async e=>{
  try{
   const bytes=new Uint8Array(await file.arrayBuffer()),im=await assetFromBytes(bytes);
   const key='img'+Date.now().toString(36);assets[key]=im;assetData[key]=bytes;
+  if(objectImgAction==='focus19'){insertPhoto19(key,im);return}
   if(objectImgAction==='add'||!selection){
    const ratio=(im.naturalWidth/im.naturalHeight)*buffer.input.canvas.height/buffer.input.canvas.width;
    const w=Math.min(.48,.54*ratio),h=w/ratio;
