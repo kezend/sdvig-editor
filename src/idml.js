@@ -242,7 +242,7 @@ async function exportIdml(jobs,options={},progress=()=>{}){
   }
   const id=uid(),n=pair?2:1;
   let data=pair?page(-seam,seam,H)+page(0,W-seam,H):page(0,end-start,H);
-  const rows=groupRows(scene.items.filter(q=>{
+  const rows=groupRows(photoPaint19(scene.items).filter(q=>{
    if(!q||q.opacity===0||q.type==='image'&&options.photos===false)return false;
    if(q.type==='line')return q.points?.length>1;
    const b=liveCropBox(q,W/H);

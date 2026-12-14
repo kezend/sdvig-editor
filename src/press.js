@@ -83,7 +83,7 @@ function pressExtend(scene,b){
  const W=scene.w,H=scene.h,L=b.offset,R=L+b.width,B=b.bleed;
  const out=[],same=(a,t)=>Math.abs(a-t)<.003;
  const tx=(B.left-L)/b.bw,ty=B.top/b.bh,sx=W/b.bw,sy=H/b.bh;
- for(const source of scene.items){
+ for(const source of photoPaint19(scene.items)){
   if(!source||source.opacity===0)continue;
   const q={...source};
   const [cx,cy,cw,ch]=q.clip||[0,0,1,1];
@@ -176,7 +176,7 @@ function pressReport(p){
 function pressSession(pdf,writer,jobs,cfg,dpi,clear){
  const plan=pressPlan(jobs,cfg),issues=pressNotes(plan,cfg);
  let n=0,raw=null;
- pdf.setCreator('Сдвиг 12.18');pdf.setTitle('Сдвиг · Печать');
+ pdf.setCreator('Сдвиг 12.19');pdf.setTitle('Сдвиг · Печать');
  function add(p,notes){
   for(const v of notes)issues.push({...v,n:p.n,i:p.i})
  }

@@ -30,7 +30,7 @@ function mountLive(scene){
  const H=1600,W=H*scene.w/scene.h;
  root.setAttribute('viewBox','0 0 '+W+' '+H);
  const group=elem('g',{}),defs=elem('defs',{},group),clips=new Map();
- for(const q of scene.items){
+ for(const q of photoPaint19(scene.items)){
   if(q.background||q.opacity===0)continue;
   const x=q.x*W,y=q.y*H,width=q.w*W,height=q.h*H,fill=q.color||'#171718';
   const meta={'data-unit':q.layerId16||q.uid,opacity:q.opacity??1};

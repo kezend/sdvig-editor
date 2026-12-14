@@ -34,6 +34,7 @@ function liveBox(q,aspect){
  return {x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y}
 }
 function liveCropBox(q,aspect){
+ if(q.photoCuts19&&q.clip){const [x,y,w,h]=q.clip;return {x,y,w,h}}
  const a=liveBox(q,aspect);
  if(!q.clip)return a;
  const [x,y,w,h]=q.clip,l=Math.max(x,a.x),t=Math.max(y,a.y);
@@ -539,13 +540,14 @@ function renderLiveScene(scene,edge,out,dom=false){
  // Raster proofs clip shared display type at the spine, using the same
  // bounds before and after one leaf is given a local override.
  const spine=scene.fold||scene.spine13;
- const queue=spine&&!dom?scene.items.flatMap(q=>{
+ const paint=dom?scene.items:photoPaint19(scene.items);
+ const queue=spine&&!dom?paint.flatMap(q=>{
   // Clip paths identically before and after a local edit. Pen strokes
   // crossing the gutter must retain the same antialiasing on the far side.
   if(q.side!=null||q.role!=='accent'&&q.type!=='line')return [q];
   if(q.clip&&(q.clip[0]>=spine||q.clip[0]+q.clip[2]<=spine))return [q];
   return [liveSideClip(q,0,spine),liveSideClip(q,spine,1)].filter(Boolean)
- }):scene.items;
+ }):paint;
  for(const q of queue){
   if(dom&&!q.background)continue;
   if(!q||q.opacity===0)continue;

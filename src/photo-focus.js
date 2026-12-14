@@ -7,7 +7,8 @@ function photoPage19(value={}){
  return {key:typeof value.key==='string'?value.key.slice(0,400):'',end:!!value.end,
   used:Number.isInteger(value.used)?value.used&63:0,
   form:Number.isInteger(value.form)&&photoForms19[value.form]?value.form:null,
-  contain:!!value.contain,pan:Number.isFinite(value.pan)?clamp(value.pan,0,100):50}
+  contain:!!value.contain,montage:!value.contain&&value.montage===true,
+  pan:Number.isFinite(value.pan)?clamp(value.pan,0,100):50}
 }
 function photoSettings19(value={}){
  if(!Array.isArray(value.pages))return photoPage19(value);
@@ -258,13 +259,16 @@ function photoPlacement19(pic,frame,scene,cover=false,pan=50,hero=false){
   x:(x+(w-width)*pos)/scene.w,y:(y+(h-height)*pos)/scene.h,w:width/scene.w,h:height/scene.h,
   clip:[x/scene.w,y/scene.h,w/scene.w,h/scene.h],photoHero19:hero,home15:pic.side,side:pic.side}
 }
-function photoForm19(p,j){
+function photoForm19(p,j,montage){
  // Avoid treating a long film still as a portrait by default.
+ if(montage&&photoSeam19(p))return j?3:0;
  return p.ratio>1.65?2:p.ratio<.56?1:j?3:0
 }
-function photoPlan19(page,blocks,other,config,form,power){
+function photoPlan19(page,blocks,other,config,form,power,main){
  const {x,y,w,h,side}=page,amount=clamp(power/100,0,1.3);
  const edge=config.end,flip=!!side!==edge;
+ if(main&&config.montage&&!config.contain)
+  return photoMontagePlan19(page,blocks,main,other,config,form,power);
  // Column width, lateral axis, vertical anchor, columns, step, stagger.
  // A change of form moves both the frame and the text's point of entry.
  const [measure,ax,ay,columns,step,stagger]=[
@@ -367,7 +371,7 @@ function photoLines19(scene,u,page,layout){
   const index=d.fragment?(d.rows[r.i]?.rowNo??(d.fragment*100000+r.i)):r.i;
   const uid=d.key?.endsWith('.')?d.key+index:q.uid;
   const style=backingStyle12(u,uid);
-  const dark=reverse&&!d.head;
+  const dark=layout.montage?r.reverse:reverse&&!d.head;
   const paper=dark?fg:color;
   const preferred=d.head?s.inkHead||q.color:s.inkBody||q.color;
   const ink=q.customInk||contrast(preferred,paper)?preferred:graphicLight(paper)>.18?'#101012':'#ffffff';
@@ -415,7 +419,7 @@ function photoScene19(u,buf,scene){
   const active=config&&!status.reason;
   const main=active&&(photos.find(p=>p.key===config.key)||photos.reduce((a,b)=>a.area>=b.area?a:b));
   const other=active?photos.filter(p=>p!==main):[];
-  const form=active?config.form??photoForm19(main,j):0;
+  const form=active?config.form??photoForm19(main,j,config.montage):0;
   const s=pageStyle(u,j),color=pageColor(u,j)||livePaper(s);
   let top=.018,bottom=.982;
   for(const q of furniture){
@@ -425,16 +429,18 @@ function photoScene19(u,buf,scene){
   }
   const width=(right-left)*W;
   const page={side:j,x:left*W+.018*width,y:top*H,w:.964*width,h:(bottom-top)*H,color,clip};
-  const layout=photoPlan19(page,local,other,config||{},form,s.power);
+  const layout=photoPlan19(page,local,other,config||{},form,s.power,main);
   if(!layout){status.reason='Текст не помещается. Проверь формат страницы.';continue}
   const {plan,frame}=layout;
   if(active){
-   const hero=photoPlacement19(main,frame,scene,!config.contain,config.pan,true);
+   const hero=layout.montage?photoMontageHero19(main,layout,scene,config):
+    photoPlacement19(main,frame,scene,!config.contain,config.pan,true);
    heroes.push(hero);
    newItems.push(...photoGallery19(scene,other,layout));
-   if(!config.contain&&s.power>0)foreground.set(j,form);
+   if(!config.contain&&s.power>0)foreground.set(j,{form,montage:layout.montage,rail:layout.montage&&!layout.seam&&main.ratio>=.48&&main.ratio<1.95&&s.power>=45});
    for(const p of photos)selected.add(p.q);
-   Object.assign(status,{key:main.key,form,panX:hero.w*W>frame.w+.01});
+   Object.assign(status,{key:main.key,form,panX:hero.w*W>frame.w*(layout.cuts?.xFactor||1)+.01,paired:!!layout.seam,
+    fixed:!!layout.cuts&&Math.abs(hero.w*W-frame.w*layout.cuts.xFactor)<.01&&Math.abs(hero.h*H-frame.h*layout.cuts.yFactor)<.01});
   }
   const {rows,bands}=photoLines19(scene,u,page,layout);
   newItems.push(...bands,...rows);
@@ -462,17 +468,22 @@ function photoScene19(u,buf,scene){
  // A few of the preset's existing display runs and hand-drawn strokes
  // can pass in front of the plate. Do not copy words, introduce new
  // ornaments or change the stacking order on the other side of the fold.
+ const raised=photoFrontInk19(scene,foreground,fold);
  const preserve=scene.items.filter(q=>{
   if(selected.has(q))return false;
   if(q.bandFor&&retired.has(q.bandFor))return false;
   if((q.readPaper||q.paperBand)&&q.bandRows?.some(k=>retired.has(k)))return false;
   if(q.background||q.manual||q.pinned||q.locked||!foreground.size)return true;
+  if(raised.has(q)){art.push(q);return false}
   const pen=q.type==='line'&&q.points?.length>5&&q.stroke<.004;
   const title=q.role==='accent'&&q.px>.08;
   if(!pen&&!title)return true;
   const box=title?liveCropBox(q,W/H):null;
-  const j=+(u.spread&&(title?box.x+box.w*.5:q.points[0][0])>=fold),form=foreground.get(j);
-  if(form==null||form===2||form===5)return true;
+  const j=+(u.spread&&(title?box.x+box.w*.5:q.points[0][0])>=fold),front=foreground.get(j);
+  if(!front)return true;
+  const {form,montage}=front;
+  if(!montage&&(form===2||form===5))return true;
+  if(montage&&title)return true;
   if(title&&!(form===0&&q.liveName?.endsWith('-title')||
    form===4&&q.liveName?.endsWith('-sub')||form===3&&q.liveName?.endsWith('-foot')))return true;
   if(u.spread){

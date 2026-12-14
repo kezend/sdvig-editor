@@ -55,12 +55,62 @@ async function exportPDF(format){
  const out=await run("exportArt([{u:current(),i:index}],'"+format+"',96,false,()=>{},{lossless:true})");
  return run('PDFEngine').open(new Uint8Array(await out.blob.arrayBuffer()))
 }
+function checkMontage(){
+ const detect=run('photoSeam19'),layout=run('photoMontagePlan19');
+ const place=run('photoMontageHero19'),paint=run('photoPaint19');
+ const flat=createCanvas(900,300),source=createCanvas(900,300),ctx=source.getContext('2d');
+ ctx.fillStyle='#280408';ctx.fillRect(0,0,450,300);
+ ctx.fillStyle='#040822';ctx.fillRect(450,0,450,300);
+ ctx.fillStyle='#ffffff';ctx.fillRect(444,0,12,300);
+ const pic={source,side:0,q:{type:'image',uid:'plate'},ratio:3};
+ assert.equal(detect({...pic,source:flat}),0);
+ assert(Math.abs(detect(pic)-.5)<.004);
+ assert.equal(detect({...pic,ratio:1.2}),0);
+ const strip=createCanvas(80,400),ink=strip.getContext('2d');
+ for(const y of [16,154,288])ink.fillRect(12,y,56,94);
+ ink.fillRect(0,139,80,2);
+ const ends=run('photoSpecimen19')(strip);
+ assert.equal(ends.length,3);
+ assert(ends[0]>.275&&ends[0]<.3475&&ends[1]>.62&&ends[1]<.72&&ends[2]===1);
+ const cuts=run('photoEdgesFor19')(1,1,0,ends);
+ assert(!cuts.vertical&&cuts.steps.length===3);
+ const page={x:10,y:12,w:566,h:760,side:0},scene={w:1172,h:804};
+ for(const end of [false,true])for(const power of [0,100,200])for(let form=0;form<6;form++){
+  const opt={montage:true,end,pan:end?100:0};
+  const plan=layout(page,[],pic,[],opt,form,power);
+  const main=place(pic,plan,scene,opt),parts=paint([main]);
+  assert.equal(!!plan.seam,power>0&&form!==2&&form!==5);
+  assert.equal(parts.length>1,power>0);
+  assert.strictEqual(paint(parts),parts);
+  let area=0;
+  const src=[],dst=[];
+  for(const p of parts){
+   assert.strictEqual(p.bitmap,source);
+   const [x,y,w,h]=p.clip;
+   assert(x>=0&&y>=0&&w>0&&h>0&&x+w<=.5&&y+h<=1);
+   const box={x:(x-p.x)/p.w,y:(y-p.y)/p.h,w:w/p.w,h:h/p.h};
+   assert(box.x>=-1e-6&&box.y>=-1e-6&&box.x+box.w<=1.000001&&box.y+box.h<=1.000001);
+   assert(!src.some(other=>overlap(box,other))&&!dst.some(other=>overlap({x,y,w,h},other)));
+   src.push(box);dst.push({x,y,w,h});area+=box.w*box.h
+  }
+  if(plan.seam)assert(Math.abs(1-area)<1e-6,'both frames must remain complete')
+ }
+}
 (async()=>{
  await ready();
+ checkMontage();
+ assert(!run('photoSettings19({pages:[{pan:50},null]}).pages[0].montage'));
  const old=scene(),before=proof(),preset=run('JSON.stringify(current().s)');
  tap('#photoFocus');await frame();
  const a=scene();check(a);
  assert.equal(sel('#photoFocus').getAttribute('aria-pressed'),'true');
+ assert.equal(sel('#photoMontage19').getAttribute('aria-pressed'),'true');
+ assert(hero(a,0).photoCuts19.length>1);
+ tap('#photoFill19');await frame();
+ assert(!hero(scene(),0).photoCuts19);
+ assert(pixels(a,1).equals(pixels(scene(),1)));
+ tap('#photoMontage19');await frame();
+ assert(pixels(a,0).equals(pixels(scene(),0)));
  for(const j of [0,1]){
   assert.deepStrictEqual(contents(a,j),contents(old,j));
   assert(hero(a,j).clip[2]>.29&&hero(a,j).clip[3]>.65)

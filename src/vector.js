@@ -477,7 +477,8 @@ function onestVectorLayer(pdf,{lossless=false,blackType=false,strictMetrics=fals
     const W=scene.w,H=scene.h,ops=[],used=new Set(),right=offset+width;
     const point=(x,y)=>number(x-offset)+' '+number(H-y);
     const rectangle=(x,y,w,h)=>point(x,y+h)+' '+number(w)+' '+number(h)+' re';
-    for(const q of scene.items){
+    const items=typeof photoPaint19==='function'?photoPaint19(scene.items):scene.items;
+    for(const q of items){
       if(!q||q.opacity===0)continue;
       let l=offset,t=0,r=right,b=H;
       if(q.clip){

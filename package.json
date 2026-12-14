@@ -1,6 +1,6 @@
 {
   "name": "sdvig-editor",
-  "version": "12.18.0",
+  "version": "12.19.0",
   "private": true,
   "type": "commonjs",
   "description": "Сдвиг — генератор книжных разворотов",

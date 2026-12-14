@@ -35,11 +35,11 @@ function startPhoto19(object){
   const found=seen||scene?.photoReport19?.plates.find(p=>p.key===key);
   if(!found)return notify('Выбери отдельную фотографию на странице.');
   photoTabs19.set(u,found.side);
-  pages[found.side]=photoPage19({...pages[found.side],key,pan:50})
+  pages[found.side]=photoPage19({montage:true,...pages[found.side],key,pan:50})
  }else{
   const scope=u.spread&&focusSide==null?[0,1]:[focusSide??0];
   const off=scope.some(j=>pages[j]);
-  for(const j of scope)pages[j]=off?null:photoPage19();
+  for(const j of scope)pages[j]=off?null:photoPage19({montage:true});
   photoTabs19.delete(u)
  }
  setPhoto19(pages);
@@ -64,8 +64,8 @@ $('#photoAdd19').onclick=()=>{photoFileUnit19=current();photoFileSide19=photoSta
 for(const [i,id] of ['Left','Right'].entries()){
  $('#photo'+id+'19').onclick=()=>{photoTabs19.set(current(),i);syncPhotoFocus19()}
 }
-for(const [id,contain] of [['Whole',true],['Fill',false]]){
- $('#photo'+id+'19').onclick=()=>adjustPhoto19({contain})
+for(const id of ['Montage','Whole','Fill']){
+ $('#photo'+id+'19').onclick=()=>adjustPhoto19({contain:id==='Whole',montage:id==='Montage'})
 }
 $('#photoFlip19').onclick=()=>{
  const {pages,j}=photoState19();
@@ -87,10 +87,24 @@ const photoIcons19=[
  ['2 9 28 25','2 3h13m2 5h14M2 7h13m2 5h11M2 11h10m5 5h14'],
  ['2 2 32 32','1 19h9m2 0h10m2 0h11M1 23h7m4 0h9m3 0h9']
 ];
+function photoSilhouette19(i,x,y,w,h){
+ const {vertical,steps,xFactor,yFactor,a}=photoEdgesFor19(i,1.35,0);
+ const W=vertical?h:w,H=vertical?w:h;
+ const step=(row,k)=>{
+  const start=k?steps[k-1][0]:0;
+  const dx=W*row[1]*a,dy=H*start;
+  const full=W*(vertical?yFactor:xFactor),slice=H*(row[0]-start);
+  return vertical?'M'+(x+dy)+' '+(y+dx)+'h'+slice+'v'+full+'h-'+slice+'Z':
+   'M'+(x+dx)+' '+(y+dy)+'h'+full+'v'+slice+'h-'+full+'Z'
+ };
+ return steps.map(step).join('')
+}
 $('#photoForms19').innerHTML=photoForms19.map((title,i)=>{
- const [x,y,w,h]=photoIcons19[i][0].split(' ');
+ const [x,y,w,h]=photoIcons19[i][0].split(' ').map(Number);
  return '<button type="button" data-form19="'+i+'" title="'+title+'" aria-label="'+title+'"><svg viewBox="0 0 36 36" aria-hidden="true">'+
-  '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="currentColor" opacity=".25"/><path d="M'+photoIcons19[i][1]+'" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>'
+  '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="currentColor" opacity=".25"/>'+
+  '<path class="cut19" d="'+photoSilhouette19(i,x,y,w,h)+'" fill="currentColor" opacity=".36"/>'+
+  '<path d="M'+photoIcons19[i][1]+'" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>'
 }).join('');
 for(const b of $$('[data-form19]'))b.onclick=()=>adjustPhoto19({form:+b.dataset.form19,used:0});
 function inPhoto19(u,side){
@@ -181,13 +195,16 @@ function syncPhotoFocus19(){
   }
   for(const b of list.children)choose(b,b.dataset.key===page.key)
  }
+ $('#photoForms19').classList.toggle('montage19',mode.montage);
  for(const b of $$('[data-form19]'))choose(b,+b.dataset.form19===page.form);
  $('#photoFlip19').disabled=locked;
  $('#photoFormName19').textContent=photoForms19[page.form];
- choose($('#photoWhole19'),mode.contain);choose($('#photoFill19'),!mode.contain);
+ choose($('#photoMontage19'),mode.montage);
+ choose($('#photoWhole19'),mode.contain);choose($('#photoFill19'),!mode.contain&&!mode.montage);
  const pan=$('#photoPosition19');pan.value=mode.pan;pan.disabled=locked;
- $('#photoPan19').hidden=mode.contain;
+ $('#photoPan19').hidden=mode.contain||page.paired||page.fixed;
  $('#photoPan19 span').textContent=page.panX?'Кадр по X':'Кадр по Y';rangeFill(pan);
  status.textContent=!page.lines?'Без основного текста':(page.scale<.9999?'Текст подогнан':'Текст помещается')+
-  ' · '+readingPt(page.pt)+(page.pt<8?' · Мелкий кегль для печати':'')
+  ' · '+readingPt(page.pt)+(page.pt<8?' · Мелкий кегль для печати':'');
+ if(page.paired)status.textContent+=' · Два кадра'
 }
