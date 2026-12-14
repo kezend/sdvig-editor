@@ -894,9 +894,13 @@ document.addEventListener('keydown',e=>{
   (e.code==='KeyG'||/^[gп]$/i.test(e.key))&&(e.shiftKey||selection.freeLine||selection.lineSet||selection.rows12&&!selection.joined12)){
   e.preventDefault();if(!e.repeat)(e.shiftKey?splitSelection12:joinSelection12)();return
  }
- if(modal.open||!units.length||e.target.matches('input:not([type=range]),textarea,select'))return;
- if(layerShortcut16(e))return;
+ if(modal.open||!units.length)return;
  const mac=e.metaKey||e.ctrlKey;
+ // A checkbox has no text-editing history. Keep project undo, redo and
+ // save available after a click or a keyboard toggle, even in a popover.
+ const boxKey=mac&&e.target.matches('input[type=checkbox]')&&['KeyZ','KeyS'].includes(e.code);
+ if(!boxKey&&e.target.matches('input:not([type=range]),textarea,select'))return;
+ if(layerShortcut16(e))return;
  if(mac&&e.code==='KeyA'&&objectMode&&selection?.kind==='text'&&!isUnitLocked(current())){
   e.preventDefault();selectMove15(current().spread?'both':'left',selection);return
  }

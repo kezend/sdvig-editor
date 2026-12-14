@@ -11,6 +11,12 @@ function within(q,j,scene){
  const b=run('edgeBox20')(q,scene.w/scene.h),fold=scene.spine13;
  assert(b.x>=(j?fold:0)-1e-7&&b.x+b.w<=(j?1:fold)+1e-7&&b.y>=-1e-7&&b.y+b.h<=1.0000001,JSON.stringify(b))
 }
+function undoKey(selector,redo=false){
+ const e=new (require('linkedom').Event)('keydown',{bubbles:true,cancelable:true});
+ Object.assign(e,{key:'z',code:'KeyZ',metaKey:true,shiftKey:redo});
+ sel(selector).dispatchEvent(e);
+ return e.defaultPrevented
+}
 function geometry(){
  const unit=structuredClone(run('current()'));
  const a=row('test@text.1.0',-.08,.15,.23),b=row('test@text.1.1',.01,.18,.16);
@@ -64,14 +70,17 @@ function geometry(){
  tap('[data-side="both"]');assert(sel('#edgeFit20').indeterminate);
  tap('#edgeFit20');await frame();assert(sel('#edgeFit20').checked);
  assert.equal(run('current().s.power'),power);assert.equal(run('current().s.seed'),seed);
- tap('#undo');await ready();assert(!on(run('current()'),1));
- tap('#redo');await ready();assert(on(run('current()'),1));
+ assert(!undoKey('#uniformPt13'));
+ assert(undoKey('#edgeFit20'));await ready();assert(!on(run('current()'),1));
+ assert(undoKey('#edgeFit20',true));await ready();assert(on(run('current()'),1));
  tap('#edgeFit20');await frame();
  assert.deepEqual(live().items.filter(q=>q.type==='text').map(q=>[q.x,q.y,q.w,q.px]),original);
  run('units[1].locked=true');
  tap('#pageMenu20');assert(!sel('#pageTools20').hidden);
  tap('#edgeAll20');await frame();
  assert(run('units.every((u,i)=>i===1?!hasEdgeFit20(u):edgeFit20(u,0)&&edgeFit20(u,1))'));
+ assert(undoKey('#edgeAll20'));await ready();assert(!sel('#edgeAll20').checked);
+ assert(undoKey('#edgeAll20',true));await ready();assert(sel('#edgeAll20').checked);
  tap('#moreMenu20');assert(sel('#pageTools20').hidden&&!sel('#workbar11').hidden);
  tap('#moreMenu20');assert(sel('#workbar11').hidden);
  tap('#undo');await ready();assert(run('units.every(u=>!hasEdgeFit20(u))'));

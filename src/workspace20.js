@@ -52,6 +52,7 @@ for(const b of $$('#editTools20 button'))b.setAttribute('aria-label',b.textConte
 function syncEdge20(u){
  const input=$('#edgeFit20'),label=$('#edgeLabel20');
  if(!u||!input)return;
+ if(!$('#pageTools20').hidden)syncBookFit20();
  const sides=uniformSides(u),n=sides.filter(j=>edgeFit20(u,j)).length;
  input.disabled=isUnitLocked(u);
  input.checked=n===sides.length;input.indeterminate=n>0&&!input.checked;
