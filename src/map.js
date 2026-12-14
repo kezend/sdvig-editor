@@ -165,7 +165,16 @@ function material(buf,u,edge,out,original=false,clear=false){
  const scene=liveScene(u,buf,clear);
  if(scene){
   buf.readReport=scene.readReport||[];
-  if(out&&typeof sheet!=='undefined'&&out===sheet)buf.pointReport13=scene.pointReport13||nativePoints13(u,scene);
+  if(out&&typeof sheet!=='undefined'&&out===sheet){
+   buf.pointReport13=scene.pointReport13||nativePoints13(u,scene);
+   if((pageLead17(u,0)||pageLead17(u,1))&&scene.items.some(q=>q.spaced17)){
+    const keys=new Set(scene.items.filter(q=>q.spaced17&&isBody14(q)).map(q=>proKey(q)));
+    for(const v of issueOverlap11(scene))if(v.code==='textOverlap'&&v.extra.split('|').some(k=>keys.has(k))){
+     const side=pointLeaf13(u,v.q,scene.fold||gutter(u),scene.w/scene.h);
+     if(buf.pointReport13[side])buf.pointReport13[side].crowded=true
+    }
+   }
+  }
   const screen=!!(out&&typeof sheet!=='undefined'&&out===sheet&&typeof SVGTextContentElement!=='undefined');
   if(screen)mountLive(scene);
   return renderLiveScene(scene,edge,out,screen)

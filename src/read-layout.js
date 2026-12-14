@@ -25,7 +25,7 @@ function validateReading(a,s){
    if(!d||!layeredRead(d.read)&&d.read!=='off')return null;
    const item={read:d.read};
    if(Number.isFinite(d.bodyPt))item.bodyPt=clamp(d.bodyPt,8,30);
-   if(Number.isFinite(d.lead))item.lead=clamp(d.lead,50,175);
+   if(Number.isFinite(d.lead))item.lead=clamp(d.lead,50,360);
    return item
   });
   if(parts.some(Boolean))a.readSides=parts
@@ -57,7 +57,7 @@ function readLiveBlocks(u,buf,scene,simple=new Set()){
  // reading order. Source text also resolves discretionary breaks inside URLs.
  for(const [j,leaf] of (u.prev||[u]).entries()){
   const input=u.prev?leafBuffer(buf,u,j).input:buf.input;
-  for(const [order,b] of collateSources(leaf,input).entries())
+  for(const [order,b] of collateSources(leaf,input,true).entries())
    origin.set(partKey(leaf.part)+'@text.'+b.key+'.',{order,text:b.text})
  }
  const compact=t=>t.replace(/[\s\u00ad\u200b\u2060\ufeff]/gu,'');

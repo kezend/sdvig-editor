@@ -1,7 +1,7 @@
 function paragraphWarning14(scene,o){
  if(!scene)return '';
  const key=proKey({uid:o.liveId});
- const runs=scene.items.filter(q=>q.type==='text'&&proKey(q)===key&&(q.pointSized13||q.shifted15));
+ const runs=scene.items.filter(q=>q.type==='text'&&proKey(q)===key&&(q.pointSized13||q.shifted15||q.spaced17));
  if(!runs.length)return '';
  for(const q of runs){
   const b=liveBox(q,scene.w/scene.h),[x,y,w,h]=q.clip||[0,0,1,1];
@@ -17,10 +17,11 @@ function inspectStyle14(u,o,spec,edit){
   const shown={font:row.font,weight:row.weight,color:inkHex(row.color),leading:row.printLeading,tracking:row.tracking,align:row.align};
   for(const [key,v] of Object.entries(shown))if(v!=null&&v!==''&&edit?.[key]==null)spec[key]=v
  }
+ spec.leading=displayedLeading17(scene,o.liveId,spec.leading);
  if(!rule?.direct14)return;
  const s=rule.style;
  Object.assign(spec,{font:s.font||spec.font,weight:s.weight||spec.weight,color:s.ink||spec.color,
-  leading:s.leading||spec.leading,tracking:s.track,align:s.align||spec.align});
+  tracking:s.track,align:s.align||spec.align});
  return rule
 }
 function editStyle14(u,rule,changes){
@@ -29,7 +30,7 @@ function editStyle14(u,rule,changes){
  const s=rule.style;
  rule.style=proStyle({...s,font:font??s.font,weight:weight??s.weight,ink:color??s.ink,
   leading:leading??s.leading,track:tracking??s.track,align:align??s.align,pt:size??s.pt});
- if(size!=null)rule.direct14=nextPointOrder13(u);
+ if(size!=null){rule.leadOrder17??=rule.direct14;rule.direct14=nextPointOrder13(u)}
  return true
 }
 function currentTextStyle14(o){
@@ -54,7 +55,10 @@ function applyFreeStyle14(u,o,s){
   if(s.pt){r.fit=false;r.size=s.pt/H;setTypePoint13(u,id,s.pt,order)}
   if(s.font)r.font=s.font;
   if(s.weight){r.weight14=s.weight;r.bold=s.weight>=600}
-  if(s.leading)r.leading=s.leading/100;
+  if(s.leading){
+   r.leading=s.leading/100;
+   if(!i&&(o.joined12||r.text?.includes('\n')))setTypeLead17(u,o.joined12||id,s.leading)
+  }
   if(s.ink){r.color=s.ink;r.customInk=true}
   if(s.align)r.align=s.align;
   r.tracking=s.track/100;
@@ -86,6 +90,7 @@ function textStyles14(o,root){
   record();
   if(isNew)shelf.push(master);
   if(o.para11){
+   setTypeLead17(u,o.liveId,null);
    const style=clone(master.style);
    const target={role:'keys',keys:[proKey({uid:o.liveId})],word:'',styleId:master.id,style};
    if(simpleStyle14(style))

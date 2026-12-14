@@ -96,7 +96,12 @@ function refreshParagraph11(o){
    const over=o.x<-.0001||o.y<-.0001||o.x+o.w>1.0001||o.y+o.h>1.0001;
    const warning=over?'Часть текста выходит за обрез':paragraphWarning14(scene,o);
    info.classList.toggle('ipWarn11',!!warning);
-   info.textContent=warning||bounds.length+' стр. · '+mm(baseSize(current()).w*o.w)+' × '+mm(baseSize(current()).h*o.h)+' мм'
+   const row=scene?.items.find(q=>q.type==='text'&&q.uid===o.liveId);
+   const pct=displayedLeading17(scene,o.liveId,row?.printLeading);
+   const step=pct&&row?pointText13(pct*row.px*scene.h/100).replace('.',','):'';
+   info.textContent=warning||(bounds.length===1?'Одна строка · интерлиньяж виден со второй':bounds.length+' стр.'+(step?' · шаг '+step+' пт':''));
+   const field=$('#ip11_leading');
+   if(field&&field!==document.activeElement&&pct)field.value=pointText13(pct)
   }
  }
 }
@@ -140,7 +145,9 @@ function renderParagraph11(o){
  const {entry,block,lines,edit}=state;
  const unit=current(),id=block.rows[0],props=$('#props'),row=Math.max(0,Math.min(o.liveRow||0,lines.length-1));
  const hasLines=Object.values(edit?.lines||{}).some(v=>v.text!=null);
- const copy=hasLines?edit.lineCopy??joinBlockText(lines):edit?.text??joinBlockText(lines);
+ const isTitle=o.liveRole==='head'||block.role==='head'||edit?.heading;
+ const manual=isTitle?titleText17(entry.leaf,id):null;
+ const copy=manual??(hasLines?edit.lineCopy??joinBlockText(lines):edit?.text??joinBlockText(lines));
  const spec={...textMetrics(lines,block.role,baseSize(entry.leaf),entry.leaf.s),...edit};
  const group=pinKey(o.liveId);
  const direct=inspectStyle14(unit,o,spec,edit);
@@ -159,7 +166,13 @@ function renderParagraph11(o){
   '<button class="link" id="ipUndo11">Сбросить правки абзаца</button>';
  textPanel12(o,props,$('#ipCopy11'));textStyles14(o,props);movePanel15(o,props);
  const input=$('#ipCopy11');input.value=copy;
- const reset=$('#ipUndo11');reset.disabled=!edit&&!direct&&!typePoint13(unit,o.liveId)&&!moveValue15(unit,o).some(Boolean);
+ if(isTitle){
+  const controls=props.querySelector('.titleActions17');
+  if(controls){props.querySelector('.ipMode11').after(input);input.after(controls)}
+  input.setAttribute('aria-label','Текст заголовка');
+  input.title='Enter переносит текст на следующую строку'
+ }
+ const reset=$('#ipUndo11');reset.disabled=manual==null&&!edit&&!direct&&!typeLead17(unit,group)&&!typePoint13(unit,o.liveId)&&!moveValue15(unit,o).some(Boolean);
  let last=null;
  function repaint(keepFlow=false){
   if(!objectMode||selection!==o)return;
@@ -173,6 +186,15 @@ function renderParagraph11(o){
  function patch(el,changes){
   if(selection!==o||current()!==unit||lockedObject(o))return;
   if(last!==el){record();last=el;el.onblur=()=>last=null}
+  if('text' in changes&&isTitle&&(changes.text.includes('\n')||titleText17(entry.leaf,id)!=null)){
+   setTitle17(entry.leaf,id,changes.text);
+   reset.disabled=false;markEdit11(o);repaint(true);return
+  }
+  if('leading' in changes){
+   if(direct)editStyle14(unit,direct,changes);
+   setTypeLead17(unit,group,changes.leading);
+   reset.disabled=false;markEdit11(o);repaint(true);return
+  }
   if(direct&&editStyle14(unit,direct,changes)){
    reset.disabled=false;markEdit11(o);repaint(true);return
   }
@@ -209,7 +231,8 @@ function renderParagraph11(o){
  }
  reset.onclick=()=>{
   if(lockedObject(o)||reset.disabled)return;
-  record();inspectorState11.pending=null;resetTypePoint13(unit,group,true);
+  record();inspectorState11.pending=null;resetTypePoint13(unit,group,true);setTypeLead17(unit,group,null);
+  setTitle17(entry.leaf,id,null);
   setMove15(o,moveSnapshot15(unit,o),[0,0]);
   if(direct)proSet(unit,direct,true);
   if(state.edit){

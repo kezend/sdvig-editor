@@ -138,6 +138,8 @@ function batchEdits(headings=false){
     if(typeof isPinnedBlock==='function'&&isPinnedBlock(job.u,leaf,k))continue;
     const group=titleGroup(leaf,k);
     if(!group){if(v)titles[k]=v;else delete titles[k];continue}
+    if(v?.includes('\n')){setTitle17(out,k,v);continue}
+    setTitle17(out,k,null);
     const edit=out.textEdits?.find(e=>e.rows[0]===k);
     for(const id of group.ids)delete titles[id];
     if(group.ids.length===1&&!edit){
@@ -216,7 +218,7 @@ function batchEdits(headings=false){
      const k=ids[0],original=joinBlockText(ids.map(i=>lines[i]));
      if(!original)continue;
      const edit=leaf.textEdits?.find(e=>e.rows[0]===k);
-     const current=edit?.lineCopy??edit?.text??joinBlockText(ids.map(i=>({text:leaf.titles?.[i]||lines[i].text})));
+     const current=leaf.titleLines17?.[k]??edit?.lineCopy??edit?.text??joinBlockText(ids.map(i=>({text:leaf.titles?.[i]||lines[i].text})));
      groups.set(k,{leaf,k,original,current,ids})
     }
     headingGroups.set(leaf,groups);rows=[...groups.values()]

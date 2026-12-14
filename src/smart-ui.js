@@ -18,6 +18,14 @@ function openSmart(){
  const first=scope==='selected'?selectedJobs()[0]:{u:current(),side:scope.startsWith('side')?focusSide:null};
  const leaves=spreadParts(first.u);
  let cfg=readSmart(first.u.smart||leaves?.[first.side]?.smart||leaves?.find(v=>v.smart)?.smart||{});
+ let leadTouched=false;
+ const previous=pageLead17(first.u,first.side??0);
+ const rest=({lead,...settings})=>JSON.stringify(settings),original=rest(cfg);
+ const leadOnly=()=>leadTouched&&rest(cfg)===original;
+ function apply(u,side){
+  if(!leadOnly())setSmart(u,side,cfg);
+  if(leadTouched)applyPageLead17(u,side,cfg.lead)
+ }
  const number=(key,label,lo,hi,step=1)=>field('sm'+key,label,'<input id="sm'+key+'" type="number" min="'+lo+'" max="'+hi+'" step="'+step+'" value="'+cfg[key]+'">');
  const settings=
   '<div class="smFields">'+select('smScope','Применить к',[
@@ -27,7 +35,7 @@ function openSmart(){
   select('smmode','Режим',[['repair','Исправить ошибки'],['columns','В колонки'],['frames','Связать рамки']],cfg.mode)+'</div>'+
   '<div id="smRange" hidden>'+field('smPages','Номера страниц','<input id="smPages" placeholder="1–5, 8, 11–13">')+'</div>'+
   '<p id="smHelp"></p>'+
-  '<div class="smFields">'+number('min','Мин. кегль, пт',5,36,.5)+number('lead','Интерлиньяж, %',50,190)+
+  '<div class="smFields">'+number('min','Мин. кегль, пт',5,36,.5)+number('lead','Интерлиньяж, %',50,360)+
    number('margin','Поля, мм',0,60,.5)+number('gap','Обтекание, мм',0,20,.5)+'</div>'+
   '<div id="smAuto"><div class="smFields">'+select('smcolumns','Колонок на полосе',[[0,'Авто'],...[1,2,3,4,5].map(n=>[n,n])],cfg.columns)+
    number('gutter','Между колонками, мм',0,30,.5)+'</div>'+check('smbalance','Выровнять колонки по высоте',cfg.balance)+'</div>'+
@@ -78,6 +86,7 @@ function openSmart(){
   update()
  }
  function update(recheck=true){
+  $('#smApply').textContent=leadOnly()?'Применить интерлиньяж':'Исправить и применить';
   const frames=cfg.mode==='frames';
   $('#smAuto').hidden=frames;
   $('#smCustom').hidden=!frames;
@@ -101,7 +110,7 @@ function openSmart(){
      savedProof={u:job.u,b}
     }
     const b=savedProof.b,u=clone(job.u);
-    if(!before)setSmart(u,job.side,cfg);
+    if(!before)apply(u,job.side);
     const scene=liveScene(u,b),r=scene?.smartReport;
     const c=scene?renderLiveScene(scene,1150):material(b,u,1150);
     if(!before&&r&&$('#smGuide').checked){
@@ -119,7 +128,7 @@ function openSmart(){
     img.src=c.toDataURL('image/png');img.hidden=false;
     if(scene)c.width=c.height=1;
     status.classList.toggle('warn',!!(!before&&r?.issues.length));
-    status.textContent=before?'Текущая вёрстка книги':describe(r)
+    status.textContent=before?'Текущая вёрстка книги':leadOnly()?'Основной текст · '+cfg.lead+'%. Положение абзацев сохранено.':describe(r)
    }catch(e){if(ticket===stamp&&alive()){img.hidden=true;status.textContent=e.message}}
   },95)
  }
@@ -147,8 +156,10 @@ function openSmart(){
  click('#smAdd',()=>{cfg.frames.push([0,50,100,50]);drawFrames();update()});
  for(const k of ['mode','columns','contrast','min','lead','margin','gap','gutter']){
   const el=$('#sm'+k);
+  if(k==='lead'&&previous)el.value=previous.pct;
   const read=()=>{
    if(el.value==='')return;
+   if(k==='lead')leadTouched=true;
    cfg=readSmart({...cfg,[k]:k==='mode'?el.value:+el.value});
    if(k==='mode')$('#smGuide').checked=cfg.mode==='frames';
    update()
@@ -180,9 +191,11 @@ function openSmart(){
    try{
     const b=await prepare(job.u,job.i,920);
     if(token!==runId||!alive())return;
-    setSmart(u,job.side,cfg);
-    const r=liveScene(u,b)?.smartReport;
-    if(!r?.min||r.low||r.issues.length)message=describe(r)
+    apply(u,job.side);
+    const scene=liveScene(u,b),r=scene?.smartReport;
+    if(leadOnly()){
+     if(scene&&issueOverlap11(scene).some(a=>a.code==='textOverlap'))message='Возможно наложение строк'
+    }else if(!r?.min||r.low||r.issues.length)message=describe(r)
    }catch(e){message=e.message}
    if(message){
     warnings++;
@@ -200,9 +213,9 @@ function openSmart(){
   if(!jobs.length)return;
   if(typeof versionCheckpoint==='function')versionCheckpoint('До перевёрстки');
   record();
-  for(const {u,side} of jobs)setSmart(u,side,remove?null:cfg);
+  for(const {u,side} of jobs)if(remove)setSmart(u,side,null);else apply(u,side);
   modal.close();changeView(view);
-  notify((remove?'Перевёрстка снята':'Перевёрстка применена')+' · '+jobs.length)
+  notify((remove?'Перевёрстка снята':leadOnly()?'Интерлиньяж изменён':'Перевёрстка применена')+' · '+jobs.length)
  }
  click('#smApply',()=>commit(false));
  click('#smRemove',()=>commit(true));

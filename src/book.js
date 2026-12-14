@@ -41,11 +41,12 @@ function splitTextRows(parent,halves,lines){
   const ids=new Map(cropped.map((q,i)=>[q.sourceRow,i]));
   const owns=i=>owner[i]===side&&ids.has(i);
   const source=partKey(parent.part)+'@text.';
-  for(const field of ['itemPower','typePoints','textMoves15'])for(const [key,p] of Object.entries(parent[field]||{})){
+  for(const field of ['itemPower','typePoints','typeLeads17','textMoves15'])for(const [key,p] of Object.entries(parent[field]||{})){
    if(!key.startsWith(source))continue;
    const [block,line]=key.slice(source.length).split('.');
    if(owns(+block))(c[field]??={})[partKey(c.part)+'@text.'+ids.get(+block)+'.'+line]=Array.isArray(p)?p.slice():{...p}
   }
+  for(const [k,text] of Object.entries(parent.titleLines17||{}))if(owns(+k))setTitle17(c,ids.get(+k),text);
   const titles={...c.titles};
   for(const [k,v] of Object.entries(parent.titles||{}))if(owns(+k))titles[ids.get(+k)]=v;
   if(Object.keys(titles).length)c.titles=titles;
@@ -91,6 +92,10 @@ async function physicalHalves(u){
     if(a||b)putMove15(c,'left'+suffix,[0,1].map(i=>(a?.[i]||0)+(b?.[i]||0)))
    }
   }
+  if(u.pageLeads17)setPageLead17(c,0,pageLead17(u,draft.halves.indexOf(c)));
+  for(const [key,p] of Object.entries(u.typeLeads17||{})){
+   if(key.startsWith(partKey(c.part)+'@'))(c.typeLeads17??={})[key]={...p}
+  }
   if(u.pointRules)setPointRule13(c,0,pointRule13(u,draft.halves.indexOf(c)));
   for(const [key,p] of Object.entries(u.typePoints||{})){
    if(key.startsWith(partKey(c.part)+'@'))(c.typePoints??={})[key]={...p}
@@ -109,7 +114,7 @@ async function physicalHalves(u){
   c.s={...c.s};
   for(const k of [...graphicsKeys,'keep','flow','protectPhotos','swaps','glue','noDup','noPaperBands','applyHead','applyBody',...typeKeys,...plateKeys])if(u.s[k]!=null)c.s[k]=u.s[k]
  }
- if(u.typePoints||u.textMoves15||u.textEdits?.length||u.comps?.length||Object.keys(u.titles||{}).length||Object.keys(u.itemPower||{}).some(k=>k.startsWith(partKey(u.part)+'@text.'))){
+ if(u.typePoints||u.typeLeads17||u.titleLines17||u.textMoves15||u.textEdits?.length||u.comps?.length||Object.keys(u.titles||{}).length||Object.keys(u.itemPower||{}).some(k=>k.startsWith(partKey(u.part)+'@text.'))){
   const lines=await docs[u.part.d].pdf.lines(u.part.i);
   if(!lines.length)throw Error('Не удалось получить строки PDF для переноса правок. Исходный лист сохранён.');
   splitTextRows(u,draft.halves,lines)
@@ -338,7 +343,7 @@ function joinUnits(a,b){
  return pair
 }
 function rememberPair(u){
- if(u.prev)pairStorage.set(originKey(u),clone({s:u.s,work11:u.work11,itemPower:u.itemPower,objects:u.objects||[],textMoves15:u.textMoves15,layerMoves16:u.layerMoves16,typePoints:u.typePoints,typeBands:u.typeBands,story:u.story,timeline:u.timeline,stock:u.stock,alt:u.alt,tree:u.tree,smart:u.smart,proType:u.proType,lockBook:u.lockBook,pins:u.pins,locked:u.locked}));
+ if(u.prev)pairStorage.set(originKey(u),clone({s:u.s,work11:u.work11,itemPower:u.itemPower,objects:u.objects||[],textMoves15:u.textMoves15,layerMoves16:u.layerMoves16,typePoints:u.typePoints,typeLeads17:u.typeLeads17,typeBands:u.typeBands,story:u.story,timeline:u.timeline,stock:u.stock,alt:u.alt,tree:u.tree,smart:u.smart,proType:u.proType,lockBook:u.lockBook,pins:u.pins,locked:u.locked}));
 }
 function regroup(first,last,mode){
  const old=current(),target=leavesOf(old)[0],leaves=allLeaves();
@@ -428,7 +433,7 @@ function layoutDialog(){
      pair.itemPower=Object.fromEntries(Object.entries(pair.itemPower).filter(([key])=>key.includes('#')));
      if(!Object.keys(pair.itemPower).length)delete pair.itemPower
     }
-    delete pair.pageColors;delete pair.textMoves15;delete pair.uniformBody;delete pair.pagePoints;delete pair.pointRules;delete pair.stock;delete pair.halves;delete pair.titles;delete pair.comps;delete pair.textEdits;
+    delete pair.pageColors;delete pair.textMoves15;delete pair.uniformBody;delete pair.pagePoints;delete pair.pageLeads17;delete pair.pointRules;delete pair.stock;delete pair.halves;delete pair.titles;delete pair.comps;delete pair.textEdits;
     return pair
    });
   }

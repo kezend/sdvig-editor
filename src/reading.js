@@ -80,14 +80,14 @@ function storyWords(text,enabled){
  return typeof glueWords==='function'?glueWords(words,enabled):words
 }
 function flowLayout(paragraphs,s,spec,W,H){
- const desired=s.explicitPoint13?clamp(s.bodyPt,1,96):clamp(s.bodyPt||13,8,30),leading=clamp(s.lead||124,50,175)/100;
+ const desired=s.explicitPoint13?clamp(s.bodyPt,1,96):clamp(s.bodyPt||13,8,30),leading=clamp(s.lead||124,50,360)/100;
 
  const blocks=paragraphs.map(p=>{
   const words=storyWords(p.text,s.glue);
   const face=faceFor(s.bodyFamily,p.heading?Math.max(700,s.bodyWeight||400):s.bodyWeight||400);
   return {face,words:words.map(v=>[v,measureRun(v,face)]),ratio:p.heading?1.27:p.note?.92:1}
  });
- function solve(boxes,pt){
+ function solve(boxes,pt,advance=1){
   const frames=boxes.map(([x,y,w,h])=>({x:x*W,y:y*H,w:w*W,h:h*H,rows:[]}));
   let box=0,y=0;
   for(let q=0;q<blocks.length;q++){
@@ -104,7 +104,7 @@ function flowLayout(paragraphs,s,spec,W,H){
      const w=words.slice(i).reduce((a,v,j)=>a+v[1]+(j?space:0),0);
      if(w*size>frame.w||paragraphs[q].heading){box++;y=0;continue}
     }
-    const max=frame.w/size;
+    const max=frame.w/(size*advance);
     let line='',width=0;
     while(i<words.length){
      const word=rem||words[i][0],advance=rem?measureWord(word):words[i][1];
@@ -127,12 +127,25 @@ function flowLayout(paragraphs,s,spec,W,H){
      }
      width+=advance+(line?space:0);line+=(line?' ':'')+word;i++;rem=''
     }
-    frame.rows.push({text:line,x:frame.x,y:frame.y+y+Math.max(0,leading-1)*size*.45+.84*size,w:Math.min(frame.w,width*size),size,q,font:face.id});
+    frame.rows.push({text:line,x:frame.x,y:frame.y+y+Math.max(0,leading-1)*size*.45+.84*size,w:Math.min(frame.w,width*size*advance),size,q,font:face.id});
     y+=lineHeight;frame.used=y;segment++;
    }
    if(minLines>1&&passed&&segment<minLines)return null
   }
   return {frames:frames.filter(f=>f.rows.length),pt,glue:s.glue}
+ }
+ // Only a pasted continuous story may be repacked. Preserve the printed
+ // point size, starting baseline and leading even if the frame is full.
+ if(s.fitWidth17){
+  let best=solve(spec.boxes,desired);
+  if(best)return best;
+  let lo=0,hi=1;
+  for(let k=0;k<12;k++){
+   const ratio=(lo+hi)/2,candidate=solve(spec.boxes,desired,ratio);
+   if(candidate){lo=ratio;best=candidate}else hi=ratio
+  }
+  if(best)best.condensed=true;
+  return best
  }
  function fit(boxes){
   let a=solve(boxes,desired);if(a)return a;
@@ -212,7 +225,7 @@ function clearReadingRows(rows,W,H){
 
 function movingStory(story,plan,t,W,H,side,sourceBox=[0,0,W,H]){
  if(!plan||t===1)return plan;
- const final=plan.frames.flatMap(f=>f.rows);
+ const final=plan.frames.flatMap((f,column)=>f.rows.map(r=>({...r,column})));
  const frames=[],rows=[],lerp=(a,b)=>interpolateReading(a,b,t);
  if(t>1){
   // Push the existing lines towards the outer edge in a travelling wave.
@@ -272,7 +285,7 @@ function movingStory(story,plan,t,W,H,side,sourceBox=[0,0,W,H]){
     const size=lerp(a.size,b.size),x=lerp(a.x,b.x),y=lerp(a.y,b.y);
     const distance=lerp(a.w,b.w),natural=measureRun(value,face)*size;
     const w=Math.min(W*.998,Math.max(distance,natural*(.85+.15*t)),natural);
-    rows.push({x:clamp(x,0,W-w),y,size,w,font:face.id,text:value,q})
+    rows.push({x:clamp(x,0,W-w),y,size,w,font:face.id,text:value,q,column:to[Math.floor(f*to.length)].column})
    }
   }
   clearReadingRows(rows,W,H)
@@ -328,6 +341,7 @@ function placeStories(buf,u,g,W,H){
   }
  }
  buf.pointReport13=uniformStories(u,stories,layouts);
+ storyLeading17(u,stories,layouts,ptH,buf.pointReport13);
  if(hasMoves15(u))for(const [j,layout] of layouts.entries()){
   for(const f of layout.plan?.frames||[])for(const row of f.rows){
    const p=stories[j].paragraphs[row.q],role=p?.heading?'head':p?.note?'note':'body';

@@ -16,9 +16,13 @@ function pageStyle(u,j){
  return sideVisible(u,leaf)?leaf.s:u.s
 }
 function hasPersonalDesign(u){
- return !!(uniformOn(u)||hasTypePoints13(u)||hasDirect14(u)||hasMoves15(u)||hasLayerMoves16(u)||u.itemPower||u.pageColors||u.prev?.some(c=>c.itemPower||c.pageColors))
+ return !!(uniformOn(u)||hasTypePoints13(u)||hasDirect14(u)||hasTitles17(u)||hasLeading17(u)||hasMoves15(u)||hasLayerMoves16(u)||u.itemPower||u.pageColors||u.prev?.some(c=>c.itemPower||c.pageColors))
 }
 function readPersonalDesign(u,x){
+ readLeading17(u,x);
+ for(const [id,text] of Object.entries(x.titleLines17||{}).slice(0,10000)){
+  if(/^\d{1,6}$/.test(id)&&typeof text==='string')setTitle17(u,+id,text.slice(0,20000))
+ }
  readMoves15(u,x);
  const order=n=>Number.isSafeInteger(n)&&n>=0&&n<1e12?n:1;
  for(const [key,p] of Object.entries(x.typePoints||{}).slice(0,10000)){
@@ -292,8 +296,8 @@ function nextPointOrder13(u){
  let n=0;
  for(const leaf of [u,...(u.prev||[])]){
   for(const rule of leaf.proType?.rules||[])if(rule.direct14)n=Math.max(n,rule.direct14);
-  for(const entry of leaf.pointRules||[])if(entry)n=Math.max(n,entry.order);
-  for(const entry of Object.values(leaf.typePoints||{}))n=Math.max(n,entry.order)
+  for(const entry of [...leaf.pointRules||[],...leaf.pageLeads17||[]])if(entry)n=Math.max(n,entry.order);
+  for(const entry of [...Object.values(leaf.typePoints||{}),...Object.values(leaf.typeLeads17||{})])n=Math.max(n,entry.order)
  }
  return n+1
 }
@@ -402,13 +406,14 @@ function sizePlate13(q,pairs,aspect){
  const after=blockEnvelope(rows.map(([,r])=>liveBox(r,aspect)));
  const fixed=rows.length>1||rows[0][0].readForm==='margin';
  const x=fixed?Math.min(q.x,after.x):q.x+after.x-before.x;
- const y=fixed?Math.min(q.y,after.y):q.y+after.y-before.y;
+ const y=rows.length>1?Math.min(q.y,after.y):q.y+after.y-before.y;
  const w=fixed?Math.max(q.x+q.w,after.x+after.w)-x:q.w+after.w-before.w;
- const h=fixed?Math.max(q.y+q.h,after.y+after.h)-y:q.h+after.h-before.h;
+ const h=rows.length>1?Math.max(q.y+q.h,after.y+after.h)-y:q.h+after.h-before.h;
  return {...q,x,y,w:Math.max(.00001,w),h:Math.max(.00001,h)}
 }
 function uniformScene(u,scene){
- if(!scene||!uniformOn(u)&&!hasTypePoints13(u)&&!hasDirect14(u))return scene;
+ if(!scene||!uniformOn(u)&&!hasTypePoints13(u)&&!hasDirect14(u)&&!hasLeading17(u)&&
+    !styleNodes11(u).some(n=>n.textEdits?.some(e=>e.leading)||n.proType?.rules?.some(t=>!t.word&&t.style?.leading)))return scene;
  const report=nativePoints13(u,scene);
  resolvePoints13(u,report);
  const page=baseSize(u),[,,fw,fh]=containBox(page.w,page.h,scene.w,scene.h,u.s.fit==='cover'?'contain':u.s.fit);
@@ -417,34 +422,33 @@ function uniformScene(u,scene){
   if(!list)return list;
   const pairs=new Map(),previous=new Map(),aspect=W/H;
   const styles=directRows14(u,list);
-  const sized=list.map(q=>{
-   if(q.type!=='text')return q;
-   let r=q;
-   if(pointEligible13(u,q)){
-    const j=pointLeaf13(u,q,fold,aspect),info=report[j];
-    const rule=pointRule13(u,j),local=typePoint13(u,q.uid),run=styles?.get(q);
-    const pagePt=isBody14(q)?info.pt:null;
-    let pt=pagePt,order=pt?rule?.order||0:-1;
-    if(local&&local.order>order){pt=local.pt;order=local.order}
-    if(run?.style.pt&&run.order>order)pt=run.style.pt;
-    if(pt||run){
-     r=run?styledRun14(q,run,pt?pt/H:q.px,aspect):sizeRun13(q,pt/H,aspect);
-     if(screen){
-      const b=liveBox(r,aspect),[l,t,w,h]=q.clip||[0,0,1,1];
-      if(b.x<l-.0001||b.x+b.w>l+w+.0001||b.y<t-.0001||b.y+b.h>t+h+.0001||
-       u.spread&&(j?b.x<fold-.0001:b.x+b.w>fold+.0001))info.overflow=true;
-      const key=[j,pinKey(q.uid)||q.blockId,q.frameNo].join('/');
-      const prev=previous.get(key);
-      if(prev&&!r.angle&&!prev.angle&&r.x<prev.x+prev.w&&r.x+r.w>prev.x&&
-       Math.abs(r.baseline-prev.baseline)<.96*r.px)info.crowded=true;
-      previous.set(key,r);
-      if(r.readForm&&pagePt)layout.set(j,pagePt)
-     }
-    }
-   }
-   if(q.uid)pairs.set(q.uid,[q,r]);
-   return r
+  const scaled=list.map(q=>{
+   if(!pointEligible13(u,q))return q;
+   const j=pointLeaf13(u,q,fold,aspect),info=report[j];
+   const rule=pointRule13(u,j),local=typePoint13(u,q.uid),run=styles?.get(q);
+   const pagePt=isBody14(q)?info.pt:null;
+   let pt=pagePt,order=pt?rule?.order||0:-1;
+   if(local&&local.order>order){pt=local.pt;order=local.order}
+   if(run?.style.pt&&run.order>order)pt=run.style.pt;
+   if(screen&&q.readForm&&pagePt)layout.set(j,pagePt);
+   return run?styledRun14(q,run,pt?pt/H:q.px,aspect):pt?sizeRun13(q,pt/H,aspect):q
   });
+  const sized=applyLeading17(u,scaled,fold,aspect);
+  for(const [i,r] of sized.entries()){
+   const q=list[i];
+   if(q.type!=='text')continue;
+   if(q.uid)pairs.set(q.uid,[q,r]);
+   if(!screen||r===q)continue;
+   const j=pointLeaf13(u,q,fold,aspect),info=report[j];
+   const b=liveBox(r,aspect),[l,t,w,h]=q.clip||[0,0,1,1];
+   if(b.x<l-.0001||b.x+b.w>l+w+.0001||b.y<t-.0001||b.y+b.h>t+h+.0001||
+    u.spread&&(j?b.x<fold-.0001:b.x+b.w>fold+.0001))info.overflow=true;
+   const key=[j,pinKey(q.uid)||q.blockId,q.frameNo].join('/');
+   const prev=previous.get(key);
+   if(prev&&!r.angle&&!prev.angle&&r.x<prev.x+prev.w&&r.x+r.w>prev.x&&
+    Math.abs(r.baseline-prev.baseline)<.96*r.px)info.crowded=true;
+   previous.set(key,r)
+  }
   return sized.map(q=>sizePlate13(q,pairs,aspect))
  }
  const items=adjust(scene.items,scene.fold||gutter(u),scene.w,scene.h,true);
@@ -478,31 +482,4 @@ function uniformStories(u,stories,layouts){
   }
  }
  return report
-}
-// Some poster compositions position individual text runs again after flow.
-// Honour a paragraph's compact setting at that final scale too.
-function compactParagraphs(u,scene){
- if(!scene)return scene;
- const leads=new Map();
- for(const leaf of (u.prev||[u])){
-  for(const e of leaf.textEdits||[])if(e.leading>0&&e.leading<100)
-   leads.set(partKey(leaf.part)+'@text.'+e.rows[0]+'.',e.leading)
- }
- if(!leads.size)return scene;
- const apply=rows=>{
-  const prior=new Map();
-  return rows?.map(q=>{
-   if(q.type!=='text'||q.angle||q.manual||q.pinned||q.locked||q.timelineAnchor||!q.uid)return q;
-   const key=pinKey(q.uid),lead=leads.get(key);
-   if(!lead||isPinnedUid(u,q.uid))return q;
-   const prev=prior.get(key);
-   let next=q;
-   if(prev&&q.frameNo===prev.q.frameNo&&q.rowNo===prev.q.rowNo+1&&q.y>prev.y&&q.y-prev.y<q.px*4){
-    const baseline=prev.q.baseline+prev.q.px*lead/100;
-    if(Math.abs(q.baseline-baseline)>1e-7)next={...q,y:q.y+baseline-q.baseline,baseline,printLeading:lead}
-   }
-   prior.set(key,{q:next,y:q.y});return next
-  })
- };
- return {...scene,items:apply(scene.items),stock:apply(scene.stock)}
 }

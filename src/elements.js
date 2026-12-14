@@ -155,6 +155,7 @@ function renderProps(){
  let html='<div class="row"><h3>'+(txt?(o.liveRole==='accent'?'Текст акцента':'Текст'):(o.liveId?'Фотография':'Фото или фрагмент'))+'</h3><button id="asOther" class="link">'+(txt?'Заменить фото':'Заменить текстом')+'</button></div>';
  if(txt){
   const pt=displayedPoint13(current(),buffer,o.liveId||o.lockId,o.size*baseSize(current()).h);
+  const pct=displayedLeading17(liveScene(current(),buffer),o.liveId||o.lockId,o.leading*100);
   html+='<button type="button" class="soft" id="objectLayout">Редактировать абзац</button><button id="openGaps" class="soft" type="button"><span aria-hidden="true">А↔Я</span>Между буквами<b id="gapCount"></b>'+icon('chev',14)+'</button>'+
   '<textarea rows="3" id="words" aria-label="Текст">'+escapeText(o.text)+'</textarea>'+
   '<div class="row">'+select('font','Шрифт',optsFont,o.font)+field('objColor','Цвет текста','<input id="objColor" type="color" value="'+o.color+'">')+'</div>'+
@@ -162,7 +163,7 @@ function renderProps(){
   select('align','Выравнивание',[['left','Слева'],['center','По центру'],['right','Справа']],o.align)+
   propsSlider('size','Кегль, пт',1,Math.max(240,Math.ceil(pt)),+pt.toFixed(2),'',.5)+
   propsSlider('tracking','Трекинг',-15,75,Math.round(o.tracking*100),'%')+
-  propsSlider('leading','Интерлиньяж',50,235,Math.round(o.leading*100),'%')
+  propsSlider('leading','Интерлиньяж',50,360,+pct.toFixed(2),'%')
  }else html+='<button class="soft" id="imgReplace">'+icon('photo')+'Заменить фото</button>'+
   propsSlider('crop','Кадрирование',100,400,o.crop,'%')+propsSlider('panX','Внутри по X',-100,100,o.panX,'%')+propsSlider('panY','Внутри по Y',-100,100,o.panY,'%');
  html+='<hr>'+check('objFollow','Двигать вместе с макетом',!!o.follow)+'<h3>Положение, %</h3><div class="coords">'+['x','y','w','h'].map((k,i)=>field('o-'+k,['X','Y','Ш','В'][i],'<input id="o-'+k+'" type="number" step=".1" value="'+(+(o[k]*100).toFixed(2))+'">')).join('')+'</div>'+
@@ -190,6 +191,8 @@ function renderProps(){
   textPanel12(o,props,$('#objectLayout'));
   if(!o.liveId||o.freeLine)textStyles14(o,props);
   const words=$('#words');
+  const syncLead=()=>{$('#o-leading').closest('.oslider').hidden=!words.value.includes('\n')};
+  syncLead();
   const gapCount=()=>{$('#gapCount').textContent=Object.keys(o.gaps||{}).length||''};
   $('#objectLayout').hidden=o.liveRole==='accent'||!o.source||!!o.freeLine;
   if(o.freeLine){
@@ -199,13 +202,22 @@ function renderProps(){
   click('#objectLayout',()=>openTextAt(o.x+o.w/2,o.y+o.h/2,true,o.text,'block',o.liveId));
   gapCount();click('#openGaps',()=>openGapEditor(o,words));
   let textEdit=false;
+  const heading=o.liveRole==='head'&&!o.freeLine&&!objects().includes(o)&&o.liveId?.includes('@text.');
+  const parts=heading?selectedLines12(o).map(r=>r.text):[];
   words.oninput=()=>{
    if(!textEdit){record();textEdit=true}
-   keepObject();textMode(o);
+   if(parts.length){
+    parts[o.liveRow||0]=words.value;
+    setTitle17(powerOwner(current(),o.liveId),o.liveBlock,parts.join('\n'));
+    o.text=words.value;delete buffer.frozen;requestPaint();return
+   }
+   keepObject();
+   if(breakLooseTitle17(o,words))return;
+   textMode(o);
    if((o.freeLine||o.lineSet)&&/[\r\n]/.test(words.value))words.value=words.value.replace(/[\r\n]+/g,' ');
    if(o.gaps)o.gaps=window.remapGaps(o.text,words.value,o.gaps);
    if(!o.freeLine)liveWordEdit(o,words.value);
-   o.text=words.value;fitLoose12(o);propPosition();gapCount();refreshLayers();requestPaint();markBox(o)
+   o.text=words.value;syncLead();fitLoose12(o);propPosition();gapCount();refreshLayers();requestPaint();markBox(o)
   };words.onblur=()=>textEdit=false;
   for(let [id,key] of [['font','font'],['align','align'],['objColor','color'],['autoFit','fit'],['bold','bold']]){
    $('#'+id).onchange=e=>changeElement(a=>{textMode(a);if(key==='color')a.customInk=true;if(key==='bold')delete a.weight14;a[key]=e.target.type==='checkbox'?e.target.checked:e.target.value;if(key==='fit'&&a.fit)resetTypePoint13(current(),a.liveId||a.lockId);fitLoose12(a);propPosition()})
@@ -229,6 +241,15 @@ function renderProps(){
      if($('#linePt13')!==document.activeElement)$('#linePt13').value=n;
      return
     }
+   }
+   if(k==='leading'){
+    const u=current(),uid=o.liveId||(o.lockId??='manual@'+Date.now()+'-'+objects().indexOf(o));
+    if(o.fit){
+     const page=baseSize(u),run=liveApplyEdits([],[o],page,u)[0];
+     if(run)o.size=run.px;
+     o.fit=false;$('#autoFit').checked=false
+    }
+    setTypeLead17(u,uid,n)
    }
    if(['size','leading','tracking'].includes(k)){textMode(o);if(k==='size'){o.fit=false;$('#autoFit').checked=false}}
    o[k]=k==='size'?n/baseSize(current()).h:['tracking','leading'].includes(k)?n/100:n;

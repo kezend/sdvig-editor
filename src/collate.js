@@ -1,12 +1,12 @@
 // A paragraph keeps its identity across line breaks. Two different source
 // paragraphs or two photo placements may intentionally look identical.
-function collateSources(leaf,input){
+function collateSources(leaf,input,source=false){
  return detectTextBlocks(input).flatMap(b=>{
   const key=b.rows[0],lines=b.rows.map(k=>input.lines[k]),original=joinBlockText(lines);
   if(!original)return [];
   const edit=leaf.textEdits?.find(e=>e.rows[0]===key);
   const corrected=lines.map((q,i)=>({text:edit?.lines?.[i]?.text??leaf.titles?.[b.rows[i]]??q.text}));
-  const text=edit?.lineCopy??edit?.text??joinBlockText(corrected);
+  const text=(!source?leaf.titleLines17?.[key]:null)??edit?.lineCopy??edit?.text??joinBlockText(corrected);
   const role=edit?.heading?'head':edit?.role||b.role;
   return [{...b,key,role,original,text,edited:text!==original}]
  })

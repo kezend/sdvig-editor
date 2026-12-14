@@ -33,6 +33,7 @@ function readProType(a){
   const role=['all','body','head','note','accent','keys'].includes(t.role)?t.role:'keys';
   if(role==='keys'&&!keys?.length)continue;
   rules.push({role,keys,style:proStyle(t.style),
+   ...(Number.isSafeInteger(t.leadOrder17)&&t.leadOrder17>0&&t.leadOrder17<1e12?{leadOrder17:t.leadOrder17}:{}),
    ...(Number.isSafeInteger(t.direct14)&&t.direct14>0&&t.direct14<1e12?{direct14:t.direct14}:{}),...(validStyleId11(t.styleId)?{styleId:t.styleId}:t.detached?{detached:true}:{}),word:typeof t.word==='string'?t.word.slice(0,140):''})
  }
  for(const [k,v] of Object.entries(a.pairs||{})){
@@ -339,18 +340,11 @@ function directRows14(u,list){
  }
  for(const {rows,style,order} of groups.values()){
   rows.sort((a,b)=>(a.rowNo||0)-(b.rowNo||0));
-  let first,idx=0,previous;
-  for(const [i,q] of rows.entries()){
-   if(!previous||q.angle||previous.angle||q.baseline<previous.baseline||
-     q.baseline===previous.baseline&&q.uid!==previous.uid){first=q;idx=0}
-   else if(q.uid!==previous.uid)idx++;
-   result.set(q,{style,order,first,idx,last:i===rows.length-1});
-   previous=q
-  }
+  for(const [i,q] of rows.entries())result.set(q,{style,order,last:i===rows.length-1});
  }
  return result
 }
-function styledRun14(q,{style:s,first,idx,last},px,aspect){
+function styledRun14(q,{style:s,last},px,aspect){
  const font=s.font||q.font,weight=s.weight||q.weight||400,tracking=s.track;
  const gap=Object.values(q.gaps||{}).reduce((n,v)=>n+v/1000,0);
  const sx=s.width/100,measure=copyMeasure(font,weight,tracking);
@@ -363,7 +357,7 @@ function styledRun14(q,{style:s,first,idx,last},px,aspect){
  const move=align!==(q.align||'left')&&!q.angle;
  const shift=move?(q.frameX??q.colX??q.x)-q.x+(span-w)*anchor(align):(q.w-w)*anchor(align);
  const theta=(q.angle||0)*Math.PI/180;
- const baseline=(s.leading?first.baseline+idx*px*s.leading/100:q.baseline)+shift*Math.sin(theta)*aspect;
+ const baseline=q.baseline+shift*Math.sin(theta)*aspect;
  return {...q,font,weight,bold:weight>=600,tracking,align,justify,color:s.ink||q.color,customInk:!!s.ink||q.customInk,
   px,fontSize:px,sx,w,h:1.06*px,baseline,y:baseline-.82*px,x:q.x+shift*Math.cos(theta),
   printLeading:s.leading||q.printLeading,pointSized13:true}

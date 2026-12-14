@@ -218,6 +218,7 @@ function pointHint13(u,sides){
 function syncUniformBody(u){
  const btn=$('#uniformBody'),field=$('#uniformPt13');
  if(!btn||!u)return;
+ syncLeadingUI17(u);
  const sides=uniformSides(u),on=sides.filter(j=>uniformMode(u,j)).length;
  const active=sides.length===2?sides.every(j=>uniformMode(u,j)==='spread'):!!on;
  const mixed=!active&&!!on;
@@ -339,3 +340,87 @@ function syncPointControls(u){
  note.textContent=feedback||'Только основной текст. Заголовки, подписи и акценты сохраняют свой кегль.';
  note.classList.toggle('sizeAlert',!!feedback)
 }
+
+// The headline control always acts on both pages, even with a paragraph
+// selected. Side-specific leading remains available in the type dialog.
+function leadingValue17(u){
+ return pageLead17(u,0)?.pct??pageLead17(u,1)?.pct??readingStyle(u,0).lead??124
+}
+function syncLeadingUI17(u){
+ const btn=$('#uniformLeading17'),input=$('#uniformPct17');
+ if(!btn||!input)return;
+ const a=pageLead17(u,0)?.pct,b=u.spread?pageLead17(u,1)?.pct:a;
+ const mixed=a!==b,on=!!a&&!mixed,scope=u.spread?'на обеих страницах':'на странице';
+ btn.setAttribute('aria-pressed',mixed?'mixed':String(on));
+ btn.title=(on?'Вернуть интервалы отдельных абзацев ':'Одинаковый интерлиньяж основного текста ')+scope;
+ btn.disabled=input.disabled=isUnitLocked(u);
+ input.setAttribute('aria-label','Интерлиньяж основного текста '+scope+', %');
+ if(input!==document.activeElement)input.value=mixed?'':pointText13(leadingValue17(u));
+ const hint=$('#uniformWarn17'),issues=[];
+ for(const j of u.spread?[0,1]:[0]){
+  if(!pageLead17(u,j))continue;
+  const r=buffer?.pointReport13?.[j];
+  if(!r)continue;
+  const message=!r.min?'нет основного текста':r.overflow?'текст выходит за границу':r.crowded?'проверь наложение строк':'';
+  if(message)issues.push((u.spread?(j?'Справа · ':'Слева · '):'')+message)
+ }
+ hint.textContent=issues.join(' · ');hint.hidden=!issues.length;
+ $('#uniformLeadTool17').classList.toggle('alert13',!!issues.length);
+ input.title=hint.textContent||'От 50 до 360% кегля каждой строки. Например, 14 пт × 140% = 19,6 пт. Стрелки ↑ и ↓ меняют шаг на 1%, с Shift на 10%.'
+}
+function updateLeading17(pct,remember=true){
+ const u=current();
+ if(!u||!buffer||isUnitLocked(u))return;
+ if(remember)record();
+ applyPageLead17(u,null,pct);
+ delete buffer.frozen;
+ syncLeadingUI17(u);requestPaint();
+ if(objectMode){
+  const o=selection;
+  cancelAnimationFrame(inspectorState11.paint);
+  inspectorState11.paint=requestAnimationFrame(()=>{
+   if(selection!==o||!objectMode||current()!==u)return;
+   if(o?.para11)refreshParagraph11(o);
+   else{
+    targets=spreadTargets();
+    if(o?.joined12||o?.kind==='text'&&o.text?.includes('\n'))renderProps()
+   }
+  })
+ }
+}
+function bindLeading17(input){
+ let started=false;
+ const read=()=>{
+  const t=input.value.trim().replace(/\s*%$/,'').replace(',','.');
+  return /^\d{1,3}(?:\.\d{0,2})?$/.test(t)&&+t>=50&&+t<=360?+t:null
+ };
+ input.onfocus=()=>{started=false;input.select()};
+ input.oninput=()=>{
+  const pct=read();
+  input.setAttribute('aria-invalid',String(pct==null&&!!input.value));
+  if(pct==null)return;
+  updateLeading17(pct,!started);started=true
+ };
+ input.onchange=()=>{started=false};
+ input.onblur=()=>{
+  const bad=input.getAttribute('aria-invalid')==='true';
+  input.removeAttribute('aria-invalid');started=false;
+  if(current())syncLeadingUI17(current());
+  if(bad)notify('Укажи интерлиньяж от 50 до 360%')
+ };
+ input.onkeydown=e=>{
+  if(e.key==='Enter'||e.key==='Escape'){input.blur();return}
+  if(!['ArrowUp','ArrowDown'].includes(e.key))return;
+  e.preventDefault();
+  const n=read()??leadingValue17(current());
+  input.value=pointText13(clamp(n+(e.key==='ArrowUp'?1:-1)*(e.shiftKey?10:1),50,360));
+  input.oninput();input.select()
+ };
+ click('#uniformLeading17',()=>{
+  if(!current()||!buffer||isUnitLocked(current()))return;
+  const off=$('#uniformLeading17').getAttribute('aria-pressed')==='true';
+  updateLeading17(off?null:read()??leadingValue17(current()));
+  if(!off){input.focus();input.select()}
+ })
+}
+bindLeading17($('#uniformPct17'));

@@ -743,7 +743,7 @@ function validatedState(s){
  for(let key of ['tone','ink'])if(/^#[a-f0-9]{6}$/i.test(s[key]))a[key]=s[key];
  if(Array.isArray(s.size)&&s.size.length===2&&s.size.every(n=>Number.isFinite(n)&&n>0&&n<=6000))a.size=s.size;
  if(s.mask&&['x','y','w','h'].every(k=>Number.isFinite(s.mask[k])))a.mask=s.mask;
- if(Number.isFinite(s.bodyPt))a.bodyPt=clamp(s.bodyPt,8,30);if(Number.isFinite(s.lead))a.lead=clamp(s.lead,50,175);
+ if(Number.isFinite(s.bodyPt))a.bodyPt=clamp(s.bodyPt,8,30);if(Number.isFinite(s.lead))a.lead=clamp(s.lead,50,360);
  for(const k of ['applyHead','applyBody','keep','noDup','noPaperBands'])a[k]=!!s[k];
  if(typeof s.glue==='boolean')a.glue=s.glue;
  if(['form','move','book','blocks','fault','faultBlocks','faultExtra','faultExtraBlocks'].includes(s.shapeMode))a.shapeMode=s.shapeMode;

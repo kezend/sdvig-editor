@@ -142,9 +142,11 @@ function openReading(initial=0){
  const u=current(),draft=clone(u),body=getStories(buffer.input,draft),side=focusSide;
  let active=side??initial,frame=0;
  const ds={...readingStyle(draft,side)},live=hasLiveReading(u,buffer);
+ const leadRule=pageLead17(u,side??0);
+ if(leadRule)ds.lead=leadRule.pct;
  const chosen=pagePoint(u,side??0);
  if(chosen>=8&&chosen<=30&&(side!=null||!u.spread||chosen===pagePoint(u,1)))ds.bodyPt=chosen;
- let exact=false;
+ let exact=false,leadTouched=false,layoutTouched=false;
  const defaultMode=readingEnabled(ds)?ds.read:live?ds.readLast||'cut':'on';
  // In frame mode the story editor is a view onto the same paragraph edits.
  // Never paint a second story over an already composed page.
@@ -172,7 +174,7 @@ function openReading(initial=0){
    '<div class="form" id="readRight">'+
    select('readMode','Композиция текста',[...(live?readingForms:[]),['on','Простой набор'],['auto','Как в пресете'],['off','Искажать вместе с макетом']],defaultMode)+
    select('placeBody','Расположение',[['auto','По форме макета'],['two','Две колонки'],['below','В нижней части'],['outside','У внешнего края'],['center','По центру']],ds.placement)+
-   knob('bodyPt','Кегль',8,30,.5,ds.bodyPt,' пт')+knob('lead','Интерлиньяж',50,175,1,ds.lead,'%')+
+   knob('bodyPt','Кегль',8,30,.5,ds.bodyPt,' пт')+knob('lead','Интерлиньяж',50,360,1,ds.lead,'%')+
    (body.length>1&&side==null?check('samePoint','Один кегль на развороте',ds.syncSize!==false):'')+
    '<div class="row"><h3>Порядок чтения</h3><button class="link" id="resetStory" type="button">Из PDF</button></div>'+
    (body.length>1?'<div class="switch" id="textSide"><button type="button" data-page="0">Левая</button><button type="button" data-page="1">Правая</button></div>':'')+
@@ -208,21 +210,20 @@ function openReading(initial=0){
   if($('#samePoint'))ds.syncSize=$('#samePoint').checked;
   ds.read=$('#readMode').value;ds.placement=$('#placeBody').value;
   const lead=$('#lead');
-  lead.setAttribute('min',layeredRead(ds.read)?'115':'50');
-  if(+lead.value<+lead.min)lead.value=lead.min;
   ds.bodyPt=+$('#bodyPt').value;ds.lead=+lead.value;
   for(const id of ['bodyPt','lead']){
    rangeFill($('#'+id));$('#'+id+'Val').textContent=ds[id]+(id==='lead'?'%':' пт')
   }
   const shape=readingForms.find(([v])=>v===ds.read);
   $('#placeBody').parentElement.hidden=!!shape;
-  help.textContent=shape?shape[2]+' Кегль подбирается по объёму текста. Минимальный интерлиньяж в этом режиме — 115%.':simpleHelp;
+  help.textContent=shape?shape[2]+' Интерлиньяж считается от итогового кегля. Проверь, помещаются ли строки.':simpleHelp;
   if($('#samePoint'))$('#samePoint').parentElement.hidden=flow&&!shape;
   draft.s=clone(u.s);
   for(const [j,l] of (spreadParts(draft)||[]).entries()){
    const source=spreadParts(u)[j];l.s=clone(source.s);l.local=source.local
   }
-  storeReading(draft,side,ds.read,ds);
+  if(!leadTouched||layoutTouched)storeReading(draft,side,ds.read,ds);
+  if(leadTouched)applyPageLead17(draft,side,ds.lead);
   if(exact){
    manualBodyPoint13(draft,side,ds.bodyPt);
    help.textContent='Задан точный кегль. Проверь, помещаются ли строки. Снять фиксацию можно в разделе «Один кегль».'
@@ -254,9 +255,11 @@ function openReading(initial=0){
    }catch(e){failure(e)}
   })
  }
- if($('#samePoint'))$('#samePoint').onchange=update;
- for(const id of ['lead','readMode','placeBody'])$('#'+id).oninput=$('#'+id).onchange=update;
- $('#bodyPt').oninput=$('#bodyPt').onchange=()=>{exact=true;update()};
+ const layout=()=>{layoutTouched=true;update()};
+ if($('#samePoint'))$('#samePoint').onchange=layout;
+ for(const id of ['readMode','placeBody'])$('#'+id).oninput=$('#'+id).onchange=layout;
+ $('#lead').oninput=$('#lead').onchange=()=>{leadTouched=true;update()};
+ $('#bodyPt').oninput=$('#bodyPt').onchange=()=>{exact=true;layout()};
  $$('[data-page]').forEach(b=>b.onclick=()=>showSide(+b.dataset.page));
  field.oninput=()=>{
   const {page,slot,source}=body[active];

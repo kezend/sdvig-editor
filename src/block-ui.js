@@ -53,12 +53,23 @@ function openBlockEditor(u,groups,all,first,row,mode){
   cancelAnimationFrame(raf);
   raf=requestAnimationFrame(()=>{
    if(!image.isConnected||!modal.open)return;
-   const {entry:a,block:b}=active(),{page,lines}=rendered();
+   const {entry:a,block:b}=active();
+   let {page,lines}=rendered();
+   // The source preview predates page rules. Crop the finished sheet for
+   // leading edits, keeping the original text editor and line IDs intact.
+   if((hasLeading17(draft)||hasTitles17(draft))&&viewMode==='crop'){
+    const scene=liveScene(draft,source),prefix=sizeKey(a,b,'');
+    const text=scene?.items.filter(q=>q.type==='text');
+    const block=text?.filter(q=>q.uid?.startsWith(prefix)).sort((a,b)=>a.rowNo-b.rowNo);
+    if(block?.length){
+     page={canvas:renderLiveScene(scene,1800),lines:text};lines=block
+    }
+   }
    if(!lines.length)return;
    const pick=mode==='line'?[lines[Math.min(row,lines.length-1)]]:lines;
    const frame=blockEnvelope(pick);
    const over=frame.x<-.0001||frame.y<-.0001||frame.x+frame.w>1.0001||frame.y+frame.h>1.0001;
-   const overlap=!!findEdit()&&page.lines.some(q=>!lines.includes(q)&&pick.some(p=>p.x<q.x+q.w&&q.x<p.x+p.w&&p.y+.8*p.h>q.y+.2*q.h&&q.y+.8*q.h>p.y+.2*p.h));
+   const overlap=(!!findEdit()||hasLeading17(draft))&&page.lines.some(q=>!lines.includes(q)&&pick.some(p=>p.x<q.x+q.w&&q.x<p.x+p.w&&p.y+.8*p.h>q.y+.2*q.h&&q.y+.8*q.h>p.y+.2*p.h));
    notice.textContent=over?'Текст выходит за обрез. Уменьши кегль или измени сдвиг.':overlap?'Текст пересекает соседний блок. Проверь лист.':
      mode==='line'?'Строка '+(row+1)+' из '+lines.length+' · Остальные строки сохранятся':
      'Стр. '+(a.leaf.part.i+1)+'  ·  Строк в блоке — '+lines.length+'  ·  '+(viewMode==='styles'?'Выбери композицию для абзаца':'Нажми на строку в увеличенном фрагменте');
@@ -90,6 +101,7 @@ function openBlockEditor(u,groups,all,first,row,mode){
      const d=Math.abs(q.y+q.h/2-ty)*H+Math.max(0,q.x-tx,tx-q.x-q.w)*W;
      if(d<best){best=d;row=i}
     });
+    row=lines[row]?.rowNo??row;
     mode='line';fill()
    }
   })
@@ -115,8 +127,11 @@ function openBlockEditor(u,groups,all,first,row,mode){
   line.innerHTML=opts(lines.map((q,i)=>[i,(i+1)+' · '+q.text.slice(0,55)]),row);
   line.value=String(row);
   input.value=single?lines[row].text:hasWords(edit)?edit.lineCopy??joinBlockText(lines):edit?.text??joinBlockText(lines);
+  const title=titleText17(leaf(a),b.rows[0]);
+  if(title!=null&&!single)input.value=title;
   input.classList.toggle('oneLine',single);
   const values={...textMetrics(single?[lines[row]]:lines,b.role,baseSize(a.leaf),leaf(a).s),...(single?edit?.lines?.[row]:edit)};
+  if(!single)values.leading=displayedLeading17(liveScene(draft,source),sizeKey(a,b,0),values.leading);
   values.size=displayedPoint13(draft,source,sizeKey(a,b,single?row:0),values.size);
   for(const [k,l,min,max,step,m=1] of fields){
    const el=$('#'+key(k));el.value=String(Math.round(values[k]*m*100)/100);
@@ -127,11 +142,24 @@ function openBlockEditor(u,groups,all,first,row,mode){
   $('#blockColor').value=/^#[0-9a-f]{6}$/i.test(values.color)?values.color:'#171719';
   $('#blockReset').textContent=single?'Сбросить правки строки':'Сбросить правки абзаца';
   const explicit=typePoint13(draft,sizeKey(a,b,single?row:''));
-  $('#blockReset').disabled=single?(!edit?.lines?.[row]&&!explicit)||lines.some(q=>q.rejoined):!edit&&!explicit;
+  $('#blockReset').disabled=single?(!edit?.lines?.[row]&&!explicit)||lines.some(q=>q.rejoined):title==null&&!edit&&!explicit&&!typeLead17(draft,sizeKey(a,b,''));
   update()
  }
+ const newCopy=new WeakSet();
  function change(key,value){
   const {entry:a,block:b}=active(),dst=leaf(a);let edit=findEdit();
+  if(key==='text'&&mode==='block'&&(b.role==='head'||edit?.heading)&&
+     (value.includes('\n')||titleText17(dst,b.rows[0])!=null)){
+   setTitle17(dst,b.rows[0],value);
+   changed=true;$('#blockReset').disabled=false;update();return
+  }
+  if(key==='leading'&&mode==='block'){
+   setTypeLead17(draft,sizeKey(a,b,''),value);
+   // A replacement written in this dialog is also typeset in its source
+   // column. Never reflow an existing column for a spacing adjustment.
+   if(edit&&newCopy.has(edit))edit.leading=value;
+   changed=true;$('#blockReset').disabled=false;update();return
+  }
   if(key==='text'&&draft.objects?.length){
    draft.objects=draft.objects.filter(o=>!o.directText||o.liveBlock!==b.rows[0]||(o.liveSide||0)!==a.i||mode==='line'&&o.liveRow!==row)
   }
@@ -153,6 +181,7 @@ function openBlockEditor(u,groups,all,first,row,mode){
     delete edit.lines[n].text;if(!Object.keys(edit.lines[n]).length)delete edit.lines[n]
    }
   }
+  if(mode==='block'&&key==='text')newCopy.add(edit);
   target[key]=value;
   if(key==='size')setTypePoint13(draft,sizeKey(a,b,mode==='line'?row:''),value);
   if(key==='font'){faceWeights(value,target.weight||+$('#blockWeight').value);target.weight=+$('#blockWeight').value}
@@ -161,7 +190,18 @@ function openBlockEditor(u,groups,all,first,row,mode){
   changed=true;$('#blockReset').disabled=false;update()
  }
  input.oninput=()=>change('text',input.value);
- input.onkeydown=e=>{if(mode==='line'&&e.key==='Enter')e.preventDefault()};
+ input.onkeydown=e=>{
+  if(mode!=='line'||e.key!=='Enter'||e.isComposing)return;
+  e.preventDefault();
+  const {entry:a,block:b}=active();
+  if(b.role!=='head'&&!findEdit()?.heading)return;
+  const key=sizeKey(a,b,'');
+  const actual=liveScene(draft,source)?.items.filter(r=>r.type==='text'&&r.uid?.startsWith(key)).sort((a,b)=>a.rowNo-b.rowNo);
+  const parts=(actual?.length?actual:shown).map(q=>q.text);
+  const at=input.selectionStart??input.value.length;
+  parts[row]=input.value.slice(0,at).trimEnd()+'\n'+input.value.slice(at).trimStart();
+  mode='block';change('text',parts.join('\n'));fill();input.focus()
+ };
  for(const [k,l,min,max,step,m=1] of fields){
   const el=$('#'+key(k));
   el.oninput=()=>{if(el.value!==''&&Number.isFinite(+el.value))change(k,clamp(+el.value,min,max)/m)};
@@ -174,6 +214,7 @@ function openBlockEditor(u,groups,all,first,row,mode){
  $$('[data-text-mode]').forEach(el=>el.onclick=()=>{mode=el.dataset.textMode;fill()});
  click('#blockReset',()=>{
   const {entry:a,block:b}=active(),edit=findEdit(),dst=leaf(a);
+  if(mode==='block'){setTypeLead17(draft,sizeKey(a,b,''),null);setTitle17(dst,b.rows[0],null)}
   resetTypePoint13(draft,sizeKey(a,b,mode==='line'?row:''),mode==='block');
   if(!edit){changed=true;fill();return}
   if(mode==='line'&&edit.lines?.[row]){

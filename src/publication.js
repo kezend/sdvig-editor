@@ -125,6 +125,8 @@ function pubPage(n,o=publication,ref=false){
 }
 function pubLiveTitle(entry,leaf){
  if(!leaf||entry.manual||!entry.rows?.length)return entry.title;
+ const title=leaf.titleLines17?.[entry.rows[0]];
+ if(title)return title.replace(/\s*\n\s*/gu,' ');
  const edit=leaf.textEdits?.find(e=>e.rows?.[0]===entry.rows[0]);
  if(edit?.lineCopy||edit?.text)return edit.lineCopy||edit.text;
  const texts=entry.rows.map((k,i)=>({text:edit?.lines?.[i]?.text??leaf.titles?.[k]??entry.parts?.[i]}));

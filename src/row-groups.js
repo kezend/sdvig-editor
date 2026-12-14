@@ -94,7 +94,16 @@ function groupRows12(o){
 function ungroupRows12(o){
  if(!objectMode||lockedObject(o))return;
  record();persistRows12();
- for(const r of o.rows12){delete r.paragraph12;delete r.order12}
+ const u=current(),scene=liveScene(u,buffer);
+ for(const r of o.rows12){
+  const q=scene?.items.find(q=>q.join17===o.joined12&&q.order17===r.order12);
+  if(q?.spaced17){
+   const page=baseSize(u),[x,y,w,h]=containBox(page.w,page.h,scene.w,scene.h,u.s.fit==='cover'?'contain':u.s.fit);
+   r.x=(q.x*scene.w-x)/w;r.y=(q.y*scene.h-y)/h
+  }
+  delete r.paragraph12;delete r.order12
+ }
+ setTypeLead17(u,o.joined12,null);
  selection=o.rows12[0];inspectorState11.pending=null;grab=null;
  targets=spreadTargets();renderProps();requestPaint();$('#properties').scrollTop=0;
  notify('Строки разделены. Выбирай несколько через Shift + клик')
@@ -157,7 +166,7 @@ function renderRowPanel12(o,props){
  }
  const H=baseSize(u).h;
  const step=rows.length>1?(rows[1].y-first.y)/first.size:0;
- let leading=step>=.5&&step<=3.6?step:first.leading;
+ let leading=displayedLeading17(liveScene(u,buffer),o.joined12,(step>=.5&&step<=3.6?step:first.leading)*100)/100;
  const number=(key,name,v,min,max)=>field(key,name,'<input id="'+key+'" type="number" value="'+(+v.toFixed(2))+'" min="'+min+'" max="'+max+'" step=".5">');
  props.innerHTML='<textarea id="ipCopy11" aria-label="Текст собранного абзаца" lang="ru"></textarea>'+
   '<small class="rowHint12" id="rowCount12"></small><div class="ipGrid11">'+
@@ -212,6 +221,6 @@ function renderRowPanel12(o,props){
  bind('#ipCopy11',v=>rewriteRows12(o,v,leading));
  bind('#ipFont11',v=>type('font',v));bind('#ipColor11',v=>type('color',v));
  bind('#ip11_size',v=>type('size',v/H));bind('#ip11_tracking',v=>type('tracking',v/100));
- bind('#ip11_leading',v=>{leading=v/100;space()});bind('#ipAlign11',align);
+ bind('#ip11_leading',v=>{setTypeLead17(u,o.joined12,v);leading=v/100;space()});bind('#ipAlign11',align);
  count()
 }

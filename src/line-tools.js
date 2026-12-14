@@ -42,7 +42,15 @@ function joinManual12(o,u){
 }
 function selectedLines12(o){
  if(!o||o.kind!=='text'||!buffer||o.freeLine)return [];
- if(!o.liveId&&o.rewrite&&o.text.includes('\n'))return liveApplyEdits([], [o],baseSize(current()),current());
+ if(!o.liveId&&o.rewrite&&o.text.includes('\n')){
+  const scene=o.lockId&&liveScene(current(),buffer);
+  const rows=scene?.items.filter(q=>q.manualLead17===o.lockId);
+  if(rows?.length){
+   const page=baseSize(current()),[x,y,w,h]=containBox(page.w,page.h,scene.w,scene.h,current().s.fit==='cover'?'contain':current().s.fit);
+   return rows.map(q=>livePlace(q,-x/w,-y/h,scene.w/w,scene.h/h))
+  }
+  return liveApplyEdits([], [o],baseSize(current()),current())
+ }
  if(!o.liveId?.includes('@text.'))return [];
  const key=pinKey(o.liveId);
  const scene=liveScene(current(),buffer);
@@ -62,6 +70,7 @@ function detachedRows12(u,o,rows,key,lineSet){
   a.fit=false;a.follow=false;
   if(key){
    a.freeLine=pinData(u,q);
+   if(q.printLeading)a.leading=q.printLeading/100;
    if(q.readForm)a.freeLine.readForm=q.readForm;
    a.freeLine.outline=q.outline;
    a.freeLine.justify=!!q.justify;
@@ -116,7 +125,10 @@ function joinSelection12(){
  const info=paragraphInfo11(o);
  if(!info)return notify('Для исходного абзаца используй отмену действия');
  record();
- if(rows.some(r=>r.text!==r.freeLine.text||r.hide)){
+ if(rows.every(r=>r.letter17))restoreTitleLetters17(u,rows);
+ else if(o.liveRole==='head'&&rows.some(r=>r.text!==r.freeLine.text||r.hide)){
+  setTitle17(info.entry.leaf,o.liveBlock,rows.filter(r=>!r.hide).map(r=>r.text).join('\n'))
+ }else if(rows.some(r=>r.text!==r.freeLine.text||r.hide)){
   const e=paragraphEdit11(info);
   e.text=joinBlockText(rows.filter(r=>!r.hide).map(r=>({text:r.text})));
   delete e.lines;delete e.lineCopy
@@ -154,6 +166,8 @@ function readLineTools12(u,x){
   if(o.lineSet&&(!/^manual@/.test(o.lineSet)||typeof o.lineSet!=='string'||!Number.isInteger(o.lineOrder)||
     !o.lineView||!['x','y','w','h','size','angle','leading'].every(k=>Number.isFinite(o.lineView[k]))))throw Error('Ошибка группы строк');
   const q=o.freeLine;if(!q)continue;
+  if(o.letter17&&(!Number.isInteger(o.letter17.line)||o.letter17.line<0||o.letter17.line>1200||
+   typeof o.letter17.spaces!=='string'||!/^\s{0,1200}$/u.test(o.letter17.spaces)))delete o.letter17;
   if(q.type!=='text'||q.uid!==o.liveId||!/^.+@text\.\d+\.\d+$/.test(q.uid)||typeof q.text!=='string'||
     ![q.x,q.y,q.w,q.h,q.px,q.baseline,o.source?.x,o.source?.w,o.source?.y,o.source?.h].every(Number.isFinite)||
     !(q.w>0&&q.h>0&&q.px>0&&o.source.w>0&&o.source.h>0)||
@@ -304,7 +318,11 @@ function textPanel12(o,root,before){
  root.insertBefore(area,before||null);
  const split=$('#splitLines12');
  if(split)split.onclick=splitSelection12;
- if($('#joinLines12'))$('#joinLines12').onclick=joinSelection12;
+ if($('#joinLines12')){
+  if(o.letter17)$('#joinLines12').innerHTML='Собрать заголовок <kbd>⌘G</kbd>';
+  $('#joinLines12').onclick=joinSelection12
+ }
+ titleControls17(area,o);
  const buttons=area.querySelectorAll('[data-band-mode]');
  const reset=$('#resetBand12');
  const wordMenu=$('#bandWord12');
