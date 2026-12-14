@@ -2,29 +2,54 @@ const {assert,run,sel,tap,input,ready,submit,frame,err,bad}=require('./editor-fi
 const {createCanvas,loadImage}=require('./runtime.cjs');
 const scene=()=>run('liveScene(current(),buffer)');
 const proof=()=>run("renderLiveScene(liveScene(current(),buffer),680).toBuffer('image/png')");
-const important=items=>items.filter(q=>q.type==='text'&&q.role!=='accent');
 const compact=text=>text.normalize('NFKC').replace(/[\s\u00ad\u200b\u2060\ufeff]/gu,'');
-const copy=items=>compact(important(items).map(q=>q.text).join('')).split('').sort().join('');
 const photos=items=>items.filter(q=>q.type==='image'&&!q.background);
-const hero=s=>s.items.find(q=>q.photoHero19);
-const rows=s=>s.items.filter(q=>q.photoRow19);
+const hero=(s,j)=>s.items.find(q=>q.photoHero19&&(j==null||q.side===j));
+const rows=(s,j)=>s.items.filter(q=>q.photoRow19&&(j==null||q.side===j));
 const overlap=(a,b)=>a.x+a.w>b.x+.00001&&b.x+b.w>a.x+.00001&&a.y+a.h>b.y+.00001&&b.y+b.h>a.y+.00001;
-function check(s){
- assert(hero(s),'expected a photo');
- const {w,h}=s;
- const boxes=s.items.filter(q=>q.photoRow19||q.photoHero19!=null||q.bookFurniture||q.role==='folio')
-  .map(q=>run('liveCropBox')(q,w/h));
- for(const [i,b] of boxes.entries()){
-  assert(b.x>=-1e-6&&b.y>=-1e-6&&b.x+b.w<=1.000001&&b.y+b.h<=1.000001,'untrimmed '+JSON.stringify(b));
-  assert(!boxes.slice(i+1).some(a=>overlap(a,b)),'overlap '+JSON.stringify(b))
+const pixels=(s,j)=>{
+ const c=run('renderLiveScene')(s,840),w=c.width/2;
+ return Buffer.from(c.getContext('2d').getImageData(w*j+1,0,w-2,c.height).data)
+};
+// The visible half of a wide PDF can differ from the original x coordinate.
+// Check content per source paragraph and photo identity, not just totals.
+function contents(s,j){
+ const out={};
+ for(const q of s.items){
+  if(q.background||q.role==='accent'||!['text','image'].includes(q.type)||q.opacity===0)continue;
+  const b=run('liveCropBox')(q,s.w/s.h);
+  if(j!=null&&+(b.x+b.w*.5>=.5)!==j)continue;
+  const id=run('pinKey')(q.uid);
+  out[id]=(out[id]||'')+(q.type==='text'?compact(q.text):'image')
  }
- for(const p of photos(s.items)){
+ return out
+}
+function check(s){
+ const {w,h}=s;
+ assert(hero(s),'expected a photo');
+ const boxes=s.items.filter(q=>q.photoRow19||q.photoHero19!=null||q.bookFurniture||q.role==='folio')
+  .map(q=>({...(q.photoRow19?q:run('liveCropBox')(q,w/h)),item:q}));
+ for(const [i,b] of boxes.entries()){
+  const q=b.item;
+  assert(b.x>=-1e-6&&b.y>=-1e-6&&b.x+b.w<=1.000001&&b.y+b.h<=1.000001,'untrimmed '+q.uid);
+  if(q.photoRow19||q.photoHero19!=null){
+   const cut=s.photoReport19.pages.length>1?.5:1;
+   assert(b.x>=(q.side?cut:0)-1e-6&&b.x+b.w<=(q.side?1:cut)+1e-6,'wrong page '+q.uid)
+  }
+  for(const a of boxes.slice(i+1)){
+   if(!overlap(a,b))continue;
+   const picture=q.photoHero19?q:a.item.photoHero19?a.item:null;
+   assert(picture&&(a.item.photoRow19||q.photoRow19)&&!run('photoState19().pages')[picture.side]?.contain,
+    'unexpected overlap '+q.uid+' '+a.item.uid)
+  }
+ }
+ for(const p of photos(s.items).filter(q=>q.photoHero19!=null)){
   const ratio=(p.bitmap.naturalWidth||p.bitmap.width)/(p.bitmap.naturalHeight||p.bitmap.height);
   assert(Math.abs(p.w*w/(p.h*h)-ratio)<.00001)
  }
- assert.equal(rows(s).length,s.photoReport19.lines);
+ for(const [j,p] of s.photoReport19.pages.entries())if(p.key)assert.equal(rows(s,j).length,p.lines);
  const issues=run('pressInspect')(s,{width:w,height:h});
- assert(!issues.some(q=>['trim','overprint','clip'].includes(q.code)),JSON.stringify(issues))
+ assert(!issues.some(q=>['trim','overprint','clip'].includes(q.code)&&rows(s).some(r=>r.uid===q.uid)),JSON.stringify(issues))
 }
 async function exportPDF(format){
  const out=await run("exportArt([{u:current(),i:index}],'"+format+"',96,false,()=>{},{lossless:true})");
@@ -36,60 +61,104 @@ async function exportPDF(format){
  tap('#photoFocus');await frame();
  const a=scene();check(a);
  assert.equal(sel('#photoFocus').getAttribute('aria-pressed'),'true');
- assert.equal(copy(old.items),copy(a.items));
- assert.equal(photos(a.items).length,photos(old.items).length);
- assert(hero(a).clip[2]>.46&&hero(a).clip[3]>.89);
- assert(rows(a).every(q=>q.x>.5));
- assert.equal(run('JSON.stringify(current().s)'),preset);
+ for(const j of [0,1]){
+  assert.deepStrictEqual(contents(a,j),contents(old,j));
+  assert(hero(a,j).clip[2]>.29&&hero(a,j).clip[3]>.65)
+ }
+ assert.equal(a.items.filter(q=>q.role==='accent').length,old.items.filter(q=>q.role==='accent').length);
+ assert.equal(a.items.filter(q=>q.type==='line').length,old.items.filter(q=>q.type==='line').length);
  assert(!run('units[1].photoFocus'));
- const pick=Array.from(sel('#photoList19').children).find(b=>b.dataset.key!==a.photoReport19.key);
+ const originalRight=pixels(a,1);
+ const pick=Array.from(sel('#photoList19').children).find(b=>b.dataset.key!==hero(a,0).uid);
  const chosen=pick.dataset.key;pick.click();await frame();
- assert.equal(scene().photoReport19.key,chosen);
- tap('#photoLast19');await frame();
- const b=scene();check(b);assert(rows(b).every(q=>q.x+q.w<.5));
- input('#photoPosition19',5);await frame();const pan=hero(scene());
- assert(pan.x!==hero(b).x||pan.y!==hero(b).y);
+ assert.equal(hero(scene(),0).uid,chosen);
+ assert(originalRight.equals(pixels(scene(),1)));
+ input('#photoPosition19',5);await frame();
+ assert.equal(run('current().photoFocus.pages[0].pan'),5);
+ tap('#photoRight19');await frame();
+ const originalLeft=pixels(scene(),0),geometry=new Set();
+ for(let i=0;i<6;i++){
+  tap('[data-form19="'+i+'"]');await frame();
+  const b=scene();check(b);
+  assert.equal(b.photoReport19.pages[1].form,i);
+  geometry.add(JSON.stringify([hero(b,1).clip,rows(b,1).map(q=>[q.x,q.y,q.w])]));
+  assert(originalLeft.equals(pixels(b,0)));assert.deepStrictEqual(contents(old,1),contents(b,1))
+ }
+ assert.equal(geometry.size,6);
  tap('#photoWhole19');await frame();
- const c=scene();check(c);assert(hero(c).x>.5&&hero(c).x+hero(c).w<1);
+ const c=scene();check(c);
  assert(sel('#photoPan19').hidden);
- const pdf=await exportPDF('split');
- assert.equal(pdf.count,2);
- const left=compact((await pdf.lines(0)).map(q=>q.text).join(''));
- const right=compact((await pdf.lines(1)).map(q=>q.text).join(''));
- assert(left.includes(compact(rows(c).at(-1).text))&&left.length>300&&right.length<20);
- await pdf.close();
+ assert(originalLeft.equals(pixels(c,0)));
+ tap('#photoFlip19');await frame();check(scene());
+ const cycle=c.photoReport19.pages.map(p=>new Set([p.form]));
+ for(let i=0;i<5;i++){
+  const prev=scene().photoReport19.pages.map(p=>p.form);
+  tap('#shuffleLayout');await frame();const b=scene();check(b);
+  assert(b.photoReport19.pages.every((p,j)=>p.form!==prev[j]));
+  b.photoReport19.pages.forEach((p,j)=>cycle[j].add(p.form));
+  assert.equal(hero(b,0).uid,chosen);
+  assert.equal(run('JSON.stringify(current().s)'),preset)
+ }
+ assert(cycle.every(set=>set.size===6));
+ tap('#restoreLayout');await frame();
+ run('shuffleLayouts([{u:current(),i:index}])');await frame();
+ assert.equal(run('JSON.stringify(current().s)'),preset);
+ run('restoreLayouts([{u:current(),i:index}])');await frame();
+ assert.equal(run('current().photoFocus.pages[0].form'),null);
+ assert.equal(hero(scene(),0).uid,chosen);
  tap('#photoFocus');await frame();assert(before.equals(proof()));
- tap('#undo');await ready();assert.equal(scene().photoReport19.key,chosen);
+ tap('#undo');await ready();assert.equal(hero(scene(),0).uid,chosen);
  tap('#redo');await ready();assert(before.equals(proof()));
  tap('#elements');
  run("selection=elementOf(targets.find(o=>o.type==='image'));renderProps()");
  const key=run('selection.liveId');tap('#focusObject19');await frame();
- assert(!run('objectMode'));assert.equal(scene().photoReport19.key,key);
- // All sample preset families must retain their source images and text.
- for(let i=1;i<8;i++){
-  await run('go('+i+')');await ready();
+ assert(!run('objectMode'));assert.equal(hero(scene()).uid,key);
+ assert.equal(scene().items.filter(q=>q.photoHero19).length,1);
+ tap('#photoFocus');await frame();
+ // No imported spread may lose text, borrow images or repaint its neighbour.
+ for(let i=0;i<8;i++){
+  if(i){await run('go('+i+')');await ready()}
   const normal=scene();
-  tap('#photoFocus');await frame();const focus=scene();check(focus);
-  assert.equal(copy(focus.items),copy(normal.items));
-  assert.equal(photos(focus.items).length,photos(normal.items).length);
-  assert(!run('collateInspect(current(),buffer,liveScene(current(),buffer)).issues').length)
+  for(const j of [0,1]){
+   tap('[data-side="'+j+'"]');tap('#photoFocus');await frame();
+   const local=scene();
+   assert(pixels(normal,1-j).equals(pixels(local,1-j)),'facing page '+i+'/'+j);
+   assert.deepStrictEqual(contents(normal,j),contents(local,j));
+   if(!local.photoReport19.pages[j].count){
+    assert(!hero(local));assert(pixels(normal,j).equals(pixels(local,j)))
+   }
+   tap('#photoFocus');await frame()
+  }
+  tap('[data-side="both"]');tap('#photoFocus');await frame();const focus=scene();check(focus);
+  for(const j of [0,1])assert.deepStrictEqual(contents(focus,j),contents(normal,j));
+  assert.deepStrictEqual(run('collateInspect(current(),buffer,liveScene(current(),buffer)).issues').map(q=>q.code),[])
  }
- // A very long pasted story needs a short continuation under the picture.
- // The first and last rows must still follow physical page order.
+ // A long pasted story remains on one page. Even when the opposite page
+ // has space available it must never accept a continuation.
+ await run('go(0)');await ready();
  const text='Сдвиг — это и её работа. Один шаблон, много состояний. '.repeat(310)+'Конец.';
  globalThis.pasted19=text;
- run("current().story=[pasted19,''];applyPageLead17(current(),null,140)");
+ run("current().story=[pasted19,'Только правая.'];applyPageLead17(current(),null,140)");
  for(const end of [false,true]){
-  run('current().photoFocus.end='+end);
+  run('current().photoFocus.pages[0].end='+end);
   const long=scene();check(long);
-  assert(long.photoReport19.continued);
-  const copyRows=rows(long);
-  assert.equal(compact(copyRows.map(q=>q.text).join('')),compact(text));
-  assert(copyRows.every(q=>Math.abs(q.printLeading-140)<1e-6));
-  assert(copyRows[0].x<.5&&copyRows.at(-1).x>.5)
+  assert.equal(compact(rows(long,0).map(q=>q.text).join('')),compact(text));
+  assert.equal(compact(rows(long,1).map(q=>q.text).join('')),compact('Только правая.'));
+  assert(rows(long).every(q=>Math.abs(q.printLeading-140)<1e-6))
  }
- run("delete current().story;applyPageLead17(current(),null,null)");
- // A single inserted page has neither a source image nor a PDF text layer.
+ run("current().story=['Сюжет АЛЬФА слева.','Сюжет ОМЕГА справа.']");
+ const pdf=await exportPDF('split');
+ assert.equal(pdf.count,2);
+ const left=compact((await pdf.lines(0)).map(q=>q.text).join(''));
+ const right=compact((await pdf.lines(1)).map(q=>q.text).join(''));
+ assert(left.includes('АЛЬФА')&&!right.includes('АЛЬФА')&&right.includes('ОМЕГА')&&!left.includes('ОМЕГА'));
+ await pdf.close();
+ run("delete current().story;applyPageLead17(current(),null,null);current().s.noPaperBands=true");
+ assert(!scene().items.some(q=>q.paperBand&&!q.manual));
+ run("current().s.noPaperBands=false;current().photoFocus={key:'"+chosen+"',end:true,pan:22,contain:true}");
+ assert.equal(hero(scene()).side,0);
+ assert.equal(hero(scene()).uid,chosen);
+ // Inserted pages, custom assets, flip and a full project round trip.
  tap('#add');await submit();await ready();
  tap('#textAdd');input('#words','Проверка строки — я и её текст.\nВторая строка');await frame();tap('#doneObj');
  tap('#photoFocus');await frame();
@@ -97,12 +166,13 @@ async function exportPDF(format){
  globalThis.decode19=loadImage;run('assetFromBytes=async bytes=>decode19(Buffer.from(bytes))');
  const img=createCanvas(120,70);img.getContext('2d').fillRect(0,0,120,70);
  tap('#photoAdd19');await sel('#photoFile').onchange({target:{files:[{arrayBuffer:()=>img.toBuffer('image/png')}]}});
- await frame();const single=scene();check(single);
+ await frame();tap('#photoWhole19');await frame();
+ const single=scene();check(single);
  assert(!run('current().spread'));assert(hero(single).clip[2]>.93);
  assert(rows(single).every(q=>q.y>hero(single).clip[1]+hero(single).clip[3]));
- tap('#photoLast19');await frame();const bottom=scene();check(bottom);
+ tap('#photoFlip19');await frame();const bottom=scene();check(bottom);
  assert(rows(bottom).every(q=>q.y+q.h<hero(bottom).clip[1]));
- assert.equal(copy(single.items),copy(bottom.items));
+ assert.deepEqual(contents(single),contents(bottom));
  const archive=run('JSON.stringify(current().photoFocus)');
  run('globalThis.f19=projectData()');
  await run("loadFiles([{name:'Report.sdvig',arrayBuffer:async()=>new Uint8Array(f19).buffer}],false,false,true)");
@@ -113,7 +183,7 @@ async function exportPDF(format){
  assert(words.includes('Втораястрока'));await page.close();
  run("current().objects[0].text='И я вижу её — это проверка текста и переносов. '.repeat(130)+' https://example.org/'+ 'xyz'.repeat(66) + ' Конец.'");
  const dense=scene();check(dense);
- assert(dense.photoReport19.scale<1);
+ assert(dense.photoReport19.pages[0].scale<1);
  assert.equal(compact(rows(dense).map(q=>q.text).join('')),compact(run('current().objects[0].text')));
- assert(!bad.length,bad.join('\n'));console.log('Photo focus · geometry, complete copy, crop, undo, project, print and split PDF OK');process.exit(0)
-})().catch(e=>{err(e.stack?.slice(0,980));process.exit(1)});
+ assert(!bad.length,bad.join('\n'));console.log('Photo focus · page identity, native graphics, six compositions, crop, undo, project, print and split PDF OK');process.exit(0)
+})().catch(e=>{err(e.stack?.slice(0,1700)+' '+e.stack?.slice(-365));process.exit(1)});

@@ -87,7 +87,7 @@ function collateInspect(u,buf,scene,jobSide=null){
    if(!actual.has(id))actual.set(id,[]);
    const rect=liveCropBox(q,scene.w/scene.h);
    const visible=q.opacity!==0&&rect.w>0&&rect.h>0&&rect.x+rect.w>0&&rect.y+rect.h>0&&rect.x<1&&rect.y<1;
-   actual.get(id).push({line:Number(line)||0,visible,q})
+   actual.get(id).push({line:q.photoOrder19??(Number(line)||0),visible,q})
   }
   for(const {leaf,input,side,shared} of entries){
    const prefix=partKey(leaf.part)+'@',tag=(dual?side:'')+'|'+prefix;
